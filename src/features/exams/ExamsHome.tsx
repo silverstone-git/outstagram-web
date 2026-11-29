@@ -1,16 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpenCheck, ChevronRight, Clock, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
+import { BookOpenCheck, ChevronRight, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
-import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type Quota } from './examApi';
+import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type PyqPaper, type Quota } from './examApi';
 import type { ServerExam } from './types';
 
 export type StartRequest =
   | { kind: 'preset'; id: (typeof PRESETS)[number]['id'] }
   | { kind: 'practice'; subject: string }
-  | { kind: 'community'; examId: string };
+  | { kind: 'community'; examId: string }
+  | { kind: 'pyq'; paperId: string };
+
+type Mode = 'ai' | 'pyq';
+const MODE_KEY = 'exams_mode';
 
 export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
   busy: string | null;
@@ -20,6 +24,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
 }) {
   const [attempts, setAttempts] = useState<AttemptSummary[] | null>(null);
   const [community, setCommunity] = useState<ServerExam[] | null>(null);
+  const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === 'pyq' ? 'pyq' : 'ai'));
+  const setMode = (m: Mode) => { setModeState(m); localStorage.setItem(MODE_KEY, m); };
   useEffect(() => {
     ExamAPI.attempts().then(setAttempts).catch(() => setAttempts([]));
     ExamAPI.communityExams().then(setCommunity).catch(() => setCommunity([]));
@@ -41,6 +47,19 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         )}
       </header>
 
+      <div role="tablist" aria-label="Question source" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        {([['ai', 'AI practice', 'Fresh questions every time'], ['pyq', 'Past papers', 'Real PYQs, as set']] as const).map(([m, label, sub]) => (
+          <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => setMode(m)}
+            className={`rounded-lg px-3 py-2 text-left transition-colors ${mode === m ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+            <span className="block text-sm font-medium">{label}</span>
+            <span className="block text-[11px] text-muted-foreground">{sub}</span>
+          </button>
+        ))}
+      </div>
+
+      {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} />}
+
+      {mode === 'ai' && <>
       <Section icon={<BookOpenCheck className="w-4 h-4" />} title="Quick practice" hint="10 questions · 30 min">
         <div className="flex flex-wrap gap-2">
           {SUBJECTS.map((s) => {
@@ -72,6 +91,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
           })}
         </div>
       </Section>
+
+      </>}
 
       <Section icon={<History className="w-4 h-4" />} title="Your attempts">
         {attempts === null ? <Skeleton /> : attempts.length === 0 ? (
@@ -124,6 +145,48 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         )}
       </Section>
     </div>
+  );
+}
+
+const KEY_LABEL: Record<PyqPaper['key_source'], string> = {
+  official: 'official key', unofficial: 'unofficial key', mixed: 'partly official key', none: 'no key',
+};
+
+function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: StartRequest, key: string) => void }) {
+  const [papers, setPapers] = useState<PyqPaper[] | null>(null);
+  const [exam, setExam] = useState<string>('');
+  useEffect(() => { ExamAPI.pyqPapers().then(setPapers).catch(() => setPapers([])); }, []);
+  if (papers === null) return <Skeleton />;
+  if (papers.length === 0) return <p className="text-sm text-muted-foreground">Past papers are being added. Check back soon.</p>;
+  const exams = [...new Map(papers.map((p) => [p.exam, p.exam_name])).entries()];
+  const shown = papers.filter((p) => !exam || p.exam === exam);
+  return (
+    <Section icon={<FileText className="w-4 h-4" />} title="Past papers" hint="full paper · original marking">
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {[['', 'All'] as [string, string], ...exams].map(([id, name]) => (
+          <button key={id || 'all'} type="button" onClick={() => setExam(id)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs border ${exam === id ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card'}`}>{name}</button>
+        ))}
+      </div>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="pyq-papers">
+        {shown.map((p) => {
+          const key = `pyq:${p.id}`;
+          return (
+            <li key={p.id}>
+              <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'pyq', paperId: p.id }, key)}
+                className="w-full flex items-center gap-3 p-3 text-left disabled:opacity-60">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">{p.title}</p>
+                  <p className="text-xs text-muted-foreground">{p.n_questions} questions · {p.duration_minutes / 60}h · {KEY_LABEL[p.key_source]}</p>
+                </div>
+                {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-[11px] text-muted-foreground">Questions as set in the exam. Unofficial keys come from coaching compilations and may contain errors; official keys replace them as they are added.</p>
+    </Section>
   );
 }
 
