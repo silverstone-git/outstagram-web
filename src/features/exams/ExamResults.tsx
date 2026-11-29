@@ -130,8 +130,25 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                         </div>
                       );
                     })}
+                    {(() => {
+                      const opts = q.shuffledOptions?.length ? q.shuffledOptions : q.options || [];
+                      const picked = opts.filter((o) => ((q.type || 'MCQ') === 'MSQ' ? a?.selectedOptionLabels?.includes(o.label) : a?.selectedOptionLabel === o.label)
+                        && !((q.type || 'MCQ') === 'MSQ' ? q.answer_labels?.includes(o.label) : q.answer_label === o.label) && o.feedback);
+                      return picked.length > 0 && (
+                        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-1" data-testid="misconception-feedback">
+                          <p className="text-xs font-semibold text-destructive">Why your answer is off</p>
+                          {picked.map((o) => <div key={o.label} className="text-sm"><Latex>{o.feedback || ''}</Latex></div>)}
+                        </div>
+                      );
+                    })()}
                     {(q.type || 'MCQ') === 'NAT' && (
                       <p className="text-xs"><span className="text-muted-foreground">Answer:</span> {correctText(q)} · <span className="text-muted-foreground">yours:</span> {a?.enteredAnswer || '—'}</p>
+                    )}
+                    {q.hints && q.hints.length > 0 && (
+                      <details className="rounded-lg border border-border p-3">
+                        <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">Hints ({q.hints.length})</summary>
+                        <ol className="list-decimal ml-5 mt-2 space-y-1">{q.hints.map((h, k) => <li key={k}><Latex>{h}</Latex></li>)}</ol>
+                      </details>
                     )}
                     {q.explanation && (
                       <div className="rounded-lg bg-secondary/50 p-3">

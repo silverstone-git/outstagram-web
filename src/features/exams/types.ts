@@ -3,6 +3,9 @@ export type QuestionType = "MCQ" | "MSQ" | "NAT";
 export interface Option {
   label: number;
   value: string;
+  misconception_id?: string | null; // forge: the mistake this wrong option encodes
+  feedback?: string | null;         // forge: shown when a student picks it
+  figure_url?: string | null;       // forge: image option ("which graph")
 }
 
 export interface Question {
@@ -18,6 +21,10 @@ export interface Question {
   difficulty?: 'easy' | 'medium' | 'hard';
   explanation: string;
   image_path?: string;
+  hints?: string[] | null;    // forge: graduated hints, mildest first
+  concepts?: string[] | null;
+  verified?: boolean;         // forge: answer computed by a checked program and human-reviewed
+  program_id?: string | null;
 }
 
 export interface ExamSection {
