@@ -115,7 +115,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           <span className="font-semibold text-sm">Q{idx + 1}<span className="text-muted-foreground font-normal">/{questions.length}</span></span>
           {section && config.sections!.length > 1 && <Badge variant="secondary">{section.name}</Badge>}
           <Badge variant="outline">{type === 'MSQ' ? 'Multiple select' : type === 'NAT' ? 'Numerical' : 'Single choice'}</Badge>
-          {section && <span className="text-muted-foreground">+{section.marking.positive}{section.marking.negative ? ` / −${section.marking.negative}` : ''}</span>}
+          {section && <span className="text-muted-foreground">+{Number(section.marking.positive.toFixed(2))}{section.marking.negative ? ` / −${Number(section.marking.negative.toFixed(2))}` : ''}</span>}
           <button
             type="button" onClick={() => setA({ isFlagged: !a.isFlagged })} aria-pressed={!!a.isFlagged}
             className={`ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 ${a.isFlagged ? 'bg-accent/20 text-accent' : 'text-muted-foreground'}`}

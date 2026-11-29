@@ -91,15 +91,19 @@ const screens = [
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],
   ['exam-review-feedback', true, async (p) => {
-    await answerAndSubmit(p);
-    await p.getByRole('button', { name: /^Wrong/ }).click();
-    const rows = p.locator('article button[aria-expanded]');
-    for (let i = 0; i < await rows.count(); i++) {
-      await rows.nth(i).click();
-      if (await p.getByTestId('misconception-feedback').count()) break;
-      await rows.nth(i).click();
+    // Pick the wrong option that carries misconception feedback ("Its energy is zero"), skipping NAT questions.
+    await startPractice(p);
+    for (let i = 0; i < 4; i++) {
+      const pick = p.getByRole('radio', { name: /energy is zero/ }).or(p.getByRole('checkbox', { name: /energy is zero/ }));
+      if (await pick.count()) { await pick.first().click(); break; }
+      await p.getByRole('button', { name: 'Next' }).click();
     }
-    await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 3000 });
+    await p.getByRole('button', { name: 'Finish', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Submit', exact: true }).click();
+    await p.getByText('Score', { exact: true }).waitFor();
+    await p.getByRole('button', { name: /^Wrong \(/ }).click();
+    await p.locator('article button[aria-expanded]').first().click();
+    await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 5000 });
     await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
   }],
   ['exams-pyq', true, async (p) => {
