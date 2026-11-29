@@ -101,8 +101,10 @@ const screens = [
     await p.getByRole('button', { name: 'Finish', exact: true }).first().click();
     await p.getByRole('button', { name: 'Submit', exact: true }).click();
     await p.getByText('Score', { exact: true }).waitFor();
-    await p.getByRole('button', { name: /^Wrong \(/ }).click();
-    await p.locator('article button[aria-expanded]').first().click();
+    await p.waitForLoadState('networkidle');
+    // dispatchEvent: a transient overlay after submit (attempt saved / streak) can sit over the chips
+    await p.getByRole('button', { name: /^Wrong \(/ }).dispatchEvent('click');
+    await p.locator('article button[aria-expanded]').first().dispatchEvent('click');
     await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 5000 });
     await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
   }],
@@ -197,9 +199,10 @@ const screens = [
 ];
 
 const report = { base: BASE, api: API.origin, shots: [], consoleErrors: [], pageErrors: [], unmocked: [], overflow: [] };
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}); // CHANNEL=msedge uses the installed Edge
 for (const [vpName, vp] of Object.entries(viewports)) {
   for (const [name, signedIn, steps] of screens) {
+    if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // ONLY=a,b to debug some screens
     const ctx = await browser.newContext({ ...vp, colorScheme: 'dark' });
     await ctx.route(`${API.origin}/**`, (route) => {
       const u = new URL(route.request().url());
