@@ -90,6 +90,29 @@ const screens = [
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],
+  ['exam-review-feedback', true, async (p) => {
+    await answerAndSubmit(p);
+    await p.getByRole('button', { name: /^Wrong/ }).click();
+    const rows = p.locator('article button[aria-expanded]');
+    for (let i = 0; i < await rows.count(); i++) {
+      await rows.nth(i).click();
+      if (await p.getByTestId('misconception-feedback').count()) break;
+      await rows.nth(i).click();
+    }
+    await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 3000 });
+    await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
+  }],
+  ['exams-pyq', true, async (p) => {
+    await nav('Exams')(p);
+    await p.getByRole('tab', { name: /Past papers/ }).click();
+    await p.getByTestId('pyq-papers').waitFor();
+  }],
+  ['pyq-question', true, async (p) => {
+    await nav('Exams')(p);
+    await p.getByRole('tab', { name: /Past papers/ }).click();
+    await p.getByRole('button', { name: /GATE Physics 2010/ }).click();
+    await p.getByText('Laplace transform', { exact: false }).first().waitFor();
+  }],
   ['exam-chat', true, async (p) => {
     await answerAndSubmit(p);
     await p.locator('article button[aria-expanded]').first().click();
