@@ -36,7 +36,8 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     try {
       const config = r.kind === 'preset' ? await generatePresetExam(r.id)
         : r.kind === 'practice' ? await generatePracticeExam(r.subject)
-          : await ExamAPI.communityExam(r.examId);
+          : r.kind === 'pyq' ? await ExamAPI.pyqPaper(r.paperId)
+            : await ExamAPI.communityExam(r.examId);
       run(config, r.kind === 'community' ? r.examId : null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not load the exam');

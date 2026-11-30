@@ -39,11 +39,13 @@ const sample = (url) => {
     return { ...base,
       question: `(${name}) For a particle in the potential $V(x) = \\tfrac{1}{2} m \\omega^2 x^2$, which ${kind === 'MSQ' ? 'statements are' : 'statement is'} correct about the ground state $\\psi_0(x) \\propto e^{-m\\omega x^2 / 2\\hbar}$?`,
       options: [
-        { label: 1, value: 'Its energy is zero' },
+        { label: 1, value: 'Its energy is zero', misconception_id: 'QM.CLASSICAL_REST', feedback: 'A quantum oscillator can\'t sit at rest: $\\Delta x\\,\\Delta p \\ge \\hbar/2$ forces a zero-point energy $\\hbar\\omega/2$.' },
         { label: 2, value: 'Its energy is $\\hbar\\omega/2$' },
-        { label: 3, value: 'It saturates $\\Delta x\\, \\Delta p = \\hbar/2$' },
-        { label: 4, value: 'It has one node' },
+        { label: 3, value: 'It saturates $\\Delta x\\, \\Delta p = \\hbar/2$', ...(kind === 'MSQ' ? {} : { misconception_id: 'QM.TRUE_BUT_NOT_ASKED', feedback: 'True, but only one statement is the intended answer here.' }) },
+        { label: 4, value: 'It has one node', misconception_id: 'QM.NODE_COUNT', feedback: 'The $n$-th state has $n$ nodes, so the ground state has none.' },
       ],
+      hints: ['What does the uncertainty principle say about a particle at rest at the minimum?', 'Use $E_n = \\hbar\\omega(n + \\tfrac12)$.'],
+      verified: true,
       ...(kind === 'MSQ' ? { answer_labels: [2, 3] } : { answer_label: 2 }) };
   });
 };
@@ -160,6 +162,25 @@ export const routes = [
   ['GET', /^\/api\/question_bank\/topics$/, [{ name: 'Quantum Mechanics', slug: 'quantum_mechanics', count: 120 }, { name: 'Electrodynamics', slug: 'electrodynamics', count: 80 }]],
   ['GET', /^\/auth\/providers/, { supabase_url: null, providers: [] }],
   ['GET', /^\/api\/question_bank\/sample/, sample],
+  ['GET', /^\/pyq\/papers$/, [
+    { id: 'gate_2024', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2024, session: null, title: 'GATE Physics 2024', publisher: 'official', key_source: 'official', n_questions: 65, duration_minutes: 180 },
+    { id: 'gate_2010', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2010, session: null, title: 'GATE Physics 2010', publisher: 'official', key_source: 'official', n_questions: 65, duration_minutes: 180 },
+    { id: 'net_2025_03', exam: 'CSIR_NET_PS', exam_name: 'CSIR NET Physical Sciences', year: 2025, session: '03', title: 'CSIR NET Physical Sciences 2025 (Mar)', publisher: 'coaching', key_source: 'unofficial', n_questions: 75, duration_minutes: 180 },
+  ]],
+  ['GET', /^\/pyq\/papers\/[^/?]+/, () => ({
+    paper: { id: 'gate_2010', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2010, title: 'GATE Physics 2010', key_source: 'official' },
+    config: { name: 'GATE Physics 2010', settings: { timerHours: 3, timerMinutes: 0, shuffleQuestions: false, shuffleOptions: false },
+      sections: [{ id: 'gate_2010:0', name: 'Physics (+1/−0.3333)', marking: { positive: 1, negative: 1 / 3 }, questions: [
+        { id: 'gate_2010_q04', type: 'MCQ', topic: 'Mathematical Methods', explanation: '',
+          question: 'If $f(x) = \\begin{cases} 0 & x < 3 \\\\ x-3 & x \\ge 3 \\end{cases}$ then the Laplace transform of $f(x)$ is',
+          options: [{ label: 1, value: '$s^{-2}e^{3s}$' }, { label: 2, value: '$s^{2}e^{-3s}$' }, { label: 3, value: '$s^{-2}$' }, { label: 4, value: '$s^{-2}e^{-3s}$' }],
+          answer_label: 4 },
+        { id: 'gate_2010_q05', type: 'MCQ', topic: 'Solid State Physics', explanation: '',
+          question: 'The valence electrons do not directly determine the following property of a metal.',
+          options: [{ label: 1, value: 'Electrical conductivity' }, { label: 2, value: 'Thermal conductivity' }, { label: 3, value: 'Shear modulus' }, { label: 4, value: 'Metallic lustre' }],
+          answer_label: 3 },
+      ] }] },
+  })],
   ['GET', /^\/ai\/quota/, { limit: 10, used: 3, remaining: 7, window_seconds: 3600, resets_at: null }],
   ['GET', /^\/exam-attempts\?/, attemptsList],
   ['POST', /^\/exam-attempts$/, { ...attemptsList[0], attempt_id: 'att-1', exam_title: 'Quantum Mechanics · quick practice' }],

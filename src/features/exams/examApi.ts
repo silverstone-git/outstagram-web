@@ -16,6 +16,12 @@ export interface AttemptSummary {
   datetime_taken: string;
 }
 export interface Attempt extends AttemptSummary { result: ExamResult }
+/** A real past paper (PYQ mode). key_source "unofficial" = answers from a coaching compilation. */
+export interface PyqPaper {
+  id: string; exam: string; exam_name: string; year: number; session?: string | null; title: string;
+  publisher: 'official' | 'coaching'; key_source: 'official' | 'unofficial' | 'mixed' | 'none';
+  n_questions: number; duration_minutes: number;
+}
 export interface Citation { n?: number; doc?: string; section?: string; path?: string[]; url?: string; preview?: string }
 export interface ChatMessage { id?: number | null; role: 'user' | 'assistant'; content: string; citations?: Citation[] | null; datetime_sent: string; model?: string | null }
 /** Contributor: `unlimited` true, limit/remaining null. */
@@ -77,11 +83,28 @@ export const ExamAPI = {
     return (await handleResponse<ServerExam[]>(r)) ?? [];
   },
 
+  async pyqPapers(): Promise<PyqPaper[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/pyq/papers`);
+    return (await handleResponse<PyqPaper[]>(r)) ?? [];
+  },
+
+  async pyqPaper(paperId: string): Promise<ExamConfig> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/pyq/papers/${encodeURIComponent(paperId)}`);
+    const d = await handleResponse<{ paper: PyqPaper; config: ExamConfig }>(r);
+    if (!d) throw new Error('Paper not found');
+    return normalizeExamConfig(d.config);
+  },
+
   async communityExam(examId: string): Promise<ExamConfig> {
     const r = await fetchWithHandling(`${API_BASE_URL}/pariksha/${examId}`);
     const d = await handleResponse<{ exam_title: string; exam_json_str: string; sections?: ExamConfig['sections'] }>(r);
     if (!d) throw new Error('Exam not found');
-    if (d.sections && d.sections.length) return normalizeExamConfig({ name: d.exam_title, sections: d.sections });
+    if (d.sections && d.sections.length) {
+      // Sectioned exams keep their settings (timer, shuffling) in exam_json_str.
+      let settings: ExamConfig['settings'];
+      try { const j = JSON.parse(d.exam_json_str || 'null'); if (j && !Array.isArray(j) && j.settings) settings = j.settings; } catch { /* legacy text */ }
+      return normalizeExamConfig({ name: d.exam_title, sections: d.sections, ...(settings ? { settings } : {}) });
+    }
     const parsed = JSON.parse(d.exam_json_str);
     const cfg: ExamConfig = Array.isArray(parsed) ? { name: d.exam_title, questions: parsed } : { name: d.exam_title, ...parsed };
     return normalizeExamConfig(cfg);

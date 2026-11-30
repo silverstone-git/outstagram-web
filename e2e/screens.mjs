@@ -90,6 +90,34 @@ const screens = [
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],
+  ['exam-review-feedback', true, async (p) => {
+    // Pick the wrong option that carries misconception feedback ("Its energy is zero"), skipping NAT questions.
+    await startPractice(p);
+    for (let i = 0; i < 4; i++) {
+      const pick = p.getByRole('radio', { name: /energy is zero/ }).or(p.getByRole('checkbox', { name: /energy is zero/ }));
+      if (await pick.count()) { await pick.first().click(); break; }
+      await p.getByRole('button', { name: 'Next' }).click();
+    }
+    await p.getByRole('button', { name: 'Finish', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Submit', exact: true }).click();
+    await p.getByText('Score', { exact: true }).waitFor();
+    await p.waitForLoadState('networkidle');
+    await p.getByRole('tab', { name: /^Wrong \(/ }).click(); // the review filters are tabs
+    await p.locator('article button[aria-expanded]').first().click();
+    await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 5000 });
+    await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
+  }],
+  ['exams-pyq', true, async (p) => {
+    await nav('Exams')(p);
+    await p.getByRole('tab', { name: /Past papers/ }).click();
+    await p.getByTestId('pyq-papers').waitFor();
+  }],
+  ['pyq-question', true, async (p) => {
+    await nav('Exams')(p);
+    await p.getByRole('tab', { name: /Past papers/ }).click();
+    await p.getByRole('button', { name: /GATE Physics 2010/ }).click();
+    await p.getByText('Laplace transform', { exact: false }).first().waitFor();
+  }],
   ['exam-chat', true, async (p) => {
     await answerAndSubmit(p);
     await p.locator('article button[aria-expanded]').first().click();
@@ -170,9 +198,10 @@ const screens = [
 ];
 
 const report = { base: BASE, api: API.origin, shots: [], consoleErrors: [], pageErrors: [], unmocked: [], overflow: [] };
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}); // CHANNEL=msedge uses the installed Edge
 for (const [vpName, vp] of Object.entries(viewports)) {
   for (const [name, signedIn, steps] of screens) {
+    if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // ONLY=a,b to debug some screens
     const ctx = await browser.newContext({ ...vp, colorScheme: 'dark' });
     await ctx.route(`${API.origin}/**`, (route) => {
       const u = new URL(route.request().url());
