@@ -102,9 +102,8 @@ const screens = [
     await p.getByRole('button', { name: 'Submit', exact: true }).click();
     await p.getByText('Score', { exact: true }).waitFor();
     await p.waitForLoadState('networkidle');
-    // dispatchEvent: a transient overlay after submit (attempt saved / streak) can sit over the chips
-    await p.getByRole('button', { name: /^Wrong \(/ }).dispatchEvent('click');
-    await p.locator('article button[aria-expanded]').first().dispatchEvent('click');
+    await p.getByRole('tab', { name: /^Wrong \(/ }).click(); // the review filters are tabs
+    await p.locator('article button[aria-expanded]').first().click();
     await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 5000 });
     await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
   }],
