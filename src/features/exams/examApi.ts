@@ -22,6 +22,12 @@ export interface PyqPaper {
   publisher: 'official' | 'coaching'; key_source: 'official' | 'unofficial' | 'mixed' | 'none';
   n_questions: number; duration_minutes: number;
 }
+export interface MisconceptionReport {
+  days: number;
+  answered: number;
+  misconceptions: { id: string; count: number; label: string }[];
+  weakest_topics: { topic: string; correct: number; attempted: number; accuracy: number }[];
+}
 export interface Citation { n?: number; doc?: string; section?: string; path?: string[]; url?: string; preview?: string }
 export interface ChatMessage { id?: number | null; role: 'user' | 'assistant'; content: string; citations?: Citation[] | null; datetime_sent: string; model?: string | null }
 /** Contributor: `unlimited` true, limit/remaining null. */
@@ -121,6 +127,11 @@ export const ExamAPI = {
       }),
     });
     return handleResponse<AttemptSummary>(r);
+  },
+
+  async myMisconceptions(days = 90): Promise<MisconceptionReport | null> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/misconceptions?days=${days}`, { headers: auth() });
+    return handleResponse<MisconceptionReport>(r);
   },
 
   async attempts(page = 1): Promise<AttemptSummary[]> {

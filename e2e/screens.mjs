@@ -107,6 +107,10 @@ const screens = [
     await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 5000 });
     await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
   }],
+  ['exams-patterns', true, async (p) => {
+    await nav('Exams')(p);
+    await p.getByTestId('mistake-patterns').scrollIntoViewIfNeeded();
+  }],
   ['exams-pyq', true, async (p) => {
     await nav('Exams')(p);
     await p.getByRole('tab', { name: /Past papers/ }).click();
@@ -141,8 +145,15 @@ const screens = [
   ['exam-review-equation', true, async (p) => {
     await answerAndSubmit(p);
     await p.locator('article button[aria-expanded]').first().click();
-    await p.locator('article .katex').first().click({ button: 'right' });
-    await p.getByRole('button', { name: 'Copy LaTeX' }).waitFor();
+    const eq = p.locator('article .katex').first();
+    const menu = p.getByRole('button', { name: 'Copy LaTeX' });
+    for (let i = 0; i < 3 && !(await menu.isVisible()); i++) { // the expanded card can still be animating on CI
+      await eq.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(400);
+      await eq.click({ button: 'right' });
+      await menu.waitFor({ timeout: 8000 }).catch(() => {});
+    }
+    await menu.waitFor();
     await p.waitForTimeout(300);
   }],
   ['tutor-settings', true, async (p) => {

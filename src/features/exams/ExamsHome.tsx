@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpenCheck, ChevronRight, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
+import { BookOpenCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
-import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type PyqPaper, type Quota } from './examApi';
+import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota } from './examApi';
 import type { ServerExam } from './types';
 
 export type StartRequest =
@@ -115,6 +115,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         )}
       </Section>
 
+      <MistakePatterns refreshKey={attempts?.length ?? 0} />
+
       <div id="tutor-history">
         <Section icon={<MessagesSquare className="w-4 h-4" />} title="Tutor history">
           <TutorHistory onOpen={(a, q) => onOpenAttempt(a, q)} />
@@ -186,6 +188,49 @@ function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: Start
         })}
       </ul>
       <p className="text-[11px] text-muted-foreground">Questions as set in the exam. Unofficial keys come from coaching compilations and may contain errors; official keys replace them as they are added.</p>
+    </Section>
+  );
+}
+
+/** Phase 4: the student's recurring named mistakes (from verified questions) and weakest topics. Hidden until there is
+ *  something to say, so new users and old attempts never see an empty card. */
+function MistakePatterns({ refreshKey }: { refreshKey: number }) {
+  const [rep, setRep] = useState<MisconceptionReport | null>(null);
+  useEffect(() => { ExamAPI.myMisconceptions().then(setRep).catch(() => setRep(null)); }, [refreshKey]);
+  if (!rep || (rep.misconceptions.length === 0 && rep.weakest_topics.length === 0)) return null;
+  return (
+    <Section icon={<Crosshair className="w-4 h-4" />} title="Your patterns" hint={`last ${rep.days} days · ${rep.answered} answered`}>
+      <div className="rounded-xl border border-border bg-card p-3 space-y-3" data-testid="mistake-patterns">
+        {rep.misconceptions.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">Mistakes you repeat</p>
+            <ul className="space-y-1">
+              {rep.misconceptions.slice(0, 5).map((m) => (
+                <li key={m.id} className="flex items-start gap-2 text-sm">
+                  <span className="shrink-0 mt-0.5 rounded-full bg-destructive/10 text-destructive px-1.5 text-[11px] font-semibold tabular-nums">{m.count}×</span>
+                  <span className="min-w-0">{m.label.charAt(0).toUpperCase() + m.label.slice(1)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {rep.weakest_topics.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">Weakest topics</p>
+            <ul className="space-y-1.5">
+              {rep.weakest_topics.slice(0, 4).map((t) => (
+                <li key={t.topic} className="text-sm">
+                  <div className="flex justify-between gap-2"><span className="truncate">{t.topic}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">{t.correct}/{t.attempted} · {Math.round(t.accuracy)}%</span></div>
+                  <div className="mt-1 h-1.5 rounded-full bg-secondary overflow-hidden">
+                    <div className="h-full bg-primary" style={{ width: `${Math.max(3, t.accuracy)}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </Section>
   );
 }
