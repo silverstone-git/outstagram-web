@@ -63,7 +63,11 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     setBusy(`attempt:${id}`);
     try {
       const a = await ExamAPI.attempt(id);
-      setView({ name: 'results', result: a.result, maxScore: a.max_score, attemptId: a.attempt_id, chat: questionId, focus });
+      const retake = () => {
+        ExamAPI.retakeConfig(a).then((config) => run(config, a.exam_id))
+          .catch((e) => toast.error(e instanceof Error ? e.message : 'Could not load the exam'));
+      };
+      setView({ name: 'results', result: a.result, maxScore: a.max_score, attemptId: a.attempt_id, retake, chat: questionId, focus });
       window.scrollTo({ top: 0 });
     } catch {
       toast.error('Could not open that attempt');
