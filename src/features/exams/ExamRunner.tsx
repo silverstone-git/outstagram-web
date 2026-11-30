@@ -9,10 +9,11 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '../../components/ui/alert-dialog';
 import { Latex } from './Latex';
+import { OptionBody, StemFigures } from './figures';
 import type { ExamConfig, ExamResult } from './types';
 import {
   type DraftAnswer, examMinutes, formatTime, isAttempted, maxScore, normalizeExamConfig, prepareQuestions,
-  resolveImagePath, scoreExam, sectionOf,
+  scoreExam, sectionOf,
 } from './engine';
 
 const LETTERS = 'ABCDEFGH';
@@ -126,7 +127,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
 
         <div className="rounded-xl bg-card border border-border p-4 text-base leading-relaxed">
           <Latex>{q.question}</Latex>
-          {q.image_path && <img src={resolveImagePath(q.image_path)} alt="" className="mt-3 max-h-72 w-auto mx-auto rounded-md bg-white" />}
+          <StemFigures q={q} />
         </div>
 
         {type === 'NAT' ? (
@@ -152,7 +153,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
                   <span className={`shrink-0 grid place-items-center w-7 h-7 text-sm font-semibold ${type === 'MSQ' ? 'rounded-md' : 'rounded-full'} ${on ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
                     {LETTERS[i]}
                   </span>
-                  <span className="min-w-0 flex-1 pt-0.5"><Latex>{o.value}</Latex></span>
+                  <span className="min-w-0 flex-1 pt-0.5"><OptionBody o={o} /></span>
                 </button>
               );
             })}
