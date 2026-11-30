@@ -21,6 +21,7 @@ export interface Question {
   difficulty?: 'easy' | 'medium' | 'hard';
   explanation: string;
   image_path?: string;
+  figures?: { url: string; alt_text?: string; where?: string }[] | null; // past papers: stem/option images
   hints?: string[] | null;    // forge: graduated hints, mildest first
   concepts?: string[] | null;
   verified?: boolean;         // forge: answer computed by a checked program and human-reviewed

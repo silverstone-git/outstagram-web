@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button';
 import { Progress } from '../../components/ui/progress';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '../../components/ui/drawer';
 import { Latex } from './Latex';
+import { OptionBody, StemFigures } from './figures';
 import { QuestionChat } from './QuestionChat';
 import type { ExamResult, ShuffledQuestion, UserAnswer } from './types';
 import { formatTime } from './engine';
@@ -119,13 +120,14 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                 </button>
                 {isOpen && (
                   <div className="px-3 pb-3 space-y-3 text-sm">
+                    <StemFigures q={q} className="max-h-56" />
                     {(q.shuffledOptions?.length ? q.shuffledOptions : q.options || []).map((o) => {
                       const right = (q.type || 'MCQ') === 'MSQ' ? q.answer_labels?.includes(o.label) : q.answer_label === o.label;
                       const mine = (q.type || 'MCQ') === 'MSQ' ? a?.selectedOptionLabels?.includes(o.label) : a?.selectedOptionLabel === o.label;
                       return (
                         <div key={o.label} className={`flex items-start gap-2 rounded-lg border p-2 ${right ? 'border-primary/60 bg-primary/10' : mine ? 'border-destructive/60 bg-destructive/10' : 'border-border'}`}>
                           <span className="shrink-0 w-4 mt-0.5">{right ? <Check className="w-4 h-4 text-primary" /> : mine ? <XIcon className="w-4 h-4 text-destructive" /> : null}</span>
-                          <EquationZone as="span" className="min-w-0 flex-1" meta={eq(q, 'option')}><Latex>{o.value}</Latex></EquationZone>
+                          <EquationZone as="span" className="min-w-0 flex-1" meta={eq(q, 'option')}><OptionBody o={o} /></EquationZone>
                           {mine && <span className="shrink-0 text-[10px] uppercase text-muted-foreground">yours</span>}
                         </div>
                       );
