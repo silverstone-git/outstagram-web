@@ -162,6 +162,17 @@ export const routes = [
   ['GET', /^\/api\/question_bank\/topics$/, [{ name: 'Quantum Mechanics', slug: 'quantum_mechanics', count: 120 }, { name: 'Electrodynamics', slug: 'electrodynamics', count: 80 }]],
   ['GET', /^\/auth\/providers/, { supabase_url: null, providers: [] }],
   ['GET', /^\/api\/question_bank\/sample/, sample],
+  ['GET', /^\/me\/misconceptions/, {
+    days: 90, answered: 42,
+    misconceptions: [
+      { id: 'QM.ZERO_POINT', count: 3, label: 'forgets the zero-point energy and takes the ground state at zero' },
+      { id: 'EM.IMAGE_SIGN', count: 2, label: 'uses the wrong sign for the image charge' },
+    ],
+    weakest_topics: [
+      { topic: 'Electromagnetic Theory', correct: 2, attempted: 7, accuracy: 28.6 },
+      { topic: 'Quantum Mechanics', correct: 6, attempted: 11, accuracy: 54.5 },
+    ],
+  }],
   ['GET', /^\/pyq\/papers$/, [
     { id: 'gate_2024', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2024, session: null, title: 'GATE Physics 2024', publisher: 'official', key_source: 'official', n_questions: 65, duration_minutes: 180 },
     { id: 'gate_2010', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2010, session: null, title: 'GATE Physics 2010', publisher: 'official', key_source: 'official', n_questions: 65, duration_minutes: 180 },

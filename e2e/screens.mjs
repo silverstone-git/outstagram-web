@@ -107,6 +107,10 @@ const screens = [
     await p.getByTestId('misconception-feedback').first().waitFor({ timeout: 5000 });
     await p.getByTestId('misconception-feedback').first().scrollIntoViewIfNeeded();
   }],
+  ['exams-patterns', true, async (p) => {
+    await nav('Exams')(p);
+    await p.getByTestId('mistake-patterns').scrollIntoViewIfNeeded();
+  }],
   ['exams-pyq', true, async (p) => {
     await nav('Exams')(p);
     await p.getByRole('tab', { name: /Past papers/ }).click();
