@@ -162,6 +162,7 @@ export const routes = [
   ['GET', /^\/api\/question_bank\/topics$/, [{ name: 'Quantum Mechanics', slug: 'quantum_mechanics', count: 120 }, { name: 'Electrodynamics', slug: 'electrodynamics', count: 80 }]],
   ['GET', /^\/auth\/providers/, { supabase_url: null, providers: [] }],
   ['GET', /^\/api\/question_bank\/sample/, sample],
+  ['GET', /^\/me\/review\/status/, { tracked: 12, due: 3, next_due_at: '2026-12-01T09:00:00' }],
   ['GET', /^\/me\/misconceptions/, {
     days: 90, answered: 42,
     misconceptions: [

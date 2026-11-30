@@ -1,17 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpenCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
+import { BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
-import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota } from './examApi';
+import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
 import type { ServerExam } from './types';
 
 export type StartRequest =
   | { kind: 'preset'; id: (typeof PRESETS)[number]['id'] }
   | { kind: 'practice'; subject: string }
   | { kind: 'community'; examId: string }
-  | { kind: 'pyq'; paperId: string };
+  | { kind: 'pyq'; paperId: string }
+  | { kind: 'review' };
 
 type Mode = 'ai' | 'pyq';
 const MODE_KEY = 'exams_mode';
@@ -60,6 +61,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
       {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} />}
 
       {mode === 'ai' && <>
+      <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
+
       <Section icon={<BookOpenCheck className="w-4 h-4" />} title="Quick practice" hint="10 questions · 30 min">
         <div className="flex flex-wrap gap-2">
           {SUBJECTS.map((s) => {
@@ -189,6 +192,30 @@ function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: Start
       </ul>
       <p className="text-[11px] text-muted-foreground">Questions as set in the exam. Unofficial keys come from coaching compilations and may contain errors; official keys replace them as they are added.</p>
     </Section>
+  );
+}
+
+/** Phase 5: spaced review. Due concepts come back as fresh variants; with no history it serves new verified questions. */
+function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onStart: (r: StartRequest, key: string) => void; refreshKey: number }) {
+  const [st, setSt] = useState<ReviewStatus | null>(null);
+  useEffect(() => { ExamAPI.reviewStatus().then(setSt).catch(() => setSt(null)); }, [refreshKey]);
+  const key = 'review';
+  const due = st?.due ?? 0;
+  const sub = !st || st.tracked === 0 ? 'Verified questions, spaced by what you get wrong'
+    : due > 0 ? `${due} concept${due === 1 ? '' : 's'} due now · 10 questions`
+      : st.next_due_at ? `All caught up · next due ${new Date(st.next_due_at + (st.next_due_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString()}`
+        : 'All caught up · practise new verified questions';
+  return (
+    <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'review' }, key)} data-testid="daily-review"
+      className={`w-full flex items-center gap-3 rounded-xl border p-3 text-left disabled:opacity-60 ${due > 0 ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary'}`}>
+      <CalendarCheck className="w-5 h-5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">Daily review</p>
+        <p className="text-xs text-muted-foreground">{sub}</p>
+      </div>
+      {due > 0 && <span className="shrink-0 rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-xs font-semibold tabular-nums">{due}</span>}
+      {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
+    </button>
   );
 }
 
