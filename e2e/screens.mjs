@@ -145,8 +145,15 @@ const screens = [
   ['exam-review-equation', true, async (p) => {
     await answerAndSubmit(p);
     await p.locator('article button[aria-expanded]').first().click();
-    await p.locator('article .katex').first().click({ button: 'right' });
-    await p.getByRole('button', { name: 'Copy LaTeX' }).waitFor();
+    const eq = p.locator('article .katex').first();
+    const menu = p.getByRole('button', { name: 'Copy LaTeX' });
+    for (let i = 0; i < 3 && !(await menu.isVisible()); i++) { // the expanded card can still be animating on CI
+      await eq.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(400);
+      await eq.click({ button: 'right' });
+      await menu.waitFor({ timeout: 8000 }).catch(() => {});
+    }
+    await menu.waitFor();
     await p.waitForTimeout(300);
   }],
   ['tutor-settings', true, async (p) => {
