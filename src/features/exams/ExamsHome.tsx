@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
+import { toast } from 'sonner';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import type { FavoriteEquation } from './examApi';
@@ -31,6 +32,7 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
     ExamAPI.attempts().then(setAttempts).catch(() => setAttempts([]));
     ExamAPI.communityExams().then(setCommunity).catch(() => setCommunity([]));
   }, []);
+  const morePages = useMorePages();
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-8 space-y-6">
@@ -114,6 +116,10 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
                 </button>
               </li>
             ))}
+            {morePages.canLoad('attempts', attempts.length, ATTEMPTS_PAGE) && (
+              <li><MoreButton loading={morePages.loading === 'attempts'} testId="attempts-more"
+                onClick={() => morePages.load('attempts', ATTEMPTS_PAGE, (p) => ExamAPI.attempts(p), (a) => a.attempt_id, attempts, setAttempts)} /></li>
+            )}
           </ul>
         )}
       </Section>
@@ -146,10 +152,54 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
                 </li>
               );
             })}
+            {morePages.canLoad('community', community.length, COMMUNITY_PAGE) && (
+              <li><MoreButton loading={morePages.loading === 'community'} testId="community-more"
+                onClick={() => morePages.load('community', COMMUNITY_PAGE, (p) => ExamAPI.communityExams(p), (e) => e.exam_id, community, setCommunity)} /></li>
+            )}
           </ul>
         )}
       </Section>
     </div>
+  );
+}
+
+/** Server page sizes (GET /pariksha: 10, GET /exam-attempts: 20): a full page means there may be more. */
+const COMMUNITY_PAGE = 10;
+const ATTEMPTS_PAGE = 20;
+
+/** "Show more" paging for the attempts and community lists (each list keeps all pages loaded so far). */
+function useMorePages() {
+  const [pages, setPages] = useState<Record<string, { page: number; done: boolean }>>({});
+  const [loading, setLoading] = useState<string | null>(null);
+  const canLoad = (key: string, shown: number, size: number) => {
+    const p = pages[key];
+    return p ? !p.done : shown >= size;
+  };
+  async function load<T>(key: string, size: number, fetch: (page: number) => Promise<T[]>, id: (x: T) => string,
+    current: T[], set: (xs: T[]) => void) {
+    if (loading) return;
+    setLoading(key);
+    try {
+      const next = (pages[key]?.page ?? 1) + 1;
+      const got = await fetch(next);
+      const seen = new Set(current.map(id)); // new attempts shift page boundaries
+      set([...current, ...got.filter((x) => !seen.has(id(x)))]);
+      setPages((ps) => ({ ...ps, [key]: { page: next, done: got.length < size } }));
+    } catch {
+      toast.error('Could not load more');
+    } finally {
+      setLoading(null);
+    }
+  }
+  return { canLoad, load, loading };
+}
+
+function MoreButton({ loading, onClick, testId }: { loading: boolean; onClick: () => void; testId: string }) {
+  return (
+    <button type="button" onClick={onClick} disabled={loading} data-testid={testId}
+      className="w-full flex items-center justify-center gap-2 p-3 text-sm font-medium text-primary hover:bg-secondary/50 disabled:opacity-60">
+      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Show more
+    </button>
   );
 }
 

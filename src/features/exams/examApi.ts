@@ -154,6 +154,17 @@ export const ExamAPI = {
     return (await handleResponse<AttemptSummary[]>(r)) ?? [];
   },
 
+  /** The exam to retake from a saved attempt: a community exam (or verified set) is fetched again so it keeps its
+   *  sections and marking; anything else (practice, past papers, reviews) re-runs the same questions. */
+  async retakeConfig(a: Attempt): Promise<ExamConfig> {
+    if (a.exam_id) return ExamAPI.communityExam(a.exam_id);
+    const qs = a.result.originalQuestions || [];
+    if (!qs.length) throw new Error('This attempt has no questions to retake');
+    // the original timer isn't stored with the attempt: 3 minutes a question, as quick practice uses
+    return { name: a.result.examName, questions: qs,
+      settings: { timerHours: 0, timerMinutes: Math.min(180, Math.max(10, qs.length * 3)), shuffleQuestions: false, shuffleOptions: true } };
+  },
+
   async attempt(id: string): Promise<Attempt> {
     const r = await fetchWithHandling(`${API_BASE_URL}/exam-attempts/${id}`, { headers: auth() });
     const d = await handleResponse<Attempt>(r);
