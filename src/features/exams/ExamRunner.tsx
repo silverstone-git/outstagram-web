@@ -146,7 +146,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           {canSwitch && (
             <button type="button" data-testid="question-language" onClick={() => setQLang(qLang === 'en' ? null : 'en')}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-primary">
-              <Languages className="w-4 h-4" /> {qLang === 'en' ? tr('Show in {lang}', { lang: languageOf(languages, examLang).native }) : tr('Show in English')}
+              <Languages className="w-4 h-4" /> {qLang === 'en' ? tr('Show in {lang}', { lang: languageOf(languages, examLang).native.split(' (')[0] }) : tr('Show in English')}
             </button>
           )}
           {t?.ai_translated && t.translated.length > 0 && (
