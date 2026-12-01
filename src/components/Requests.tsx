@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { OutstagramAPI } from '../services/api';
 import type { FollowRequest } from '../services/api';
 import { openProfile } from '../lib/nav';
+import { tr } from '../lib/tr';
 
 type Outcome = 'approved' | 'declined';
 
@@ -81,13 +82,13 @@ export function RequestsButton() {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Follow requests</DialogTitle>
-            <DialogDescription>People who asked to follow you.</DialogDescription>
+            <DialogTitle>{tr('Follow requests')}</DialogTitle>
+            <DialogDescription>{tr('People who asked to follow you.')}</DialogDescription>
           </DialogHeader>
           {requests === null ? (
             <div className="h-16 animate-pulse rounded-lg bg-secondary/40" />
           ) : requests.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No requests right now.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{tr('No requests right now.')}</p>
           ) : (
             <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
               {requests.map((r) => {
@@ -105,12 +106,12 @@ export function RequestsButton() {
                     </button>
                     {outcome ? (
                       <span className={`shrink-0 text-sm ${outcome === 'approved' ? 'text-primary' : 'text-muted-foreground'}`}>
-                        {outcome === 'approved' ? 'Approved' : 'Declined'}
+                        {outcome === 'approved' ? tr('Approved') : tr('Declined')}
                       </span>
                     ) : (
                       <div className="flex shrink-0 items-center gap-1">
                         <Button size="sm" disabled={busy === r.request_id} onClick={() => act(r, 'approved')}>
-                          <Check className="mr-1 h-4 w-4" />Approve
+                          <Check className="mr-1 h-4 w-4" />{tr('Approve')}
                         </Button>
                         <Button size="icon" variant="ghost" aria-label={`Decline @${r.requester_username}`}
                           disabled={busy === r.request_id} onClick={() => act(r, 'declined')}>

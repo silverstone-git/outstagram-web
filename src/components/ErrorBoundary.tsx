@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { AlertTriangle } from 'lucide-react';
+import { tr } from '../lib/tr';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -35,11 +36,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <AlertTriangle className="w-8 h-8 text-destructive" />
               </div>
-              <CardTitle className="text-card-foreground">Oops! Something went wrong</CardTitle>
+              <CardTitle className="text-card-foreground">{tr('Oops! Something went wrong')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-center">
               <p className="text-muted-foreground">
-                We're sorry, but something unexpected happened. Please try refreshing the page.
+                {tr('We\'re sorry, but something unexpected happened. Please try refreshing the page.')}
               </p>
               {import.meta.env.DEV && this.state.error && (
                 <div className="text-xs text-left bg-secondary/50 p-3 rounded text-muted-foreground">

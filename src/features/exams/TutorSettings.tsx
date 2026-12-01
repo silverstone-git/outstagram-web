@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/input';
 import { Switch } from '../../components/ui/switch';
 import { ExamAPI, type AIOptions, type ByokConfig, type ChatChoice, type Effort } from './examApi';
 import { openPaywall } from '../billing/billing';
+import { tr } from '../../lib/tr';
 
 /** Tutor choices kept on this device (the BYOK key never leaves it except with your own prompts). */
 export interface TutorPrefs {
@@ -95,19 +96,19 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
   return (
     <div className="space-y-4 border-t border-border bg-card/60 px-4 py-3 text-sm">
       <div className="flex items-center justify-between">
-        <p className="font-semibold">Tutor settings</p>
-        <button type="button" aria-label="Close settings" onClick={onClose} className="rounded-full p-1.5 hover:bg-secondary"><X className="h-4 w-4" /></button>
+        <p className="font-semibold">{tr('Tutor settings')}</p>
+        <button type="button" aria-label={tr('Close settings')} onClick={onClose} className="rounded-full p-1.5 hover:bg-secondary"><X className="h-4 w-4" /></button>
       </div>
       {locked && (
         <button type="button" onClick={() => openPaywall({ code: 'ai_options', message: options.upgrade?.message })}
           className="flex w-full items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 p-3 text-left text-xs">
           <Lock className="h-4 w-4 shrink-0 text-primary" />
-          <span>Pick the model, the thinking level and use your own API key with <b>Pro</b> or <b>Contributor</b>. Paid answers also read more textbook passages.</span>
+          <span>{tr('Pick the model, the thinking level and use your own API key with')} <b>{tr('Pro')}</b> {tr('or')} <b>{tr('Contributor')}</b>{tr('. Paid answers also read more textbook passages.')}</span>
         </button>
       )}
       <fieldset disabled={locked} className="space-y-4 disabled:opacity-60">
         <div className={p.useByok ? 'opacity-50' : ''}>
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Model</p>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">{tr('Model')}</p>
           <div className="flex flex-wrap gap-1.5">
             {[{ id: '', label: 'Default', available: true, plan: 'pro' as const }, ...options.models].map((m) => {
               const on = (p.model ?? '') === m.id;
@@ -123,18 +124,18 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Thinking</p>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">{tr('Thinking')}</p>
           <div className="inline-flex overflow-hidden rounded-lg border border-border">
             {options.efforts.map((e) => (
               <button key={e} type="button" onClick={() => set({ effort: e })}
                 className={`px-3 py-1.5 text-xs ${p.effort === e ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}>{EFFORT_TEXT[e]}</button>
             ))}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">More thinking is slower but better on hard derivations. Models that can't think ignore it.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">{tr('More thinking is slower but better on hard derivations. Models that can\'t think ignore it.')}</p>
         </div>
         <div className="space-y-2 rounded-xl border border-border p-3">
           <label className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 font-medium"><KeyRound className="h-4 w-4" />Use my own API key</span>
+            <span className="flex items-center gap-2 font-medium"><KeyRound className="h-4 w-4" />{tr('Use my own API key')}</span>
             <Switch checked={p.useByok} onCheckedChange={(v) => set({ useByok: v })} />
           </label>
           {p.useByok && (
@@ -146,10 +147,10 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
                 ))}
               </div>
               {provider?.id === 'custom' && (
-                <Input placeholder="https://api.example.com/v1" value={p.byok.base_url} onChange={(e) => setByok({ base_url: e.target.value })} />
+                <Input placeholder={tr('https://api.example.com/v1')} value={p.byok.base_url} onChange={(e) => setByok({ base_url: e.target.value })} />
               )}
               <div className="flex gap-2">
-                <Input type="password" autoComplete="off" placeholder="API key" value={p.byok.api_key} onChange={(e) => setByok({ api_key: e.target.value.trim() })} />
+                <Input type="password" autoComplete="off" placeholder={tr('API key')} value={p.byok.api_key} onChange={(e) => setByok({ api_key: e.target.value.trim() })} />
                 <Button type="button" variant="outline" disabled={checking || p.byok.api_key.length < 8} onClick={check}>
                   {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Check'}
                 </Button>

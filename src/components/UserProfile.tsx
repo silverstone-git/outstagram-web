@@ -10,6 +10,7 @@ import { OutstagramAPI, type FollowUser, type Post, type UserProfile } from '../
 import { categoryKey } from '../types/post';
 import { openProfile } from '../lib/nav';
 import { shareProfile } from '../lib/share';
+import { tr } from '../lib/tr';
 
 interface Props {
   username: string;
@@ -56,7 +57,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
         await OutstagramAPI.unfollowUser(username);
       } else {
         await OutstagramAPI.followUser(username);
-        toast.success('Follow request sent');
+        toast.success(tr('Follow request sent'));
       }
       await load();
     } catch (e) {
@@ -73,9 +74,9 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
     <div className="min-h-screen bg-background">
       <div className="sticky top-0 bg-card/80 backdrop-blur-md border-b border-border p-3 z-10">
         <div className="max-w-md md:max-w-4xl mx-auto flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back"><ArrowLeft className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={onBack} aria-label={tr('Back')}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">@{username}</h1>
-          <Button variant="ghost" size="icon" onClick={share} aria-label="Share profile"><Share2 className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={share} aria-label={tr('Share profile')}><Share2 className="w-5 h-5" /></Button>
         </div>
       </div>
 
@@ -92,12 +93,12 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
                 <AvatarFallback>{username.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 grid-cols-3 text-center">
-                <div><div className="text-xl font-bold tabular-nums">{profile.posts_count}</div><div className="text-xs text-muted-foreground">posts</div></div>
+                <div><div className="text-xl font-bold tabular-nums">{profile.posts_count}</div><div className="text-xs text-muted-foreground">{tr('posts')}</div></div>
                 <button type="button" onClick={() => setList('followers')} className="rounded-lg hover:bg-secondary/60">
-                  <div className="text-xl font-bold tabular-nums">{profile.followers_count}</div><div className="text-xs text-muted-foreground">followers</div>
+                  <div className="text-xl font-bold tabular-nums">{profile.followers_count}</div><div className="text-xs text-muted-foreground">{tr('followers')}</div>
                 </button>
                 <button type="button" onClick={() => setList('following')} className="rounded-lg hover:bg-secondary/60">
-                  <div className="text-xl font-bold tabular-nums">{profile.following_count}</div><div className="text-xs text-muted-foreground">following</div>
+                  <div className="text-xl font-bold tabular-nums">{profile.following_count}</div><div className="text-xs text-muted-foreground">{tr('following')}</div>
                 </button>
               </div>
             </div>
@@ -113,19 +114,19 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
                 )}
               </div>
               {profile.bio && <p className="mt-1 text-sm whitespace-pre-line">{profile.bio}</p>}
-              {profile.they_follow_you === 1 && <p className="mt-1 text-xs text-muted-foreground">Follows you</p>}
+              {profile.they_follow_you === 1 && <p className="mt-1 text-xs text-muted-foreground">{tr('Follows you')}</p>}
             </div>
 
             <Button className="w-full" variant={f ? 'outline' : 'default'} onClick={follow} disabled={busy}>
-              {f === 1 ? <><Check className="w-4 h-4" />Following</>
-                : f ? <><Clock className="w-4 h-4" />Requested</>
-                : <><UserPlus className="w-4 h-4" />{profile.they_follow_you === 1 ? 'Follow back' : 'Follow'}</>}
+              {f === 1 ? <><Check className="w-4 h-4" />{tr('Following')}</>
+                : f ? <><Clock className="w-4 h-4" />{tr('Requested')}</>
+                : <><UserPlus className="w-4 h-4" />{profile.they_follow_you === 1 ? tr('Follow back') : tr('Follow')}</>}
             </Button>
 
             {posts === null ? (
               <div className="py-8 text-center"><div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto" /></div>
             ) : posts.length === 0 ? (
-              <p className="py-10 text-center text-muted-foreground">No posts yet</p>
+              <p className="py-10 text-center text-muted-foreground">{tr('No posts yet')}</p>
             ) : (
               <div className="grid grid-cols-3 gap-1 md:gap-3">
                 {posts.map((post) => (
@@ -165,10 +166,10 @@ function FollowListDialog({ username, which, onClose }: { username: string; whic
   return (
     <Dialog open={!!which} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm">
-        <DialogHeader><DialogTitle>{which === 'followers' ? 'Followers' : 'Following'}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{which === 'followers' ? tr('Followers') : tr('Following')}</DialogTitle></DialogHeader>
         <div className="max-h-[60dvh] overflow-y-auto -mx-2">
-          {rows === null ? <p className="p-4 text-center text-sm text-muted-foreground">Loading…</p>
-            : rows.length === 0 ? <p className="p-4 text-center text-sm text-muted-foreground">Nobody yet</p>
+          {rows === null ? <p className="p-4 text-center text-sm text-muted-foreground">{tr('Loading…')}</p>
+            : rows.length === 0 ? <p className="p-4 text-center text-sm text-muted-foreground">{tr('Nobody yet')}</p>
             : rows.map((u) => (
               <button key={u.user_id} type="button" onClick={() => { onClose(); if (!u.is_you) openProfile(u.username); }}
                 className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-secondary/60">
@@ -177,7 +178,7 @@ function FollowListDialog({ username, which, onClose }: { username: string; whic
                   <div className="truncate text-sm font-semibold">{u.is_you ? 'You' : u.username}</div>
                   <div className="truncate text-xs text-muted-foreground">{u.fullname}</div>
                 </div>
-                {u.you_follow_them === 1 && <span className="text-xs text-muted-foreground">Following</span>}
+                {u.you_follow_them === 1 && <span className="text-xs text-muted-foreground">{tr('Following')}</span>}
               </button>
             ))}
         </div>

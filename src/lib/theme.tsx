@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { tr } from './tr';
 
 export type Theme = 'dark' | 'light';
 const KEY = 'outstagram_theme';
@@ -34,7 +35,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
   const dark = theme === 'dark';
   return (
     <button type="button" onClick={toggle} role="switch" aria-checked={dark}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}
+      aria-label={dark ? tr('Switch to light mode') : tr('Switch to dark mode')} title={dark ? tr('Light mode') : tr('Dark mode')}
       className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors ${className}`}>
       {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
     </button>

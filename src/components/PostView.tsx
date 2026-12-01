@@ -17,6 +17,7 @@ import {
 } from './ui/alert-dialog';
 
 import { ReportMenu } from './ReportMenu';
+import { tr } from '../lib/tr';
 
 /** The signed-in user's id (App keeps the user in localStorage). */
 const myUserId = (): number | null => {
@@ -58,7 +59,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
     try {
       await OutstagramAPI.deleteComment(post.post_id, toDelete.comment_id);
       setComments((cs) => cs.filter((c) => c.comment_id !== toDelete.comment_id));
-      toast.success('Comment deleted');
+      toast.success(tr('Comment deleted'));
       setToDelete(null);
     } catch (e) {
       toast.error((e as Error).message || 'Could not delete the comment');
@@ -130,7 +131,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
         <Button variant="ghost" size="icon" onClick={onBack}>
           <ArrowLeft className="w-6 h-6" />
         </Button>
-        <h1 className="text-xl font-bold ml-4">Post</h1>
+        <h1 className="text-xl font-bold ml-4">{tr('Post')}</h1>
         <div className="ml-auto"><ReportMenu postId={post.post_id} mine={post.author_user_id === myUserId()} onDeleted={onBack} /></div>
       </div>
 
@@ -150,7 +151,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
               <CarouselNext />
             </Carousel>
           ) : post.media_urls && post.media_urls.length === 1 ? (
-            <img src={post.media_urls[0].url} alt="Post media" className="w-full h-auto object-cover" />
+            <img src={post.media_urls[0].url} alt={tr('Post media')} className="w-full h-auto object-cover" />
           ) : (
             <div className="p-6">
               <p className="text-lg font-semibold"><RichCaption text={post.caption} postId={post.post_id} /></p>
@@ -167,7 +168,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
           <Button variant="ghost" size="icon">
             <MessageCircle className="w-6 h-6" />
           </Button>
-          <Button variant="ghost" size="icon" aria-label="Share post" onClick={() => sharePost(post.post_id, post.author)}>
+          <Button variant="ghost" size="icon" aria-label={tr('Share post')} onClick={() => sharePost(post.post_id, post.author)}>
             <Share className="w-6 h-6" />
           </Button>
         </div>
@@ -177,7 +178,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
         </p>
 
         <div>
-          <h2 className="font-semibold text-lg mb-2">Comments</h2>
+          <h2 className="font-semibold text-lg mb-2">{tr('Comments')}</h2>
           {comments.length > 0 ? (
             <ul className="space-y-2">
               {comments.map(comment => (
@@ -189,10 +190,10 @@ export function PostView({ postId, onBack }: PostViewProps) {
                   <p className="min-w-0 flex-1 break-words">
                     {comment.author ? (
                       <button type="button" onClick={() => openProfile(comment.author!)} className="font-semibold hover:underline">{comment.author}</button>
-                    ) : <span className="font-semibold">Someone</span>} {comment.content}
+                    ) : <span className="font-semibold">{tr('Someone')}</span>} {comment.content}
                   </p>
                   {canDelete(comment) && (
-                    <Button variant="ghost" size="icon" aria-label="Delete comment" onClick={() => setToDelete(comment)}
+                    <Button variant="ghost" size="icon" aria-label={tr('Delete comment')} onClick={() => setToDelete(comment)}
                       className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -201,22 +202,22 @@ export function PostView({ postId, onBack }: PostViewProps) {
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground">No comments yet.</p>
+            <p className="text-muted-foreground">{tr('No comments yet.')}</p>
           )}
         </div>
         <AlertDialog open={toDelete !== null} onOpenChange={(o) => { if (!o && !deleting) setToDelete(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete this comment?</AlertDialogTitle>
+              <AlertDialogTitle>{tr('Delete this comment?')}</AlertDialogTitle>
               <AlertDialogDescription className="break-words">
                 “{(toDelete?.content ?? '').slice(0, 120)}{(toDelete?.content.length ?? 0) > 120 ? '…' : ''}” will be removed for everyone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel disabled={deleting}>{tr('Cancel')}</AlertDialogCancel>
               <AlertDialogAction disabled={deleting} onClick={(e) => { e.preventDefault(); deleteComment(); }}
                 className="bg-destructive text-white hover:bg-destructive/90">
-                {deleting ? 'Deleting…' : 'Delete'}
+                {deleting ? tr('Deleting…') : tr('Delete')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

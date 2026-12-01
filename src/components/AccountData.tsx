@@ -6,6 +6,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { OutstagramAPI } from '../services/api';
+import { tr } from '../lib/tr';
 
 /** "Your data": download everything as JSON, or delete the account and everything in it. */
 export function AccountData({ username, onDeleted }: { username: string; onDeleted: () => void }) {
@@ -23,7 +24,7 @@ export function AccountData({ username, onDeleted }: { username: string; onDelet
       a.download = `outstagram-${username}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-      toast.success('Your data is downloading');
+      toast.success(tr('Your data is downloading'));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not export your data');
     } finally { setExporting(false); }
@@ -32,7 +33,7 @@ export function AccountData({ username, onDeleted }: { username: string; onDelet
     setBusy(true);
     try {
       await OutstagramAPI.deleteMyAccount(confirm);
-      toast.success('Your account and all its data were deleted');
+      toast.success(tr('Your account and all its data were deleted'));
       setOpen(false);
       onDeleted();
     } catch (e) {
@@ -42,29 +43,29 @@ export function AccountData({ username, onDeleted }: { username: string; onDelet
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldAlert className="h-4 w-4" />Your data</h3>
-      <p className="text-xs text-muted-foreground">Download a copy of everything Outstagram stores about you, or delete your account for good.</p>
+      <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldAlert className="h-4 w-4" />{tr('Your data')}</h3>
+      <p className="text-xs text-muted-foreground">{tr('Download a copy of everything Outstagram stores about you, or delete your account for good.')}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={download} disabled={exporting}>
           {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download my data
         </Button>
         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => { setConfirm(''); setOpen(true); }}>
-          <Trash2 className="h-4 w-4" /> Delete my account
+          <Trash2 className="h-4 w-4" /> {tr('Delete my account')}
         </Button>
       </div>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete your account?</DialogTitle>
+            <DialogTitle>{tr('Delete your account?')}</DialogTitle>
             <DialogDescription>
               This permanently deletes your profile and everything you made: posts and their photos and videos, comments,
               likes, follows, exam history, tutor chats, saved equations, plan and streak. It can't be undone; download your data first if you want a copy.
             </DialogDescription>
           </DialogHeader>
-          <Label htmlFor="del-confirm">Type <span className="font-mono">{username}</span> to confirm</Label>
+          <Label htmlFor="del-confirm">{tr('Type')} <span className="font-mono">{username}</span> {tr('to confirm')}</Label>
           <Input id="del-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>{tr('Cancel')}</Button>
             <Button variant="destructive" disabled={busy || confirm.trim().replace(/^@/, '') !== username} onClick={remove}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />} Delete forever
             </Button>

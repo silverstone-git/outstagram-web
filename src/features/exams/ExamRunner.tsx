@@ -17,6 +17,7 @@ import {
   type DraftAnswer, examMinutes, formatTime, isAttempted, maxScore, normalizeExamConfig, prepareQuestions,
   scoreExam, sectionOf,
 } from './engine';
+import { tr } from '../../lib/tr';
 
 const LETTERS = 'ABCDEFGH';
 const TEXT_FIELDS = ['question', 'options'];
@@ -87,8 +88,8 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
   if (!questions.length) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-muted-foreground">No questions could be loaded for this exam. The question bank may be unreachable.</p>
-        <Button onClick={onQuit}>Back to exams</Button>
+        <p className="text-muted-foreground">{tr('No questions could be loaded for this exam. The question bank may be unreachable.')}</p>
+        <Button onClick={onQuit}>{tr('Back to exams')}</Button>
       </div>
     );
   }
@@ -118,19 +119,19 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
       {/* top bar */}
       <header className="sticky top-0 z-20 bg-card/95 backdrop-blur border-b border-border">
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-2">
-          <Button variant="ghost" size="icon" aria-label="Quit exam" onClick={() => setConfirm('quit')}><X className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" aria-label={tr('Quit exam')} onClick={() => setConfirm('quit')}><X className="w-5 h-5" /></Button>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium truncate">{config.name}</p>
             <p className="text-xs text-muted-foreground">{answeredCount}/{questions.length} answered</p>
           </div>
-          <span aria-label="Time remaining" className={`font-mono text-sm tabular-nums px-2 py-1 rounded-md ${lowTime ? 'bg-destructive/20 text-destructive' : 'bg-secondary'}`}>
+          <span aria-label={tr('Time remaining')} className={`font-mono text-sm tabular-nums px-2 py-1 rounded-md ${lowTime ? 'bg-destructive/20 text-destructive' : 'bg-secondary'}`}>
             {formatTime(remaining)}
           </span>
-          <LanguageMenu value={examLang} label="Exam language" onChange={(code) => {
+          <LanguageMenu value={examLang} label={tr('Exam language')} onChange={(code) => {
             setPickedLang(code); setQLangs({});
             offerMakeDefault(languages, 'exam', code, 'Exams');
           }} />
-          <Button size="sm" onClick={() => setConfirm('submit')}>Finish</Button>
+          <Button size="sm" onClick={() => setConfirm('submit')}>{tr('Finish')}</Button>
         </div>
         <Progress value={(answeredCount / questions.length) * 100} className="h-1 rounded-none" />
       </header>
@@ -140,12 +141,12 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-sm">Q{idx + 1}<span className="text-muted-foreground font-normal">/{questions.length}</span></span>
           {section && config.sections!.length > 1 && <Badge variant="secondary">{section.name}</Badge>}
-          <Badge variant="outline">{type === 'MSQ' ? 'Multiple select' : type === 'NAT' ? 'Numerical' : 'Single choice'}</Badge>
+          <Badge variant="outline">{type === 'MSQ' ? 'Multiple select' : type === 'NAT' ? tr('Numerical') : tr('Single choice')}</Badge>
           {section && <span className="text-muted-foreground">+{Number(section.marking.positive.toFixed(2))}{section.marking.negative ? ` / −${Number(section.marking.negative.toFixed(2))}` : ''}</span>}
           {canSwitch && (
             <button type="button" data-testid="question-language" onClick={() => setQLang(qLang === 'en' ? null : 'en')}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-primary">
-              <Languages className="w-4 h-4" /> {qLang === 'en' ? `Show in ${languageOf(languages, examLang).name}` : 'Show in English'}
+              <Languages className="w-4 h-4" /> {qLang === 'en' ? tr('Show in {lang}', { lang: languageOf(languages, examLang).native }) : tr('Show in English')}
             </button>
           )}
           {t?.ai_translated && t.translated.length > 0 && (
@@ -155,7 +156,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
             type="button" onClick={() => setA({ isFlagged: !a.isFlagged })} aria-pressed={!!a.isFlagged}
             className={`ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 ${a.isFlagged ? 'bg-accent/20 text-accent' : 'text-muted-foreground'}`}
           >
-            <Flag className="w-4 h-4" /> {a.isFlagged ? 'Flagged' : 'Flag'}
+            <Flag className="w-4 h-4" /> {a.isFlagged ? tr('Flagged') : tr('Flag')}
           </button>
         </div>
 
@@ -166,7 +167,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
 
         {type === 'NAT' ? (
           <label className="block space-y-2">
-            <span className="text-sm text-muted-foreground">Your numerical answer</span>
+            <span className="text-sm text-muted-foreground">{tr('Your numerical answer')}</span>
             <input
               inputMode="decimal" autoComplete="off" value={a.text ?? ''}
               onChange={(e) => setA({ text: e.target.value.replace(/[^0-9eE+\-.]/g, '') })}
@@ -191,12 +192,12 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
                 </button>
               );
             })}
-            {type === 'MSQ' && <p className="text-xs text-muted-foreground">Select all that apply.</p>}
+            {type === 'MSQ' && <p className="text-xs text-muted-foreground">{tr('Select all that apply.')}</p>}
           </div>
         )}
         {isAttempted(a) && (
           <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setA({ label: null, labels: [], text: '' })}>
-            Clear response
+            {tr('Clear response')}
           </button>
         )}
       </main>
@@ -205,15 +206,15 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
       <nav className="fixed bottom-0 inset-x-0 z-20 bg-card border-t border-border pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-3xl mx-auto grid grid-cols-3 gap-2 p-2">
           <Button variant="secondary" className="h-12" disabled={idx === 0} onClick={() => goTo(idx - 1)}>
-            <ChevronLeft className="w-5 h-5" /> Prev
+            <ChevronLeft className="w-5 h-5" /> {tr('Prev')}
           </Button>
           <Button variant="outline" className="h-12" onClick={() => setPaletteOpen(true)}>
             <Grid3x3 className="w-5 h-5" /> {idx + 1}/{questions.length}
           </Button>
           {idx < questions.length - 1 ? (
-            <Button className="h-12" onClick={() => goTo(idx + 1)}>Next <ChevronRight className="w-5 h-5" /></Button>
+            <Button className="h-12" onClick={() => goTo(idx + 1)}>{tr('Next')} <ChevronRight className="w-5 h-5" /></Button>
           ) : (
-            <Button className="h-12" onClick={() => setConfirm('submit')}>Finish</Button>
+            <Button className="h-12" onClick={() => setConfirm('submit')}>{tr('Finish')}</Button>
           )}
         </div>
       </nav>
@@ -223,12 +224,12 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
       <Sheet open={paletteOpen} onOpenChange={setPaletteOpen}>
         <SheetContent side="bottom" className="max-h-[75vh] overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>Questions</SheetTitle>
+            <SheetTitle>{tr('Questions')}</SheetTitle>
             <SheetDescription>
               <span className="inline-flex flex-wrap gap-3 text-xs">
-                <span><i className="inline-block w-3 h-3 rounded-sm bg-primary align-middle mr-1" />answered</span>
-                <span><i className="inline-block w-3 h-3 rounded-sm bg-accent align-middle mr-1" />flagged</span>
-                <span><i className="inline-block w-3 h-3 rounded-sm bg-secondary align-middle mr-1" />not answered</span>
+                <span><i className="inline-block w-3 h-3 rounded-sm bg-primary align-middle mr-1" />{tr('answered')}</span>
+                <span><i className="inline-block w-3 h-3 rounded-sm bg-accent align-middle mr-1" />{tr('flagged')}</span>
+                <span><i className="inline-block w-3 h-3 rounded-sm bg-secondary align-middle mr-1" />{tr('not answered')}</span>
               </span>
             </SheetDescription>
           </SheetHeader>
@@ -261,7 +262,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === 'quit' ? 'Quit this exam?' : 'Submit exam?'}</AlertDialogTitle>
+            <AlertDialogTitle>{confirm === 'quit' ? tr('Quit this exam?') : tr('Submit exam?')}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === 'quit'
                 ? 'Your answers will be discarded.'
@@ -269,8 +270,8 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep going</AlertDialogCancel>
-            <AlertDialogAction onClick={confirm === 'quit' ? onQuit : submit}>{confirm === 'quit' ? 'Quit' : 'Submit'}</AlertDialogAction>
+            <AlertDialogCancel>{tr('Keep going')}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirm === 'quit' ? onQuit : submit}>{confirm === 'quit' ? tr('Quit') : tr('Submit')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

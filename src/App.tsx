@@ -27,12 +27,13 @@ import { ThemeToggle } from './lib/theme';
 import { loadPrefs, resetPrefs } from './lib/i18n';
 import { openPaywall } from './features/billing/billing';
 import type { User as ApiUser } from './services/api';
+import { tr } from './lib/tr';
 
 const LoadingSpinner = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
     <div className="text-center">
       <BrandMark className="h-16 w-16 mx-auto mb-4 animate-pulse" />
-      <p className="text-muted-foreground">Loading Outstagram...</p>
+      <p className="text-muted-foreground">{tr('Loading Outstagram...')}</p>
     </div>
   </div>
 );
@@ -233,8 +234,8 @@ export default function App() {
       <div className="min-h-screen bg-background text-foreground">
         {/* Side navigation on tablets and desktops (icons, labels from lg), like Instagram's web app */}
         {!immersive && (
-          <nav aria-label="Main" className="hidden md:flex fixed inset-y-0 left-0 z-30 w-20 lg:w-60 flex-col border-r border-border bg-card px-3 py-6">
-            <button type="button" onClick={() => setCurrentScreen('dashboard')} aria-label="Outstagram home"
+          <nav aria-label={tr('Main')} className="hidden md:flex fixed inset-y-0 left-0 z-30 w-20 lg:w-60 flex-col border-r border-border bg-card px-3 py-6">
+            <button type="button" onClick={() => setCurrentScreen('dashboard')} aria-label={tr('Outstagram home')}
               className="mb-8 flex items-center justify-center lg:justify-start lg:px-3">
               {/* wrappers: BrandLogo sets its own inline-flex, which would beat a `hidden` on it */}
               <span className="lg:hidden"><BrandMark className="h-8 w-8" /></span>
@@ -252,10 +253,10 @@ export default function App() {
               ))}
             </div>
             <div className="flex flex-col gap-1">
-              <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label="Plans" title="Plans"
+              <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label={tr('Plans')} title={tr('Plans')}
                 className="group flex items-center justify-center lg:justify-start gap-4 rounded-xl p-3 text-foreground hover:bg-secondary">
                 <Crown className="h-6 w-6 shrink-0 transition-transform group-hover:scale-110" />
-                <span className="hidden lg:inline text-[15px]">Plans</span>
+                <span className="hidden lg:inline text-[15px]">{tr('Plans')}</span>
               </button>
               <div className="flex justify-center lg:justify-start lg:px-1"><ThemeToggle /></div>
             </div>

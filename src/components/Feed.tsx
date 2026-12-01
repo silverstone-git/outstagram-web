@@ -13,6 +13,7 @@ import { openProfile } from '../lib/nav';
 import { UserSearch } from './UserSearch';
 import { sharePost } from '../lib/share';
 import { ReportMenu } from './ReportMenu';
+import { tr } from '../lib/tr';
 
 const myId = (): number | null => {
   try { return JSON.parse(localStorage.getItem('outstagram_user') ?? 'null')?.user_id ?? null; } catch { return null; }
@@ -122,7 +123,7 @@ const PostHeader: React.FC<PostHeaderProps> = ({ post }) => (
             {getCategoryIcon(post.post_category)}
             {post.highlighted_by_author && (
               <div className="px-2 py-1 bg-accent/20 text-accent text-xs rounded-full">
-                ⭐ Featured
+                {tr('⭐ Featured')}
               </div>
             )}
           </div>
@@ -155,7 +156,7 @@ const PostActions: React.FC<PostActionsProps> = ({ post, onLike }) => (
       <Button variant="ghost" size="sm" className="p-2 text-muted-foreground hover:text-primary">
         <MessageCircle className="w-6 h-6" />
       </Button>
-      <Button variant="ghost" size="sm" aria-label="Share post" onClick={() => sharePost(post.post_id, post.author)}
+      <Button variant="ghost" size="sm" aria-label={tr('Share post')} onClick={() => sharePost(post.post_id, post.author)}
         className="p-2 text-muted-foreground hover:text-primary">
         <Share className="w-6 h-6" />
       </Button>
@@ -261,7 +262,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ selectedCategory, onViewAll }) 
   return (
     <div className="text-center py-12">
       <div className="text-6xl mb-4">📚</div>
-      <h3 className="text-lg font-medium text-card-foreground mb-2">No posts yet!</h3>
+      <h3 className="text-lg font-medium text-card-foreground mb-2">{tr('No posts yet!')}</h3>
       <p className="text-muted-foreground mb-4">
         Be the first to share your {selectedCategory ? categoryLabel : 'content'}!
       </p>
@@ -365,7 +366,7 @@ function Feed() {
       {/* Header */}
       <header className="sticky top-0 bg-card/80 backdrop-blur-md border-b border-border p-4 z-10">
         <div className="max-w-md md:max-w-xl mx-auto space-y-3">
-          <h1 className="text-xl font-bold text-primary">✨ Your Feed</h1>
+          <h1 className="text-xl font-bold text-primary">{tr('✨ Your Feed')}</h1>
           <UserSearch />
           <CategoryFilter 
             categories={CATEGORY_OPTIONS}
@@ -395,7 +396,7 @@ function Feed() {
               disabled={isLoading}
               className="border-primary/30 text-primary hover:bg-primary/10 disabled:opacity-50"
             >
-              {isLoading ? 'Loading...' : 'Load More Posts ✨'}
+              {isLoading ? tr('Loading...') : tr('Load More Posts ✨')}
             </Button>
           </div>
         )}

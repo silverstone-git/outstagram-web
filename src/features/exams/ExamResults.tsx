@@ -13,6 +13,7 @@ import { EquationZone, focusEquation, type EquationSource } from './EquationPick
 import { ResultCardDialog } from './ResultCard';
 import { langFor, offerMakeDefault, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
 import { AiTranslatedBadge, LanguageMenu, ReportTranslationButton, ReportTranslationDialog } from '../../components/LanguageUI';
+import { tr } from '../../lib/tr';
 
 type Filter = 'all' | 'wrong' | 'skipped' | 'flagged';
 const attempted = (a?: UserAnswer) =>
@@ -71,34 +72,34 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-20 bg-card/95 backdrop-blur border-b border-border">
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-2">
-          <Button variant="ghost" size="icon" aria-label="Back to exams" onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" aria-label={tr('Back to exams')} onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
           <p className="min-w-0 flex-1 text-sm font-medium truncate">{result.examName}</p>
-          <LanguageMenu value={lang} label="Language of explanations and hints" onChange={(code) => {
+          <LanguageMenu value={lang} label={tr('Language of explanations and hints')} onChange={(code) => {
             setPickedLang(code); setOriginal(new Set());
             offerMakeDefault(languages, 'explain', code, 'Explanations and hints');
           }} />
-          <Button size="sm" variant="secondary" onClick={() => setSharing(true)}><Share2 className="w-4 h-4" /> Share</Button>
+          <Button size="sm" variant="secondary" onClick={() => setSharing(true)}><Share2 className="w-4 h-4" /> {tr('Share')}</Button>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
         <section className="rounded-2xl border border-border bg-gradient-to-br from-primary/15 to-card p-4">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Score</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">{tr('Score')}</p>
           <p className="text-4xl font-bold tabular-nums">
             {Number(result.score.toFixed(2))}<span className="text-lg text-muted-foreground font-normal"> / {Number(maxScore.toFixed(2))}</span>
           </p>
           <Progress value={pct} className="mt-3 h-2" />
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            <Stat icon={<Check className="w-4 h-4 text-primary" />} label="Correct" value={result.correctAnswers} />
-            <Stat icon={<XIcon className="w-4 h-4 text-destructive" />} label="Wrong" value={wrong} />
-            <Stat icon={<Minus className="w-4 h-4 text-muted-foreground" />} label="Skipped" value={skipped} />
-            <Stat icon={<Clock className="w-4 h-4 text-accent" />} label="Time" value={formatTime(result.totalTimeTaken)} />
+            <Stat icon={<Check className="w-4 h-4 text-primary" />} label={tr('Correct')} value={result.correctAnswers} />
+            <Stat icon={<XIcon className="w-4 h-4 text-destructive" />} label={tr('Wrong')} value={wrong} />
+            <Stat icon={<Minus className="w-4 h-4 text-muted-foreground" />} label={tr('Skipped')} value={skipped} />
+            <Stat icon={<Clock className="w-4 h-4 text-accent" />} label={tr('Time')} value={formatTime(result.totalTimeTaken)} />
           </div>
         </section>
 
         {topics.length > 1 && (
           <section className="rounded-2xl border border-border bg-card p-4 space-y-3">
-            <h2 className="text-sm font-semibold">By topic <span className="font-normal text-muted-foreground">(weakest first)</span></h2>
+            <h2 className="text-sm font-semibold">{tr('By topic')} <span className="font-normal text-muted-foreground">{tr('(weakest first)')}</span></h2>
             {topics.map(([t, acc]) => (
               <div key={t} className="space-y-1">
                 <div className="flex justify-between gap-2 text-xs"><span className="truncate">{t}</span><span className="tabular-nums text-muted-foreground">{Math.round(acc * 100)}%</span></div>
@@ -110,8 +111,8 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
 
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Review</h2>
-            {onRetake && <Button size="sm" variant="ghost" onClick={onRetake}><RotateCcw className="w-4 h-4" /> Retake</Button>}
+            <h2 className="text-sm font-semibold">{tr('Review')}</h2>
+            {onRetake && <Button size="sm" variant="ghost" onClick={onRetake}><RotateCcw className="w-4 h-4" /> {tr('Retake')}</Button>}
           </div>
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="tablist">
             {([['all', 'All'], ['wrong', `Wrong (${wrong})`], ['skipped', `Skipped (${skipped})`], ['flagged', 'Flagged']] as [Filter, string][]).map(([f, label]) => (
@@ -119,7 +120,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs border ${filter === f ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card'}`}>{label}</button>
             ))}
           </div>
-          {list.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">Nothing here.</p>}
+          {list.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{tr('Nothing here.')}</p>}
           {list.map(({ q, i, a }) => {
             const status = !attempted(a) ? 'skipped' : a!.isCorrect ? 'correct' : 'wrong';
             const isOpen = open === q.id;
@@ -142,7 +143,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                         <div key={o.label} className={`flex items-start gap-2 rounded-lg border p-2 ${right ? 'border-primary/60 bg-primary/10' : mine ? 'border-destructive/60 bg-destructive/10' : 'border-border'}`}>
                           <span className="shrink-0 w-4 mt-0.5">{right ? <Check className="w-4 h-4 text-primary" /> : mine ? <XIcon className="w-4 h-4 text-destructive" /> : null}</span>
                           <EquationZone as="span" className="min-w-0 flex-1" meta={eq(q, 'option')}><OptionBody o={o} /></EquationZone>
-                          {mine && <span className="shrink-0 text-[10px] uppercase text-muted-foreground">yours</span>}
+                          {mine && <span className="shrink-0 text-[10px] uppercase text-muted-foreground">{tr('yours')}</span>}
                         </div>
                       );
                     })}
@@ -152,7 +153,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                         && !((q.type || 'MCQ') === 'MSQ' ? q.answer_labels?.includes(o.label) : q.answer_label === o.label) && o.feedback);
                       return picked.length > 0 && (
                         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-1" data-testid="misconception-feedback">
-                          <p className="text-xs font-semibold text-destructive">Why your answer is off</p>
+                          <p className="text-xs font-semibold text-destructive">{tr('Why your answer is off')}</p>
                           {picked.map((o) => <div key={o.label} className="text-sm"><Latex>{o.feedback || ''}</Latex></div>)}
                         </div>
                       );
@@ -182,21 +183,21 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                           {explanation && (
                             <div className="rounded-lg bg-secondary/50 p-3" data-testid="explanation">
                               <p className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground mb-1">
-                                <span>Explanation</span>{marker('explanation')}
+                                <span>{tr('Explanation')}</span>{marker('explanation')}
                               </p>
                               <EquationZone meta={eq(q, 'explanation')}><Latex>{explanation}</Latex></EquationZone>
                             </div>
                           )}
                           {(on('hints') || on('explanation')) && !t!.ai_translated && (
                             <button type="button" className="text-xs text-primary hover:underline" data-testid="show-original"
-                              onClick={() => setOriginal((s) => new Set(s).add(q.id))}>Show original (English)</button>
+                              onClick={() => setOriginal((s) => new Set(s).add(q.id))}>{tr('Show original (English)')}</button>
                           )}
                         </>
                       );
                     })()}
-                    <p className="text-[11px] text-muted-foreground">Long-press (or right-click) an equation to save or copy it.</p>
+                    <p className="text-[11px] text-muted-foreground">{tr('Long-press (or right-click) an equation to save or copy it.')}</p>
                 <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => setChatFor(q)}>
-                      <MessageCircle className="w-4 h-4" /> Ask the AI tutor
+                      <MessageCircle className="w-4 h-4" /> {tr('Ask the AI tutor')}
                     </Button>
                   </div>
                 )}
@@ -209,15 +210,15 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
       <Drawer open={!!chatFor} onOpenChange={(o) => !o && setChatFor(null)}>
         <DrawerContent className="h-[88dvh] max-w-3xl mx-auto flex flex-col overflow-hidden">
           <DrawerHeader className="text-left pb-2 shrink-0">
-            <DrawerTitle>AI tutor</DrawerTitle>
-            <DrawerDescription className="sr-only">Chat with the AI tutor about this question</DrawerDescription>
+            <DrawerTitle>{tr('AI tutor')}</DrawerTitle>
+            <DrawerDescription className="sr-only">{tr('Chat with the AI tutor about this question')}</DrawerDescription>
             {chatFor && (
               <details className="group text-sm text-muted-foreground">
                 <summary className="cursor-pointer list-none">
                   <div className="max-h-[3.2rem] overflow-hidden group-open:max-h-none [mask-image:linear-gradient(to_bottom,black_60%,transparent)] group-open:[mask-image:none]">
                     <Latex>{chatFor.question}</Latex>
                   </div>
-                  <span className="text-xs text-primary group-open:hidden">Show full question</span>
+                  <span className="text-xs text-primary group-open:hidden">{tr('Show full question')}</span>
                 </summary>
               </details>
             )}

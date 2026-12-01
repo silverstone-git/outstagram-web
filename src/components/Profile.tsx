@@ -14,6 +14,7 @@ import { openPaywall } from '../features/billing/billing';
 import { EditProfileDialog } from './EditProfile';
 import { AccountData } from './AccountData';
 import { LanguageSettings } from './LanguageUI';
+import { tr } from '../lib/tr';
 
 interface ProfileProps {
   user: ApiUser;
@@ -38,7 +39,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
     setPhotoBusy(true);
     try {
       setPhoto(await OutstagramAPI.setAvatar(file));
-      toast.success('Profile photo updated');
+      toast.success(tr('Profile photo updated'));
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -60,7 +61,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
       }
       setUserPosts(posts);
     } catch {
-      toast.error('Failed to load user posts.');
+      toast.error(tr('Failed to load user posts.'));
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +82,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         <div className="max-w-md md:max-w-4xl mx-auto flex items-center justify-between">
           <h1 className="min-w-0 truncate text-xl font-bold text-card-foreground">@{user.username}</h1>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label="Plans and Pro"
+            <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label={tr('Plans and Pro')}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary">
               <Crown className="h-5 w-5" />
             </button>
@@ -89,7 +90,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Log out"
+              aria-label={tr('Log out')}
               className="text-muted-foreground hover:text-destructive"
               onClick={onLogout}
             >
@@ -103,7 +104,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         {/* Profile Header */}
         <div className="text-center space-y-4">
           <div className="relative inline-block">
-            <label className="cursor-pointer" aria-label="Change profile photo">
+            <label className="cursor-pointer" aria-label={tr('Change profile photo')}>
               <Avatar className={`w-24 h-24 md:w-36 md:h-36 ring-4 ring-primary/30 ${photoBusy ? 'opacity-50' : ''}`}>
                 <AvatarImage src={photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} />
                 <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
@@ -117,7 +118,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           </div>
           {photo && (
             <button type="button" onClick={removePhoto} className="block mx-auto text-xs text-muted-foreground hover:text-destructive">
-              Remove photo
+              {tr('Remove photo')}
             </button>
           )}
 
@@ -131,7 +132,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
               {user.bio}
             </p>
           )}
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit profile</Button>
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>{tr('Edit profile')}</Button>
           <EditProfileDialog user={user} open={editing} onOpenChange={setEditing}
             onSaved={(u) => onUserUpdated?.(u)} />
         </div>
@@ -140,15 +141,15 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         <div className="grid grid-cols-3 gap-4">
           <div className="text-center">
             <div className="text-2xl font-bold text-primary tabular-nums">{stats?.posts ?? '–'}</div>
-            <div className="text-sm text-muted-foreground">Posts</div>
+            <div className="text-sm text-muted-foreground">{tr('Posts')}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-primary tabular-nums">{stats?.followers ?? '–'}</div>
-            <div className="text-sm text-muted-foreground">Followers</div>
+            <div className="text-sm text-muted-foreground">{tr('Followers')}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-primary tabular-nums">{stats?.following ?? '–'}</div>
-            <div className="text-sm text-muted-foreground">Following</div>
+            <div className="text-sm text-muted-foreground">{tr('Following')}</div>
           </div>
         </div>
 
@@ -160,14 +161,14 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
               <div className="text-sm font-medium text-card-foreground">
                 {stats ? (stats.exams_taken ? `${stats.exams_taken} exam${stats.exams_taken === 1 ? '' : 's'} · ${Math.round(stats.avg_accuracy ?? 0)}%` : 'No exams yet') : '–'}
               </div>
-              <div className="text-xs text-muted-foreground">Exams · avg accuracy</div>
+              <div className="text-xs text-muted-foreground">{tr('Exams · avg accuracy')}</div>
             </CardContent>
           </Card>
           <Card className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/30">
             <CardContent className="p-3 text-center">
               <Trophy className="w-6 h-6 text-accent mx-auto mb-1" />
               <div className="text-sm font-medium text-card-foreground">{stats ? `${stats.achievements} posted` : '–'}</div>
-              <div className="text-xs text-muted-foreground">Achievements & results</div>
+              <div className="text-xs text-muted-foreground">{tr('Achievements & results')}</div>
             </CardContent>
           </Card>
         </div>
@@ -175,7 +176,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         {/* Academic Highlights */}
         <Card className="bg-card border-border">
           <CardContent className="p-4">
-            <h3 className="font-medium text-card-foreground mb-3">Academic Highlights</h3>
+            <h3 className="font-medium text-card-foreground mb-3">{tr('Academic Highlights')}</h3>
             <div className="flex gap-3 overflow-x-auto">
               {['Exams 📊', 'Projects 💡', 'Study 📚', 'Awards 🏆'].map((highlight, index) => (
                 <div key={index} className="flex-shrink-0 text-center">
@@ -194,15 +195,15 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           <TabsList className="grid w-full grid-cols-3 bg-card border border-border">
             <TabsTrigger value="posts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Grid className="w-4 h-4 mr-2" />
-              Posts
+              {tr('Posts')}
             </TabsTrigger>
             <TabsTrigger value="liked" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Heart className="w-4 h-4 mr-2" />
-              Liked
+              {tr('Liked')}
             </TabsTrigger>
             <TabsTrigger value="saved" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Bookmark className="w-4 h-4 mr-2" />
-              Saved
+              {tr('Saved')}
             </TabsTrigger>
           </TabsList>
 
@@ -210,7 +211,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             {isLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-                <p className="text-muted-foreground text-sm">Loading posts...</p>
+                <p className="text-muted-foreground text-sm">{tr('Loading posts...')}</p>
               </div>
             ) : userPosts.length > 0 ? (
               <div className="grid grid-cols-3 gap-1 md:gap-3">
@@ -244,7 +245,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             ) : (
               <div className="text-center py-12">
                 <div className="text-4xl mb-2">📚</div>
-                <p className="text-muted-foreground">No posts yet! Start sharing your academic journey.</p>
+                <p className="text-muted-foreground">{tr('No posts yet! Start sharing your academic journey.')}</p>
               </div>
             )}
           </TabsContent>
@@ -252,14 +253,14 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           <TabsContent value="liked" className="space-y-4">
             <div className="text-center py-12">
               <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Liked posts appear here</p>
+              <p className="text-muted-foreground">{tr('Liked posts appear here')}</p>
             </div>
           </TabsContent>
 
           <TabsContent value="saved" className="space-y-4">
             <div className="text-center py-12">
               <Bookmark className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Saved posts appear here</p>
+              <p className="text-muted-foreground">{tr('Saved posts appear here')}</p>
             </div>
           </TabsContent>
         </Tabs>

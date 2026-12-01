@@ -6,6 +6,7 @@ import { ExamResults } from './ExamResults';
 import { ExamAPI, type FavoriteEquation, type Quota } from './examApi';
 import { generatePracticeExam, generatePresetExam } from './engine';
 import type { ExamConfig, ExamResult } from './types';
+import { tr } from '../../lib/tr';
 
 type View =
   | { name: 'home' }
@@ -70,7 +71,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
       setView({ name: 'results', result: a.result, maxScore: a.max_score, attemptId: a.attempt_id, retake, chat: questionId, focus });
       window.scrollTo({ top: 0 });
     } catch {
-      toast.error('Could not open that attempt');
+      toast.error(tr('Could not open that attempt'));
     } finally {
       setBusy(null);
     }

@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Textarea } from './ui/textarea';
 import { OutstagramAPI } from '../services/api';
+import { tr } from '../lib/tr';
 
 const REASONS: [string, string][] = [
   ['spam', 'Spam'], ['scam', 'Scam or fraud'], ['nudity', 'Nudity or sexual content'], ['harassment', 'Bullying or harassment'],
@@ -25,7 +26,7 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
     setBusy(true);
     try {
       await OutstagramAPI.reportPost(postId, reason, note.trim() || undefined);
-      toast.success('Thanks. Our team will take a look.');
+      toast.success(tr('Thanks. Our team will take a look.'));
       setOpen(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not send the report');
@@ -37,7 +38,7 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
     setBusy(true);
     try {
       await OutstagramAPI.deletePost(postId);
-      toast.success('Post deleted');
+      toast.success(tr('Post deleted'));
       setConfirmDelete(false);
       onDeleted?.();
     } catch (e) {
@@ -50,18 +51,18 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="text-muted-foreground" aria-label="More">
+          <Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={tr('More')}>
             <MoreVertical className="w-5 h-5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {mine ? (
             <DropdownMenuItem onSelect={() => setConfirmDelete(true)} className="text-destructive">
-              <Trash2 className="w-4 h-4" /> Delete post
+              <Trash2 className="w-4 h-4" /> {tr('Delete post')}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => { setReason(''); setNote(''); setOpen(true); }} className="text-destructive">
-              <Flag className="w-4 h-4" /> Report post
+              <Flag className="w-4 h-4" /> {tr('Report post')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
@@ -69,20 +70,20 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
       <Dialog open={confirmDelete} onOpenChange={(o) => !busy && setConfirmDelete(o)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete this post?</DialogTitle>
-            <DialogDescription>It's removed for everyone, with its comments, likes and photos. This can't be undone.</DialogDescription>
+            <DialogTitle>{tr('Delete this post?')}</DialogTitle>
+            <DialogDescription>{tr('It\'s removed for everyone, with its comments, likes and photos. This can\'t be undone.')}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>Cancel</Button>
-            <Button variant="destructive" onClick={remove} disabled={busy}>Delete</Button>
+            <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>{tr('Cancel')}</Button>
+            <Button variant="destructive" onClick={remove} disabled={busy}>{tr('Delete')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Report this post</DialogTitle>
-            <DialogDescription>The author won't know who reported it.</DialogDescription>
+            <DialogTitle>{tr('Report this post')}</DialogTitle>
+            <DialogDescription>{tr('The author won\'t know who reported it.')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1">
             {REASONS.map(([k, label]) => (
@@ -92,10 +93,10 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
               </button>
             ))}
           </div>
-          {reason && <Textarea rows={3} placeholder="Anything else we should know? (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}
+          {reason && <Textarea rows={3} placeholder={tr('Anything else we should know? (optional)')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
-            <Button variant="destructive" onClick={send} disabled={!reason || busy}>Report</Button>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>{tr('Cancel')}</Button>
+            <Button variant="destructive" onClick={send} disabled={!reason || busy}>{tr('Report')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

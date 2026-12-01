@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import markUrl from '../../assets/brand/mark.svg';
 import type { ExamResult, UserAnswer } from './types';
+import { tr } from '../../lib/tr';
 
 /** The same card the Android app shares (lib/features/exams/result_card.dart): 4:5, laid out at 360×450
  *  and drawn at 3× (1080×1350 px), always in the dark logo colours whatever the theme. */
@@ -251,7 +252,7 @@ export function ResultCardDialog({ open, onOpenChange, result, maxScore, onPost 
       try { await navigator.share(data); } catch (e) { if ((e as Error).name !== 'AbortError') download(); }
     } else {
       download();
-      toast.success('Card downloaded. Attach it anywhere you like.');
+      toast.success(tr('Card downloaded. Attach it anywhere you like.'));
     }
   };
   const post = async () => {
@@ -266,18 +267,18 @@ export function ResultCardDialog({ open, onOpenChange, result, maxScore, onPost 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share your result</DialogTitle>
-          <DialogDescription>A card for your feed, Instagram or WhatsApp.</DialogDescription>
+          <DialogTitle>{tr('Share your result')}</DialogTitle>
+          <DialogDescription>{tr('A card for your feed, Instagram or WhatsApp.')}</DialogDescription>
         </DialogHeader>
         <div className="mx-auto w-full max-w-[320px] aspect-[4/5] overflow-hidden rounded-2xl bg-[#101020]">
           {url ? <img src={url} alt={`Result card: ${s.caption}`} className="h-full w-full" />
             : <div className="h-full w-full animate-pulse bg-white/5" />}
         </div>
         <div className="grid gap-2">
-          <Button onClick={share} disabled={!png}><Share2 className="w-4 h-4" /> Share image</Button>
+          <Button onClick={share} disabled={!png}><Share2 className="w-4 h-4" /> {tr('Share image')}</Button>
           <div className={`grid gap-2 ${onPost ? 'grid-cols-2' : ''}`}>
-            {onPost && <Button variant="outline" onClick={post} disabled={!png}><Newspaper className="w-4 h-4" /> Post to feed</Button>}
-            <Button variant="outline" onClick={download} disabled={!png}><Download className="w-4 h-4" /> Download</Button>
+            {onPost && <Button variant="outline" onClick={post} disabled={!png}><Newspaper className="w-4 h-4" /> {tr('Post to feed')}</Button>}
+            <Button variant="outline" onClick={download} disabled={!png}><Download className="w-4 h-4" /> {tr('Download')}</Button>
           </div>
         </div>
       </DialogContent>

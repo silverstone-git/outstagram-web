@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/button';
 import { PricingCards } from './PricingCards';
 import { useBankSize } from './plans';
 import { APPS } from './routes';
+import { tr } from '../../lib/tr';
 
 const features = [
   { icon: Timer, title: 'Real exam practice', body: 'Timed papers with MCQ, multi-correct and numerical questions, just like the real thing. Proper maths rendering, no blurry screenshots.' },
@@ -38,29 +39,28 @@ export function Landing({ onStart }: { onStart: () => void }) {
         </div>
         <div className="mx-auto max-w-4xl px-4 pt-16 pb-20 sm:pt-24 text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> Exam prep that actually feels good
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> {tr('Exam prep that actually feels good')}
           </span>
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-6xl">
             Practise smarter.{' '}
-            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Ask anything.</span>{' '}
+            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{tr('Ask anything.')}</span>{' '}
             Show off your progress.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-            Outstagram is where students take real practice exams, get unstuck with an AI tutor that knows the textbook,
-            and share the journey with friends.
+            {tr('Outstagram is where students take real practice exams, get unstuck with an AI tutor that knows the textbook, and share the journey with friends.')}
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button size="lg" className="h-12 px-8 text-base" onClick={onStart}>
-              Start practising free <ArrowRight className="h-4 w-4" />
+              {tr('Start practising free')} <ArrowRight className="h-4 w-4" />
             </Button>
             <Button size="lg" variant="outline" className="h-12 px-8 text-base" asChild>
-              <a href="#how">See how it works</a>
+              <a href="#how">{tr('See how it works')}</a>
             </Button>
           </div>
           {bank && bank.questions > 0 && (
             <p className="mt-6 text-sm text-muted-foreground">
               <b className="text-foreground">{bank.questions.toLocaleString('en-IN')}</b> practice questions across{' '}
-              <b className="text-foreground">{bank.topics}</b> topics, and growing.
+              <b className="text-foreground">{bank.topics}</b> {tr('topics, and growing.')}
             </p>
           )}
         </div>
@@ -68,7 +68,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-center text-3xl font-bold">Everything you need between now and exam day</h2>
+        <h2 className="text-center text-3xl font-bold">{tr('Everything you need between now and exam day')}</h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {features.map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-2xl border border-border bg-card p-6 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5">
@@ -82,7 +82,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
 
       {/* How it works */}
       <section id="how" className="mx-auto max-w-5xl px-4 py-16 scroll-mt-20">
-        <h2 className="text-center text-3xl font-bold">Three steps. That's it.</h2>
+        <h2 className="text-center text-3xl font-bold">{tr('Three steps. That\'s it.')}</h2>
         <ol className="mt-10 grid gap-6 sm:grid-cols-3">
           {steps.map(([t, b], i) => (
             <li key={t} className="rounded-2xl border border-border bg-card p-6">
@@ -96,8 +96,8 @@ export function Landing({ onStart }: { onStart: () => void }) {
 
       {/* Pricing */}
       <section id="pricing" className="px-4 py-16 scroll-mt-20">
-        <h2 className="text-center text-3xl font-bold">Simple, student-friendly pricing</h2>
-        <p className="mt-2 mb-10 text-center text-muted-foreground">Start free. Upgrade only when exam season gets serious.</p>
+        <h2 className="text-center text-3xl font-bold">{tr('Simple, student-friendly pricing')}</h2>
+        <p className="mt-2 mb-10 text-center text-muted-foreground">{tr('Start free. Upgrade only when exam season gets serious.')}</p>
         <PricingCards onStart={onStart} />
       </section>
 
@@ -106,24 +106,24 @@ export function Landing({ onStart }: { onStart: () => void }) {
         <div className="flex flex-col items-center gap-6 rounded-3xl border border-border bg-card p-8 text-center sm:flex-row sm:text-left">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><Smartphone className="h-7 w-7" /></span>
           <div className="flex-1">
-            <h2 className="text-2xl font-bold">Use it anywhere</h2>
-            <p className="mt-1 text-sm text-muted-foreground">The web version works right now in any browser, on your laptop or your phone. Prefer an app? Download the Outstagram Android app. The iOS app is in the works.</p>
+            <h2 className="text-2xl font-bold">{tr('Use it anywhere')}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{tr('The web version works right now in any browser, on your laptop or your phone. Prefer an app? Download the Outstagram Android app. The iOS app is in the works.')}</p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:items-end">
             <Button size="lg" onClick={onStart}>
-              <Globe className="h-4 w-4" /> Use the web version
+              <Globe className="h-4 w-4" /> {tr('Use the web version')}
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <a href={APPS.androidApk} target="_blank" rel="noopener noreferrer"><Download className="h-4 w-4" /> Download for Android</a>
+              <a href={APPS.androidApk} target="_blank" rel="noopener noreferrer"><Download className="h-4 w-4" /> {tr('Download for Android')}</a>
             </Button>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" /> iOS: coming soon</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" /> {tr('iOS: coming soon')}</span>
           </div>
         </div>
       </section>
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-16">
-        <h2 className="text-center text-3xl font-bold">Questions</h2>
+        <h2 className="text-center text-3xl font-bold">{tr('Questions')}</h2>
         <div className="mt-8 space-y-3">
           {faqs.map(([q, a]) => (
             <details key={q} className="group rounded-xl border border-border bg-card p-4">
@@ -137,9 +137,9 @@ export function Landing({ onStart }: { onStart: () => void }) {
       {/* Final CTA */}
       <section className="px-4 pb-20">
         <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-primary to-accent p-10 text-center text-primary-foreground">
-          <h2 className="text-3xl font-bold">Your next mock could be your best one.</h2>
-          <p className="mt-2 opacity-90">Join free and take your first practice paper today.</p>
-          <Button size="lg" variant="secondary" className="mt-6 h-12 px-8 text-base" onClick={onStart}>Create my free account</Button>
+          <h2 className="text-3xl font-bold">{tr('Your next mock could be your best one.')}</h2>
+          <p className="mt-2 opacity-90">{tr('Join free and take your first practice paper today.')}</p>
+          <Button size="lg" variant="secondary" className="mt-6 h-12 px-8 text-base" onClick={onStart}>{tr('Create my free account')}</Button>
         </div>
       </section>
     </>

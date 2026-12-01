@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { OutstagramAPI } from '../services/api';
 import type { User as ApiUser } from '../services/api';
+import { tr } from '../lib/tr';
 
 type Mode = 'code' | 'reset';
 
@@ -35,7 +36,7 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
       if (mode === 'code') await OutstagramAPI.emailCodeStart(email);
       else await OutstagramAPI.forgotPassword(email);
       setSent(true);
-      toast.success(mode === 'code' ? 'Code sent. Check your inbox.' : 'If that email has an account, a code is on its way.');
+      toast.success(mode === 'code' ? tr('Code sent. Check your inbox.') : tr('If that email has an account, a code is on its way.'));
     });
   };
 
@@ -45,7 +46,7 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
       const res = mode === 'code'
         ? await OutstagramAPI.emailCodeSignIn(email, code)
         : await OutstagramAPI.resetPassword(email, code, password);
-      toast.success(mode === 'code' ? 'Signed in!' : 'Password changed. You are signed in.');
+      toast.success(mode === 'code' ? tr('Signed in!') : tr('Password changed. You are signed in.'));
       onDone(res.user);
     });
   };
@@ -54,7 +55,7 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
     <div className="space-y-4 p-6">
       <div>
         <h2 className="text-lg font-semibold text-card-foreground">
-          {mode === 'code' ? 'Sign in with an email code' : 'Reset your password'}
+          {mode === 'code' ? tr('Sign in with an email code') : tr('Reset your password')}
         </h2>
         <p className="text-sm text-muted-foreground">
           {sent
@@ -66,39 +67,39 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
       </div>
       {!sent ? (
         <form onSubmit={send} className="space-y-3">
-          <Label htmlFor="ea-email">Email</Label>
-          <Input id="ea-email" type="email" required autoFocus value={email} placeholder="you@example.com"
+          <Label htmlFor="ea-email">{tr('Email')}</Label>
+          <Input id="ea-email" type="email" required autoFocus value={email} placeholder={tr('you@example.com')}
             onChange={(e) => setEmail(e.target.value)} className={inputCls} />
-          <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</Button>
+          <Button type="submit" className="w-full" disabled={busy}>{busy ? tr('Sending…') : tr('Send code')}</Button>
         </form>
       ) : (
         <form onSubmit={finish} className="space-y-3">
-          <Label htmlFor="ea-code">Code</Label>
+          <Label htmlFor="ea-code">{tr('Code')}</Label>
           <Input id="ea-code" inputMode="numeric" autoComplete="one-time-code" required autoFocus maxLength={10}
             value={code} placeholder="123456" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             className={`${inputCls} text-center text-2xl tracking-[0.5em]`} />
           {mode === 'reset' && (
             <>
-              <Label htmlFor="ea-pw">New password</Label>
+              <Label htmlFor="ea-pw">{tr('New password')}</Label>
               <Input id="ea-pw" type="password" required minLength={8} autoComplete="new-password" value={password}
-                placeholder="At least 8 characters" onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+                placeholder={tr('At least 8 characters')} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
             </>
           )}
           <Button type="submit" className="w-full" disabled={busy || code.length < 6}>
-            {busy ? 'Checking…' : mode === 'code' ? 'Sign in' : 'Set new password'}
+            {busy ? 'Checking…' : mode === 'code' ? tr('Sign in') : tr('Set new password')}
           </Button>
           <div className="flex justify-between text-sm">
             <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => { setSent(false); setCode(''); }}>
-              Wrong email?
+              {tr('Wrong email?')}
             </button>
             <button type="button" className="text-primary disabled:opacity-50" disabled={busy} onClick={() => send()}>
-              Resend code
+              {tr('Resend code')}
             </button>
           </div>
         </form>
       )}
       <button type="button" onClick={onCancel} className="text-sm text-muted-foreground hover:text-foreground">
-        &larr; Back to password sign-in
+        {tr('← Back to password sign-in')}
       </button>
     </div>
   );
