@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Flag, Grid3x3, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Grid3x3, Languages, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Progress } from '../../components/ui/progress';
@@ -9,6 +9,8 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '../../components/ui/alert-dialog';
 import { Latex } from './Latex';
+import { AiTranslatedBadge, LanguageMenu, ReportTranslationDialog } from '../../components/LanguageUI';
+import { langFor, languageOf, offerMakeDefault, optionText, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
 import { OptionBody, StemFigures } from './figures';
 import type { ExamConfig, ExamResult } from './types';
 import {
@@ -17,6 +19,7 @@ import {
 } from './engine';
 
 const LETTERS = 'ABCDEFGH';
+const TEXT_FIELDS = ['question', 'options'];
 
 export function ExamRunner({ config: raw, onFinish, onQuit }: {
   config: ExamConfig;
@@ -39,6 +42,15 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
   const q = questions[idx];
   const section = q ? sectionOf(config, q.id) : undefined;
   const answeredCount = questions.filter((x) => isAttempted(answers[x.id])).length;
+  // Languages: the whole exam (top bar) and "this question in English" (per question). Plan: outstagram_mobile/docs/i18n.md
+  const languages = useLanguages();
+  const prefs = usePrefs();
+  const [pickedLang, setPickedLang] = useState<string | null>(null);
+  const examLang = pickedLang ?? langFor(prefs, 'exam');
+  const [qLangs, setQLangs] = useState<Record<string, string>>({});
+  const [reporting, setReporting] = useState(false);
+  const ids = useMemo(() => questions.map((x) => x.id), [questions]);
+  const texts = useQuestionTexts(ids, examLang, TEXT_FIELDS);
 
   const commitTime = useCallback(() => {
     const cur = questions[idx];
@@ -91,6 +103,15 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
     } else setA({ label: a.label === label ? null : label });
   };
   const lowTime = remaining < 300;
+  const qLang = qLangs[q.id] ?? examLang;
+  const t = qLang === 'en' ? undefined : texts[q.id];
+  const stem = t?.translated.includes('question') && t.fields.question ? t.fields.question : q.question;
+  const canSwitch = examLang !== 'en' && (texts[q.id]?.translated.length ?? 0) > 0;
+  const setQLang = (code: string | null) => setQLangs((m) => {
+    const n = { ...m };
+    if (code == null) delete n[q.id]; else n[q.id] = code;
+    return n;
+  });
 
   return (
     <div className="min-h-screen bg-background pb-28">
@@ -105,6 +126,10 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           <span aria-label="Time remaining" className={`font-mono text-sm tabular-nums px-2 py-1 rounded-md ${lowTime ? 'bg-destructive/20 text-destructive' : 'bg-secondary'}`}>
             {formatTime(remaining)}
           </span>
+          <LanguageMenu value={examLang} label="Exam language" onChange={(code) => {
+            setPickedLang(code); setQLangs({});
+            offerMakeDefault(languages, 'exam', code, 'Exams');
+          }} />
           <Button size="sm" onClick={() => setConfirm('submit')}>Finish</Button>
         </div>
         <Progress value={(answeredCount / questions.length) * 100} className="h-1 rounded-none" />
@@ -117,6 +142,15 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           {section && config.sections!.length > 1 && <Badge variant="secondary">{section.name}</Badge>}
           <Badge variant="outline">{type === 'MSQ' ? 'Multiple select' : type === 'NAT' ? 'Numerical' : 'Single choice'}</Badge>
           {section && <span className="text-muted-foreground">+{Number(section.marking.positive.toFixed(2))}{section.marking.negative ? ` / −${Number(section.marking.negative.toFixed(2))}` : ''}</span>}
+          {canSwitch && (
+            <button type="button" data-testid="question-language" onClick={() => setQLang(qLang === 'en' ? null : 'en')}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-primary">
+              <Languages className="w-4 h-4" /> {qLang === 'en' ? `Show in ${languageOf(languages, examLang).name}` : 'Show in English'}
+            </button>
+          )}
+          {t?.ai_translated && t.translated.length > 0 && (
+            <AiTranslatedBadge lang={qLang} onShowOriginal={() => setQLang('en')} onReport={() => setReporting(true)} />
+          )}
           <button
             type="button" onClick={() => setA({ isFlagged: !a.isFlagged })} aria-pressed={!!a.isFlagged}
             className={`ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 ${a.isFlagged ? 'bg-accent/20 text-accent' : 'text-muted-foreground'}`}
@@ -126,7 +160,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
         </div>
 
         <div className="rounded-xl bg-card border border-border p-4 text-base leading-relaxed">
-          <Latex>{q.question}</Latex>
+          <Latex>{stem}</Latex>
           <StemFigures q={q} />
         </div>
 
@@ -153,7 +187,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
                   <span className={`shrink-0 grid place-items-center w-7 h-7 text-sm font-semibold ${type === 'MSQ' ? 'rounded-md' : 'rounded-full'} ${on ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
                     {LETTERS[i]}
                   </span>
-                  <span className="min-w-0 flex-1 pt-0.5"><OptionBody o={o} /></span>
+                  <span className="min-w-0 flex-1 pt-0.5"><OptionBody o={o} text={optionText(t, o.label)} /></span>
                 </button>
               );
             })}
@@ -183,6 +217,8 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           )}
         </div>
       </nav>
+
+      <ReportTranslationDialog open={reporting} onOpenChange={setReporting} entityId={q.id} lang={qLang} field="question" />
 
       <Sheet open={paletteOpen} onOpenChange={setPaletteOpen}>
         <SheetContent side="bottom" className="max-h-[75vh] overflow-y-auto">

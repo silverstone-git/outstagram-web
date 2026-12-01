@@ -18,9 +18,9 @@ export function StemFigures({ q, className = 'max-h-72' }: { q: Pick<Question, '
 }
 
 /** Option text, its picture, or both. */
-export function OptionBody({ o }: { o: Option }) {
+export function OptionBody({ o, text }: { o: Option; text?: string }) {
   return <>
-    {!figureOnly(o) && <Latex>{o.value}</Latex>}
+    {!figureOnly(o) && <Latex>{text ?? o.value}</Latex>}
     {o.figure_url && <img src={resolveImagePath(o.figure_url)} alt={`Option figure`} loading="lazy"
       className={`${figureOnly(o) ? '' : 'mt-2 '}max-h-36 w-auto rounded-md bg-white`} />}
   </>;
