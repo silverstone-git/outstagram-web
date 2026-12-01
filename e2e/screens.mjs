@@ -215,6 +215,8 @@ const screens = [
   ['admin-freeze', false, async (p) => { await adminTab('Users')(p); await p.getByRole('button', { name: 'Freeze' }).first().click(); await p.getByText('Notify by email').waitFor(); }],
   ['admin-posts', false, adminTab('Posts')],
   ['admin-audit', false, adminTab('Audit log')],
+  ['admin-translations', false, async (p) => { await adminTab('Translations')(p); await p.getByText('Hinglish').first().waitFor();
+    await p.getByRole('button', { name: 'Start', exact: true }).click(); await p.getByText(/Started 1 job/).waitFor(); }],
   ['paywall', true, async (p) => { await nav('Exams')(p); await p.getByRole('button', { name: /AI prompts left this hour/ }).click(); await p.getByText('Get Pro · ₹99').waitFor(); await p.waitForTimeout(400); }],
 ];
 
