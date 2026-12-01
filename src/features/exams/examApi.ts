@@ -195,11 +195,11 @@ export const ExamAPI = {
 
   /** Streams the reply (SSE). Resolves with the saved message and the new quota. */
   async askStream(attemptId: string, questionId: string, message: string, skills: string[] | undefined,
-                  h: StreamHandlers, choice?: ChatChoice): Promise<{ message: ChatMessage; quota: Quota; model?: string | null }> {
+                  h: StreamHandlers, choice?: ChatChoice, lang?: string): Promise<{ message: ChatMessage; quota: Quota; model?: string | null }> {
     const extra = choice ? { model: choice.model || undefined, effort: choice.effort && choice.effort !== 'auto' ? choice.effort : undefined,
       byok: choice.byok || undefined } : {};
     const r = await fetchWithHandling(`${API_BASE_URL}/exam-attempts/${attemptId}/chat/stream`, {
-      method: 'POST', headers: { ...auth(), Accept: 'text/event-stream' }, body: JSON.stringify({ question_id: questionId, message, skills, ...extra }),
+      method: 'POST', headers: { ...auth(), Accept: 'text/event-stream' }, body: JSON.stringify({ question_id: questionId, message, skills, lang, ...extra }),
     });
     await limitCheck(r);
     if (r.status === 429) {

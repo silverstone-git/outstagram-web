@@ -5,6 +5,8 @@ import { Textarea } from '../../components/ui/textarea';
 import { TutorMarkdown } from './TutorMarkdown';
 import { ExamAPI, LimitError, QuotaError, quotaOut, type AIOptions, type ChatMessage, type Quota, type Skill } from './examApi';
 import { choiceFor, choiceLabel, loadOptions, TutorSettings, useTutorPrefs } from './TutorSettings';
+import { langFor, offerMakeDefault, useLanguages, usePrefs } from '../../lib/i18n';
+import { LanguageMenu } from '../../components/LanguageUI';
 import { focusEquation } from './EquationPicker';
 import { openPaywall } from '../billing/billing';
 
@@ -37,6 +39,11 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   focus?: { messageId?: number | null; latex: string } | null;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Conversation language: picked here, else the user's tutor default (plan: outstagram_mobile/docs/i18n.md)
+  const syncedPrefs = usePrefs();
+  const languages = useLanguages();
+  const [pickedLang, setPickedLang] = useState<string | null>(null);
+  const lang = pickedLang ?? langFor(syncedPrefs, 'tutor');
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -102,7 +109,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
         onStatus: setStatus,
         onMeta: (meta) => { setStatus(null); patchLast((m) => ({ ...m, citations: meta.citations, model: meta.model })); },
         onDelta: (t) => { setStatus(null); patchLast((m) => ({ ...m, content: m.content + t })); },
-      }, choiceFor(prefs, options));
+      }, choiceFor(prefs, options), lang);
       patchLast(() => ({ ...r.message, model: r.model }));
       if (!r.quota?.byok) onQuota(r.quota); // BYOK prompts have their own cap
     } catch (e) {
@@ -129,6 +136,10 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
           className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${showSettings || who ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
           <Settings2 className="w-3.5 h-3.5" />{who ?? 'Model'}
         </button>
+        <LanguageMenu value={lang} label="Language of the conversation" onChange={(code) => {
+          setPickedLang(code);
+          offerMakeDefault(languages, 'tutor', code, 'The tutor answers');
+        }} />
         {skills.length > 1 && <Library className="w-4 h-4 shrink-0 text-muted-foreground" />}
         {skills.length > 1 && skills.map((s) => {
             const on = chosen.includes(s.skill);

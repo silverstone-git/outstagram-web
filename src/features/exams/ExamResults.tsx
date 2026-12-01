@@ -11,6 +11,8 @@ import { formatTime } from './engine';
 import type { FavoriteEquation, Quota } from './examApi';
 import { EquationZone, focusEquation, type EquationSource } from './EquationPicker';
 import { ResultCardDialog } from './ResultCard';
+import { langFor, offerMakeDefault, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
+import { AiTranslatedBadge, LanguageMenu, ReportTranslationButton, ReportTranslationDialog } from '../../components/LanguageUI';
 
 type Filter = 'all' | 'wrong' | 'skipped' | 'flagged';
 const attempted = (a?: UserAnswer) =>
@@ -37,6 +39,14 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
   const [open, setOpen] = useState<string | null>(null);
   const [chatFor, setChatFor] = useState<ShuffledQuestion | null>(null);
   const [sharing, setSharing] = useState(false);
+  // Explanations/hints language: picked here, else the user's default (plan: outstagram_mobile/docs/i18n.md)
+  const prefs = usePrefs();
+  const languages = useLanguages();
+  const [pickedLang, setPickedLang] = useState<string | null>(null);
+  const lang = pickedLang ?? langFor(prefs, 'explain');
+  const [original, setOriginal] = useState<Set<string>>(new Set());
+  const [reporting, setReporting] = useState<{ id: string; field: string } | null>(null);
+  const texts = useQuestionTexts(result.originalQuestions.map((q) => q.id), lang);
   const byId = useMemo(() => new Map(result.answers.map((a) => [a.questionId, a])), [result]);
   useEffect(() => {
     if (!openChatFor) return;
@@ -63,6 +73,10 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
         <div className="max-w-3xl mx-auto flex items-center gap-2 px-3 py-2">
           <Button variant="ghost" size="icon" aria-label="Back to exams" onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
           <p className="min-w-0 flex-1 text-sm font-medium truncate">{result.examName}</p>
+          <LanguageMenu value={lang} label="Language of explanations and hints" onChange={(code) => {
+            setPickedLang(code); setOriginal(new Set());
+            offerMakeDefault(languages, 'explain', code, 'Explanations and hints');
+          }} />
           <Button size="sm" variant="secondary" onClick={() => setSharing(true)}><Share2 className="w-4 h-4" /> Share</Button>
         </div>
       </header>
@@ -146,18 +160,40 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                     {(q.type || 'MCQ') === 'NAT' && (
                       <p className="text-xs"><span className="text-muted-foreground">Answer:</span> {correctText(q)} · <span className="text-muted-foreground">yours:</span> {a?.enteredAnswer || '—'}</p>
                     )}
-                    {q.hints && q.hints.length > 0 && (
-                      <details className="rounded-lg border border-border p-3">
-                        <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">Hints ({q.hints.length})</summary>
-                        <ol className="list-decimal ml-5 mt-2 space-y-1">{q.hints.map((h, k) => <li key={k}><Latex>{h}</Latex></li>)}</ol>
-                      </details>
-                    )}
-                    {q.explanation && (
-                      <div className="rounded-lg bg-secondary/50 p-3">
-                        <p className="text-xs font-semibold text-muted-foreground mb-1">Explanation</p>
-                        <EquationZone meta={eq(q, 'explanation')}><Latex>{q.explanation}</Latex></EquationZone>
-                      </div>
-                    )}
+                    {(() => {
+                      const t = original.has(q.id) ? undefined : texts[q.id];
+                      const on = (f: string) => !!t?.translated.includes(f);
+                      const hints = on('hints') ? t!.fields.hints ?? q.hints ?? [] : q.hints ?? [];
+                      const explanation = on('explanation') ? t!.fields.explanation ?? q.explanation : q.explanation;
+                      const marker = (field: string) => !on(field) ? null : t!.ai_translated
+                        ? <AiTranslatedBadge lang={t!.lang} onShowOriginal={() => setOriginal((s) => new Set(s).add(q.id))}
+                            onReport={() => setReporting({ id: q.id, field })} />
+                        : <ReportTranslationButton entityId={q.id} lang={lang} field={field} />;
+                      return (
+                        <>
+                          {hints.length > 0 && (
+                            <details className="rounded-lg border border-border p-3">
+                              <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+                                Hints ({hints.length}) <span className="ml-1 align-middle">{marker('hints')}</span>
+                              </summary>
+                              <ol className="list-decimal ml-5 mt-2 space-y-1">{hints.map((h, k) => <li key={k}><Latex>{h}</Latex></li>)}</ol>
+                            </details>
+                          )}
+                          {explanation && (
+                            <div className="rounded-lg bg-secondary/50 p-3" data-testid="explanation">
+                              <p className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground mb-1">
+                                <span>Explanation</span>{marker('explanation')}
+                              </p>
+                              <EquationZone meta={eq(q, 'explanation')}><Latex>{explanation}</Latex></EquationZone>
+                            </div>
+                          )}
+                          {(on('hints') || on('explanation')) && !t!.ai_translated && (
+                            <button type="button" className="text-xs text-primary hover:underline" data-testid="show-original"
+                              onClick={() => setOriginal((s) => new Set(s).add(q.id))}>Show original (English)</button>
+                          )}
+                        </>
+                      );
+                    })()}
                     <p className="text-[11px] text-muted-foreground">Long-press (or right-click) an equation to save or copy it.</p>
                 <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => setChatFor(q)}>
                       <MessageCircle className="w-4 h-4" /> Ask the AI tutor
@@ -191,6 +227,8 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
             focus={focus?.source === 'tutor' || (focus && !focus.source && focus.question_id === chatFor.id) ? { messageId: focus.message_id, latex: focus.latex } : null} />}
         </DrawerContent>
       </Drawer>
+      <ReportTranslationDialog open={!!reporting} onOpenChange={(o) => !o && setReporting(null)}
+        entityId={reporting?.id ?? ''} lang={lang} field={reporting?.field} />
       <ResultCardDialog open={sharing} onOpenChange={setSharing} result={result} maxScore={maxScore}
         onPost={onPostCard ? (f, c) => { setSharing(false); onPostCard(f, c); } : undefined} />
     </div>
