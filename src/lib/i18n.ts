@@ -126,6 +126,16 @@ export interface QuestionText {
   fields: { question?: string; options?: string[]; explanation?: string; hints?: string[] };
   translated: string[];
   ai_translated: boolean;
+  /** The label of each entry of fields.options (clients shuffle options, so texts are matched by label). */
+  option_labels?: number[];
+}
+
+/** Translated text of the option with `label`, or undefined (not translated, or the lists don't line up). */
+export function optionText(t: QuestionText | undefined, label: number): string | undefined {
+  const opts = t?.fields.options, labels = t?.option_labels;
+  if (!t || !t.translated.includes('options') || !opts || !labels || labels.length !== opts.length) return undefined;
+  const i = labels.indexOf(label);
+  return i < 0 ? undefined : opts[i];
 }
 
 export async function fetchQuestionTexts(ids: string[], lang: string, fields = ['explanation', 'hints']):
@@ -143,15 +153,16 @@ export async function fetchQuestionTexts(ids: string[], lang: string, fields = [
   return out;
 }
 
-export function useQuestionTexts(ids: string[], lang: string): Record<string, QuestionText> {
+export function useQuestionTexts(ids: string[], lang: string, fields = ['explanation', 'hints']): Record<string, QuestionText> {
   const [texts, setTexts] = useState<Record<string, QuestionText>>({});
   const key = ids.join(',');
+  const fkey = fields.join(',');
   useEffect(() => {
     let live = true;
     setTexts({});
-    fetchQuestionTexts(key.split(','), lang).then((t) => live && setTexts(t)).catch(() => {});
+    fetchQuestionTexts(key.split(','), lang, fkey.split(',')).then((t) => live && setTexts(t)).catch(() => {});
     return () => { live = false; };
-  }, [key, lang]);
+  }, [key, lang, fkey]);
   return texts;
 }
 

@@ -90,6 +90,21 @@ const screens = [
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],
+  // Languages Phase 2: the exam in Hinglish (top-bar menu), options matched by label, "Show in English" per question
+  ['exam-runner-hinglish', true, async (p) => {
+    await startPractice(p);
+    await p.getByTestId('language-menu').click();
+    await p.getByRole('menuitemradio', { name: /Hinglish/ }).click();
+    await p.getByText('sahi hai', { exact: false }).or(p.getByText('nikalo', { exact: false })).first().waitFor();
+    await p.getByTestId('question-language').waitFor();
+  }],
+  ['exam-runner-question-english', true, async (p) => {
+    await startPractice(p);
+    await p.getByTestId('language-menu').click();
+    await p.getByRole('menuitemradio', { name: /Hinglish/ }).click();
+    await p.getByTestId('question-language').click();
+    await p.getByText('Show in Hinglish').waitFor();
+  }],
   // Languages Phase 1: explanations in Hinglish, AI-translated badge on an official-paper translation
   ['exam-results-hinglish', true, async (p) => {
     await answerAndSubmit(p);

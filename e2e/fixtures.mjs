@@ -140,8 +140,14 @@ const languages = { default: 'en', languages: [
     show_original: 'Original dekho', report: 'Galat translation report karo' } },
 ] };
 const questionTexts = (_url, req) => {
-  const { ids = [], lang = 'en' } = JSON.parse(req?.postData() || '{}');
+  const { ids = [], lang = 'en', fields = [] } = JSON.parse(req?.postData() || '{}');
   if (lang === 'en') return { lang, questions: {} };
+  if (fields.includes('question')) return { lang, questions: Object.fromEntries(ids.map((id, i) => [id, id.endsWith('NAT') ? {
+    lang, translated: ['question'], ai_translated: i % 2 === 0,
+    fields: { question: 'Ek dimension ke harmonic oscillator ke liye $\\frac{E_1}{E_0}$ nikalo.' } } : {
+    lang, translated: ['options', 'question'], ai_translated: i % 2 === 0, option_labels: [4, 3, 2, 1],
+    fields: { question: 'Potential $V(x) = \\tfrac{1}{2} m \\omega^2 x^2$ mein particle ke ground state ke baare mein kaunsa statement sahi hai?',
+      options: ['Iska ek node hai', 'Yeh $\\Delta x\\, \\Delta p = \\hbar/2$ ko saturate karta hai', 'Iski energy $\\hbar\\omega/2$ hai', 'Iski energy zero hai'] } }])) };
   return { lang, questions: Object.fromEntries(ids.map((id, i) => [id, {
     lang, translated: ['explanation', 'hints'], ai_translated: i % 2 === 0,
     fields: { explanation: 'Is sawaal mein pehle energy levels likho: $E_n = n^2 E_1$. Phir ground state se compare karo.',
