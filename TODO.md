@@ -11,7 +11,7 @@ Last updated: 2026-12-01 (user QA passed on web + app; Razorpay live; languages 
 1. **Languages, Hinglish first.** Plan: `../outstagram_mobile/docs/i18n.md`.
    - [x] Phase 0 (2026-12-01): 1,458 explanations + 378 hint sets in Hinglish on prod (`gemini-flash-lite`,
          17 flagged and kept English; outsie #38)
-   - [ ] Phase 1: "Explanation & tutor language" dropdown (app + web), server overlay, tutor answers in that language
+   - [x] Phase 1: "Explanation & tutor language" dropdown (app + web), server overlay, tutor answers in that language (2026-12-01)
    - [ ] Phase 2: translation job queue + pariksha admin "Translate" button with a checkbox per language; stems,
          options, exam titles, topic names; auto-queue on publish
    - [ ] Phase 3: app UI strings (Flutter gen-l10n) + language step at the start of onboarding; then the web
