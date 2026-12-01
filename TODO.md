@@ -12,9 +12,12 @@ Last updated: 2026-12-01 (user QA passed on web + app; Razorpay live; languages 
    - [x] Phase 0 (2026-12-01): 1,458 explanations + 378 hint sets in Hinglish on prod (`gemini-flash-lite`,
          17 flagged and kept English; outsie #38)
    - [x] Phase 1: "Explanation & tutor language" dropdown (app + web), server overlay, tutor answers in that language (2026-12-01)
-   - [ ] Phase 2: translation job queue + pariksha admin "Translate" button with a checkbox per language; stems,
-         options, exam titles, topic names; auto-queue on publish
-   - [ ] Phase 3: app UI strings (Flutter gen-l10n) + language step at the start of onboarding; then the web
+   - [x] Phase 2 (2026-12-01): translation jobs run from the pariksha admin (start / resume / restart),
+         pariksha Translate dialog, exam runner language switch (whole exam / this question); 3,812 questions'
+         stems, options, explanations and hints in Hinglish on prod
+   - [x] Phase 3 (2026-12-01): app + site text in 10 languages (`tr('English')`, `public/i18n/<code>.json`), the
+         app's first-run language picker, Profile → Languages "Site text". Left: text mixed with {expressions}
+         in one JSX node, server error messages
 2. [ ] **Pariksha admin: a real LaTeX render check before publishing.** Today it's partial: forge drafts get
    regex checks (unbalanced `$`, leftover `{p.*}` placeholders, glued numbers, garbled units) and past papers
    only check `$` balance in the stem. Manual add/edit, Cloud generation and JSON upload get nothing, and

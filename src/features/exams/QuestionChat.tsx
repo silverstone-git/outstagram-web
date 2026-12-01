@@ -9,6 +9,7 @@ import { langFor, offerMakeDefault, useLanguages, usePrefs } from '../../lib/i18
 import { LanguageMenu } from '../../components/LanguageUI';
 import { focusEquation } from './EquationPicker';
 import { openPaywall } from '../billing/billing';
+import { tr } from '../../lib/tr';
 
 const SUGGESTIONS = ['Why is my answer wrong?', 'Walk me through the solution', 'What concept is this testing?', 'Give me a similar practice question'];
 
@@ -124,19 +125,19 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   };
 
   if (!attemptId) {
-    return <p className="p-4 text-sm text-muted-foreground">This attempt wasn't saved to your account, so the AI tutor isn't available for it.</p>;
+    return <p className="p-4 text-sm text-muted-foreground">{tr('This attempt wasn\'t saved to your account, so the AI tutor isn\'t available for it.')}</p>;
   }
 
   const last = messages[messages.length - 1];
   const who = choiceLabel(prefs, options);
   return (
     <div className="flex flex-col min-h-0 flex-1">
-      <div className="flex items-center gap-1.5 overflow-x-auto px-4 pb-2 shrink-0" aria-label="Books to search">
-        <button type="button" onClick={() => setShowSettings((v) => !v)} aria-pressed={showSettings} title="Model, thinking, your own API key"
+      <div className="flex items-center gap-1.5 overflow-x-auto px-4 pb-2 shrink-0" aria-label={tr('Books to search')}>
+        <button type="button" onClick={() => setShowSettings((v) => !v)} aria-pressed={showSettings} title={tr('Model, thinking, your own API key')}
           className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${showSettings || who ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
           <Settings2 className="w-3.5 h-3.5" />{who ?? 'Model'}
         </button>
-        <LanguageMenu value={lang} label="Language of the conversation" onChange={(code) => {
+        <LanguageMenu value={lang} label={tr('Language of the conversation')} onChange={(code) => {
           setPickedLang(code);
           offerMakeDefault(languages, 'tutor', code, 'The tutor answers');
         }} />
@@ -154,7 +155,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       {showSettings && <div className="shrink-0 max-h-[55%] overflow-y-auto"><TutorSettings options={options} onClose={() => setShowSettings(false)} /></div>}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3 border-t border-border" aria-live="polite">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading conversation…</p>
+          <p className="text-sm text-muted-foreground">{tr('Loading conversation…')}</p>
         ) : messages.length === 0 && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground flex items-center gap-2"><Sparkles className="w-4 h-4 shrink-0 text-primary" />Ask anything about this question. Answers are grounded in the {chosen.map((c) => c.replace(/-/g, ' ')).join(' + ') || 'subject'} books. Long-press an equation to save it.</p>
@@ -198,11 +199,11 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
           <Textarea
             value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={2000}
-            placeholder={out ? 'Hourly AI limit reached' : 'Ask the tutor…'}
+            placeholder={out ? tr('Hourly AI limit reached') : tr('Ask the tutor…')}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(draft); } }}
             className="min-h-11 max-h-32 resize-none text-base"
           />
-          <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={busy || !draft.trim()} aria-label="Send">
+          <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={busy || !draft.trim()} aria-label={tr('Send')}>
             <SendHorizonal className="w-5 h-5" />
           </Button>
         </form>

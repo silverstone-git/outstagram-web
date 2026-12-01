@@ -7,6 +7,7 @@ import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
 import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
 import type { ServerExam } from './types';
+import { tr } from '../../lib/tr';
 
 export type StartRequest =
   | { kind: 'preset'; id: (typeof PRESETS)[number]['id'] }
@@ -38,19 +39,19 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-8 space-y-6">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-primary">Exams</h1>
-          <p className="text-sm text-muted-foreground">Practice, review, then ask the AI tutor about any question.</p>
+          <h1 className="text-2xl font-bold text-primary">{tr('Exams')}</h1>
+          <p className="text-sm text-muted-foreground">{tr('Practice, review, then ask the AI tutor about any question.')}</p>
         </div>
         {quota && (
           <button type="button" onClick={() => openPaywall({ code: quotaOut(quota) ? 'ai_quota' : 'manual' })}
             className="shrink-0 inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
-            title="AI prompts left this hour" aria-label={quota.unlimited ? 'Unlimited AI prompts' : `${quota.remaining} of ${quota.limit} AI prompts left this hour. Upgrade`}>
+            title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : `${quota.remaining} of ${quota.limit} AI prompts left this hour. Upgrade`}>
             <Sparkles className="w-3.5 h-3.5 text-primary" />{quotaShort(quota)}
           </button>
         )}
       </header>
 
-      <div role="tablist" aria-label="Question source" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+      <div role="tablist" aria-label={tr('Question source')} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {([['ai', 'AI practice', 'Fresh questions every time'], ['pyq', 'Past papers', 'Real PYQs, as set']] as const).map(([m, label, sub]) => (
           <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => setMode(m)}
             className={`rounded-lg px-3 py-2 text-left transition-colors ${mode === m ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -65,7 +66,7 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
       {mode === 'ai' && <>
       <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
 
-      <Section icon={<BookOpenCheck className="w-4 h-4" />} title="Quick practice" hint="10 questions · 30 min">
+      <Section icon={<BookOpenCheck className="w-4 h-4" />} title={tr('Quick practice')} hint="10 questions · 30 min">
         <div className="flex flex-wrap gap-2">
           {SUBJECTS.map((s) => {
             const key = `practice:${s}`;
@@ -79,7 +80,7 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         </div>
       </Section>
 
-      <Section icon={<Clock className="w-4 h-4" />} title="Full mock tests">
+      <Section icon={<Clock className="w-4 h-4" />} title={tr('Full mock tests')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PRESETS.map((p) => {
             const key = `preset:${p.id}`;
@@ -99,9 +100,9 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
 
       </>}
 
-      <Section icon={<History className="w-4 h-4" />} title="Your attempts">
+      <Section icon={<History className="w-4 h-4" />} title={tr('Your attempts')}>
         {attempts === null ? <Skeleton /> : attempts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No attempts yet. Your finished exams show up here for review.</p>
+          <p className="text-sm text-muted-foreground">{tr('No attempts yet. Your finished exams show up here for review.')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {attempts.map((a) => (
@@ -127,18 +128,18 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
       <MistakePatterns refreshKey={attempts?.length ?? 0} />
 
       <div id="tutor-history">
-        <Section icon={<MessagesSquare className="w-4 h-4" />} title="Tutor history">
+        <Section icon={<MessagesSquare className="w-4 h-4" />} title={tr('Tutor history')}>
           <TutorHistory onOpen={(a, q) => onOpenAttempt(a, q)} />
         </Section>
       </div>
 
-      <Section icon={<Star className="w-4 h-4" />} title="Saved equations">
+      <Section icon={<Star className="w-4 h-4" />} title={tr('Saved equations')}>
         <SavedEquations onOpen={(f) => f.attempt_id && onOpenAttempt(f.attempt_id, f.question_id ?? undefined, f)} />
       </Section>
 
-      <Section icon={<Users className="w-4 h-4" />} title="Community exams">
+      <Section icon={<Users className="w-4 h-4" />} title={tr('Community exams')}>
         {community === null ? <Skeleton /> : community.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No community exams yet.</p>
+          <p className="text-sm text-muted-foreground">{tr('No community exams yet.')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {community.map((e) => {
@@ -186,7 +187,7 @@ function useMorePages() {
       set([...current, ...got.filter((x) => !seen.has(id(x)))]);
       setPages((ps) => ({ ...ps, [key]: { page: next, done: got.length < size } }));
     } catch {
-      toast.error('Could not load more');
+      toast.error(tr('Could not load more'));
     } finally {
       setLoading(null);
     }
@@ -212,11 +213,11 @@ function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: Start
   const [exam, setExam] = useState<string>('');
   useEffect(() => { ExamAPI.pyqPapers().then(setPapers).catch(() => setPapers([])); }, []);
   if (papers === null) return <Skeleton />;
-  if (papers.length === 0) return <p className="text-sm text-muted-foreground">Past papers are being added. Check back soon.</p>;
+  if (papers.length === 0) return <p className="text-sm text-muted-foreground">{tr('Past papers are being added. Check back soon.')}</p>;
   const exams = [...new Map(papers.map((p) => [p.exam, p.exam_name])).entries()];
   const shown = papers.filter((p) => !exam || p.exam === exam);
   return (
-    <Section icon={<FileText className="w-4 h-4" />} title="Past papers" hint="full paper · original marking">
+    <Section icon={<FileText className="w-4 h-4" />} title={tr('Past papers')} hint="full paper · original marking">
       <div className="flex gap-2 overflow-x-auto pb-1">
         {[['', 'All'] as [string, string], ...exams].map(([id, name]) => (
           <button key={id || 'all'} type="button" onClick={() => setExam(id)}
@@ -260,7 +261,7 @@ function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onSta
       className={`w-full flex items-center gap-3 rounded-xl border p-3 text-left disabled:opacity-60 ${due > 0 ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary'}`}>
       <CalendarCheck className="w-5 h-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium">Daily review</p>
+        <p className="font-medium">{tr('Daily review')}</p>
         <p className="text-xs text-muted-foreground">{sub}</p>
       </div>
       {due > 0 && <span className="shrink-0 rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-xs font-semibold tabular-nums">{due}</span>}
@@ -276,11 +277,11 @@ function MistakePatterns({ refreshKey }: { refreshKey: number }) {
   useEffect(() => { ExamAPI.myMisconceptions().then(setRep).catch(() => setRep(null)); }, [refreshKey]);
   if (!rep || (rep.misconceptions.length === 0 && rep.weakest_topics.length === 0)) return null;
   return (
-    <Section icon={<Crosshair className="w-4 h-4" />} title="Your patterns" hint={`last ${rep.days} days · ${rep.answered} answered`}>
+    <Section icon={<Crosshair className="w-4 h-4" />} title={tr('Your patterns')} hint={`last ${rep.days} days · ${rep.answered} answered`}>
       <div className="rounded-xl border border-border bg-card p-3 space-y-3" data-testid="mistake-patterns">
         {rep.misconceptions.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Mistakes you repeat</p>
+            <p className="text-xs font-medium text-muted-foreground">{tr('Mistakes you repeat')}</p>
             <ul className="space-y-1">
               {rep.misconceptions.slice(0, 5).map((m) => (
                 <li key={m.id} className="flex items-start gap-2 text-sm">
@@ -293,7 +294,7 @@ function MistakePatterns({ refreshKey }: { refreshKey: number }) {
         )}
         {rep.weakest_topics.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Weakest topics</p>
+            <p className="text-xs font-medium text-muted-foreground">{tr('Weakest topics')}</p>
             <ul className="space-y-1.5">
               {rep.weakest_topics.slice(0, 4).map((t) => (
                 <li key={t.topic} className="text-sm">

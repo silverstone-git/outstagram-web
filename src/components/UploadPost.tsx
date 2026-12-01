@@ -15,6 +15,7 @@ import { compressImage, formatBytes } from '../lib/compress';
 import { BillingAPI, openPaywall } from '../features/billing/billing';
 import type { User as ApiUser, CreatePostData } from '../services/api';
 import type { PostCategory } from '../types/post';
+import { tr } from '../lib/tr';
 
 interface UploadPostProps {
   user: ApiUser;
@@ -83,7 +84,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
         setPreviews(prev => [...prev, ...newPreviews]);
       }
     } catch {
-      toast.error('Error selecting files. Please try again.');
+      toast.error(tr('Error selecting files. Please try again.'));
     }
   };
 
@@ -134,7 +135,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       setStatus(saved > 50_000 ? `Uploading (compressed, saved ${formatBytes(saved)})…` : 'Uploading…');
       const mediaUrls = await OutstagramAPI.uploadImages(files);
       if (!mediaUrls) {
-        toast.error('Failed to upload media. Please try again.');
+        toast.error(tr('Failed to upload media. Please try again.'));
         return;
       }
 
@@ -169,9 +170,9 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       setIsHighlighted(false);
       setExamData({ subject: '', score: '', totalMarks: '', grade: '' });
 
-      toast.success('Post shared successfully! 🎉');
+      toast.success(tr('Post shared successfully! 🎉'));
     } catch (e) {
-      if (!(e instanceof UploadTooLargeError)) toast.error('Failed to share post. Please try again.');
+      if (!(e instanceof UploadTooLargeError)) toast.error(tr('Failed to share post. Please try again.'));
     } finally {
       setIsUploading(false);
       setStatus(null);
@@ -205,13 +206,13 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       {/* Header */}
       <div className="sticky top-0 bg-card/80 backdrop-blur-md border-b border-border p-4 z-10">
         <div className="max-w-md lg:max-w-5xl mx-auto flex items-center justify-between">
-          <h1 className="text-xl font-bold text-primary">✨ Create Post</h1>
+          <h1 className="text-xl font-bold text-primary">{tr('✨ Create Post')}</h1>
           <Button 
             onClick={handleShare}
             className="bg-accent hover:bg-accent/90 text-accent-foreground"
             disabled={previews.length === 0 || !caption.trim() || isUploading}
           >
-            {isUploading ? (status ? 'Working…' : 'Sharing...') : 'Share'}
+            {isUploading ? (status ? tr('Working…') : tr('Sharing...')) : 'Share'}
           </Button>
         </div>
       </div>
@@ -235,7 +236,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-card-foreground">
               <Image className="w-5 h-5 text-primary" />
-              Choose Media
+              {tr('Choose Media')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -271,12 +272,12 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
                   />
                   <div className="flex flex-col items-center justify-center h-24 border-2 border-dashed border-primary/30 text-primary rounded-lg hover:bg-primary/10 transition-colors">
                     <Camera className="w-6 h-6" />
-                    <span className="text-sm mt-1">Add Media</span>
+                    <span className="text-sm mt-1">{tr('Add Media')}</span>
                   </div>
                 </label>
                 <div className="flex flex-col items-center justify-center h-24 border-2 border-dashed border-border rounded-lg">
                   <Video className="w-6 h-6 text-muted-foreground" />
-                  <span className="text-sm mt-1 text-muted-foreground">Live (Soon)</span>
+                  <span className="text-sm mt-1 text-muted-foreground">{tr('Live (Soon)')}</span>
                 </div>
               </div>
             )}
@@ -289,13 +290,13 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-card-foreground">
               <BookOpen className="w-5 h-5 text-primary" />
-              Post Category
+              {tr('Post Category')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Select value={postCategory} onValueChange={(value) => setPostCategory(value as PostCategory)}>
               <SelectTrigger className="border-border bg-input-background text-foreground">
-                <SelectValue placeholder="Select category" />
+                <SelectValue placeholder={tr('Select category')} />
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
                 {postCategories.map((category) => (
@@ -314,19 +315,19 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-card-foreground">
                 <GraduationCap className="w-5 h-5 text-accent" />
-                Exam Details
+                {tr('Exam Details')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <Input
-                  placeholder="Subject"
+                  placeholder={tr('Subject')}
                   value={examData.subject}
                   onChange={(e) => setExamData(prev => ({ ...prev, subject: e.target.value }))}
                   className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
                 />
                 <Input
-                  placeholder="Grade/Score"
+                  placeholder={tr('Grade/Score')}
                   value={examData.grade}
                   onChange={(e) => setExamData(prev => ({ ...prev, grade: e.target.value }))}
                   className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -334,14 +335,14 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Input
-                  placeholder="Your Score"
+                  placeholder={tr('Your Score')}
                   type="number"
                   value={examData.score}
                   onChange={(e) => setExamData(prev => ({ ...prev, score: e.target.value }))}
                   className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
                 />
                 <Input
-                  placeholder="Total Marks"
+                  placeholder={tr('Total Marks')}
                   type="number"
                   value={examData.totalMarks}
                   onChange={(e) => setExamData(prev => ({ ...prev, totalMarks: e.target.value }))}
@@ -353,7 +354,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
                   <div className="text-lg font-bold text-primary">
                     {((parseFloat(examData.score) / parseFloat(examData.totalMarks)) * 100).toFixed(1)}%
                   </div>
-                  <div className="text-sm text-muted-foreground">Score Percentage</div>
+                  <div className="text-sm text-muted-foreground">{tr('Score Percentage')}</div>
                 </div>
               )}
             </CardContent>
@@ -365,7 +366,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-card-foreground">
               <Sparkles className="w-5 h-5 text-accent" />
-              Caption
+              {tr('Caption')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -382,12 +383,12 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
             />
             {/\$[^$\s]|\\[([]/.test(caption) && (
               <div className="mt-2 rounded-lg border border-border bg-secondary/40 p-2 text-sm">
-                <p className="mb-1 text-xs text-muted-foreground">Preview</p>
+                <p className="mb-1 text-xs text-muted-foreground">{tr('Preview')}</p>
                 <RichCaption text={caption} />
               </div>
             )}
             <div className="mt-2 flex justify-between gap-2 text-sm text-muted-foreground">
-              <span className="text-xs">Maths: wrap LaTeX in $…$ or $$…$$</span>
+              <span className="text-xs">{tr('Maths: wrap LaTeX in $…$ or $$…$$')}</span>
               <span>{caption.length}/2200</span>
             </div>
           </CardContent>
@@ -398,12 +399,12 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-card-foreground">
               <Hash className="w-5 h-5 text-primary" />
-              Hashtags
+              {tr('Hashtags')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Input
-              placeholder="#hashtags #separated #by #spaces"
+              placeholder={tr('#hashtags #separated #by #spaces')}
               value={hashtags}
               onChange={(e) => setHashtags(e.target.value)}
               className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -435,12 +436,12 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
                 <Star className="w-4 h-4 text-accent" />
                 <div>
                   <Label htmlFor="highlight-toggle" className="font-medium text-card-foreground">
-                    Highlight this post
+                    {tr('Highlight this post')}
                   </Label>
                   <p className="text-sm text-muted-foreground">
                     {postCategory === "achievement" || postCategory === "exam_result" 
-                      ? 'Showcase your academic success!' 
-                      : 'Make this post stand out in your profile'}
+                      ? tr('Showcase your academic success!') 
+                      : tr('Make this post stand out in your profile')}
                   </p>
                 </div>
               </div>
@@ -459,7 +460,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-2">
                 <MapPin className="w-4 h-4 text-primary" />
-                <span className="font-medium text-card-foreground">Add Location</span>
+                <span className="font-medium text-card-foreground">{tr('Add Location')}</span>
               </div>
               <Input
                 placeholder={
@@ -478,17 +479,17 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Users className="w-4 h-4 text-primary" />
-                <span className="font-medium text-card-foreground">Privacy</span>
+                <span className="font-medium text-card-foreground">{tr('Privacy')}</span>
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="border-primary/30 text-primary bg-primary/10">
-                  🌍 Public
+                  {tr('🌍 Public')}
                 </Button>
                 <Button variant="outline" size="sm" className="border-border text-muted-foreground">
-                  👥 Study Circle
+                  {tr('👥 Study Circle')}
                 </Button>
                 <Button variant="outline" size="sm" className="border-border text-muted-foreground">
-                  🔒 Private
+                  {tr('🔒 Private')}
                 </Button>
               </div>
             </CardContent>
@@ -511,8 +512,8 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
               <Sparkles className="w-4 h-4 mr-2" />
               {postCategory === "exam_result" ? 'Share Your Results! 🎉' :
                postCategory === "achievement" ? 'Share Your Achievement! 🏆' :
-               postCategory === "study_group" ? 'Find Study Buddies! 📚' :
-               'Share Your Moment ✨'}
+               postCategory === "study_group" ? tr('Find Study Buddies! 📚') :
+               tr('Share Your Moment ✨')}
             </>
           )}
         </Button>

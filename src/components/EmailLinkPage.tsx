@@ -9,6 +9,7 @@ import { BrandMark } from './Brand';
 import { OutstagramAPI } from '../services/api';
 import type { User as ApiUser } from '../services/api';
 import { pageHref, type EmailLink } from '../features/public/routes';
+import { tr } from '../lib/tr';
 
 interface Props {
   link: EmailLink;
@@ -43,7 +44,7 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
         setState({ kind: 'password', token: r.reset_token, user: r.user });
       } else if (r.user) {
         clearUrl();
-        toast.success(r.created ? 'Welcome to Outstagram!' : 'Signed in!');
+        toast.success(r.created ? tr('Welcome to Outstagram!') : tr('Signed in!'));
         onSignedIn(r.user);
       }
     } catch (e) {
@@ -58,7 +59,7 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
     try {
       const r = await OutstagramAPI.resetPasswordWithLink(state.token, password);
       clearUrl();
-      toast.success('Password changed. Other devices were signed out.');
+      toast.success(tr('Password changed. Other devices were signed out.'));
       onSignedIn(r.user);
     } catch (err) {
       toast.error((err as Error).message);
@@ -70,7 +71,7 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
   const skipPassword = () => {
     if (state.kind !== 'password') return;
     clearUrl();
-    toast.success('Signed in!');
+    toast.success(tr('Signed in!'));
     onSignedIn(state.user);
   };
 
@@ -82,47 +83,47 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
           {(state.kind === 'ready' || state.kind === 'busy') && (
             <>
               <MailCheck className="mx-auto h-10 w-10 text-primary" aria-hidden />
-              <h1 className="text-lg font-semibold text-card-foreground">Finish signing in</h1>
-              <p className="text-sm text-muted-foreground">You opened the sign-in link from your email.</p>
+              <h1 className="text-lg font-semibold text-card-foreground">{tr('Finish signing in')}</h1>
+              <p className="text-sm text-muted-foreground">{tr('You opened the sign-in link from your email.')}</p>
               <Button className="w-full" onClick={go} disabled={state.kind === 'busy'} autoFocus>
-                {state.kind === 'busy' ? 'Signing in…' : 'Continue to Outstagram'}
+                {state.kind === 'busy' ? tr('Signing in…') : tr('Continue to Outstagram')}
               </Button>
             </>
           )}
           {state.kind === 'error' && (
             <>
               <MailX className="mx-auto h-10 w-10 text-destructive" aria-hidden />
-              <h1 className="text-lg font-semibold text-card-foreground">This link didn't work</h1>
+              <h1 className="text-lg font-semibold text-card-foreground">{tr('This link didn\'t work')}</h1>
               <p className="text-sm text-muted-foreground">{state.message}</p>
               <p className="text-sm text-muted-foreground">
-                If the email also has a code and you haven't used it, you can type it in. Otherwise, ask for a new email.
+                {tr('If the email also has a code and you haven\'t used it, you can type it in. Otherwise, ask for a new email.')}
               </p>
               <Button className="w-full" onClick={() => { window.location.href = `${pageHref('')}?login`; }}>
-                Go to sign in
+                {tr('Go to sign in')}
               </Button>
             </>
           )}
           {state.kind === 'changed' && (
             <>
               <MailCheck className="mx-auto h-10 w-10 text-primary" aria-hidden />
-              <h1 className="text-lg font-semibold text-card-foreground">Email changed</h1>
-              <p className="text-sm text-muted-foreground">Your account's email is now <b>{state.email}</b>.</p>
-              <Button className="w-full" onClick={() => { window.location.href = pageHref(''); }}>Continue</Button>
+              <h1 className="text-lg font-semibold text-card-foreground">{tr('Email changed')}</h1>
+              <p className="text-sm text-muted-foreground">{tr('Your account\'s email is now')} <b>{state.email}</b>.</p>
+              <Button className="w-full" onClick={() => { window.location.href = pageHref(''); }}>{tr('Continue')}</Button>
             </>
           )}
           {state.kind === 'password' && (
             <form onSubmit={savePassword} className="space-y-3 text-left">
-              <h1 className="text-lg font-semibold text-card-foreground text-center">Set a new password</h1>
-              <p className="text-sm text-muted-foreground text-center">You're signed in. Choose a new password to finish.</p>
-              <Label htmlFor="el-pw">New password</Label>
+              <h1 className="text-lg font-semibold text-card-foreground text-center">{tr('Set a new password')}</h1>
+              <p className="text-sm text-muted-foreground text-center">{tr('You\'re signed in. Choose a new password to finish.')}</p>
+              <Label htmlFor="el-pw">{tr('New password')}</Label>
               <Input id="el-pw" type="password" required minLength={8} autoFocus autoComplete="new-password"
-                value={password} placeholder="At least 8 characters" onChange={(e) => setPassword(e.target.value)}
+                value={password} placeholder={tr('At least 8 characters')} onChange={(e) => setPassword(e.target.value)}
                 className="border-border bg-input-background text-foreground placeholder:text-muted-foreground" />
               <Button type="submit" className="w-full" disabled={saving || password.length < 8}>
-                {saving ? 'Saving…' : 'Set new password'}
+                {saving ? tr('Saving…') : tr('Set new password')}
               </Button>
               <button type="button" onClick={skipPassword} className="w-full text-sm text-muted-foreground hover:text-foreground">
-                Not now
+                {tr('Not now')}
               </button>
             </form>
           )}

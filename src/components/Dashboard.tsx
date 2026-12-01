@@ -11,6 +11,7 @@ import type { User as ApiUser, Post, MyStats, TrendingTag } from '../services/ap
 import { categoryKey, type PostCategory } from '../types/post';
 import { ThemeToggle } from '../lib/theme';
 import { RequestsButton } from './Requests';
+import { tr } from '../lib/tr';
 
 interface DashboardProps {
   user: ApiUser;
@@ -32,7 +33,7 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
     let live = true;
     OutstagramAPI.getDashboard(1)
       .then((p) => live && setRecent(p ?? []))
-      .catch(() => toast.error('Failed to load your posts.'))
+      .catch(() => toast.error(tr('Failed to load your posts.')))
       .finally(() => live && setIsLoading(false));
     OutstagramAPI.getMyStats().then((s) => live && setStats(s)).catch(() => {});
     OutstagramAPI.getTrending().then((t) => live && setTrending(t)).catch(() => live && setTrending([]));
@@ -54,7 +55,7 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-primary break-words">Welcome, {first}! 🎓</h1>
-            <p className="text-muted-foreground">Your study dashboard</p>
+            <p className="text-muted-foreground">{tr('Your study dashboard')}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <RequestsButton />
@@ -87,39 +88,39 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-card-foreground">
               <Zap className="w-5 h-5 text-accent" />
-              Student Actions
+              {tr('Student Actions')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Button className="w-full h-auto min-h-11 whitespace-normal py-2.5" onClick={onOpenExams}>
-              📊 Take a test, share your result
+              {tr('📊 Take a test, share your result')}
             </Button>
             <div className="grid grid-cols-2 gap-3">
               <Button variant="outline" className="h-auto min-h-11 whitespace-normal py-2.5 border-primary/30 text-primary hover:bg-primary/10"
                 onClick={() => onCompose?.('achievement')}>
-                🏆 Post achievement
+                {tr('🏆 Post achievement')}
               </Button>
               <Button variant="outline" className="h-auto min-h-11 whitespace-normal py-2.5 border-accent/40 text-accent hover:bg-accent/10"
                 onClick={() => onCompose?.('study_group')}>
-                👥 Find study group
+                {tr('👥 Find study group')}
               </Button>
             </div>
             <Button variant="outline" className="w-full h-auto min-h-11 whitespace-normal py-2.5 text-card-foreground"
               onClick={() => onCompose?.('academic')}>
-              📚 Share study notes
+              {tr('📚 Share study notes')}
             </Button>
           </CardContent>
         </Card>
 
         <Card className="bg-card border-border">
           <CardHeader>
-            <CardTitle className="text-card-foreground">Your recent posts</CardTitle>
+            <CardTitle className="text-card-foreground">{tr('Your recent posts')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
             {isLoading ? (
               <div className="text-center py-4 md:col-span-2">
                 <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-                <p className="text-muted-foreground text-sm">Loading your posts...</p>
+                <p className="text-muted-foreground text-sm">{tr('Loading your posts...')}</p>
               </div>
             ) : recent.length > 0 ? (
               recent.slice(0, 4).map((post) => {
@@ -128,7 +129,7 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
                   <button type="button" key={post.post_id} className="w-full text-left flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50" onClick={() => onNavigateToPost(post.post_id)}>
                     <div className="w-16 h-16 shrink-0 rounded-xl overflow-hidden relative">
                       {post.media_urls && post.media_urls.length > 0 ? (
-                        <ImageWithFallback src={post.media_urls[0].url} alt="Post thumbnail" className="w-full h-full object-cover" />
+                        <ImageWithFallback src={post.media_urls[0].url} alt={tr('Post thumbnail')} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full bg-secondary/50 flex items-center justify-center">
                           {cat === 'exam_result' ? <GraduationCap className="w-6 h-6 text-accent" /> :
@@ -152,7 +153,7 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
             ) : (
               <div className="text-center py-6 md:col-span-2">
                 <div className="text-4xl mb-2">📚</div>
-                <p className="text-muted-foreground text-sm">No posts yet! Start sharing your study journey.</p>
+                <p className="text-muted-foreground text-sm">{tr('No posts yet! Start sharing your study journey.')}</p>
               </div>
             )}
           </CardContent>
@@ -162,13 +163,13 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
 
         <Card className="bg-card border-border lg:sticky lg:top-8">
           <CardHeader>
-            <CardTitle className="text-card-foreground">Trending this month 🔥</CardTitle>
+            <CardTitle className="text-card-foreground">{tr('Trending this month 🔥')}</CardTitle>
           </CardHeader>
           <CardContent>
             {trending === null ? (
               <div className="h-20 rounded-lg bg-secondary/40 animate-pulse" />
             ) : trending.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No hashtags yet this month. Add one like #ExamPrep to your next post.</p>
+              <p className="text-sm text-muted-foreground">{tr('No hashtags yet this month. Add one like #ExamPrep to your next post.')}</p>
             ) : (
               <div className="space-y-2">
                 {trending.map((t, i) => (

@@ -86,6 +86,9 @@ const screens = [
   ['explore', true, nav('Explore')],
   ['new-post', true, nav('New post')],
   ['profile', true, nav('Profile')],
+  // Languages Phase 3: site text in another language (longer words / other scripts must still fit)
+  ['landing-hindi', false, async (p) => { await p.evaluate(() => localStorage.setItem('ui_lang', 'hi')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(300); }],
+  ['profile-tamil', true, async (p) => { await nav('Profile')(p); await p.evaluate(() => localStorage.setItem('ui_lang', 'ta')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(500); }],
   ['exams', true, nav('Exams')],
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],

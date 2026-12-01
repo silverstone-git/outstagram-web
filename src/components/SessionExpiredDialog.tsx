@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { tr } from '../lib/tr';
 
 interface SessionExpiredDialogProps {
   isOpen: boolean;
@@ -19,13 +20,13 @@ export function SessionExpiredDialog({ isOpen, onClose }: SessionExpiredDialogPr
     <AlertDialog open={isOpen} onOpenChange={onClose}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Session Expired</AlertDialogTitle>
+          <AlertDialogTitle>{tr('Session Expired')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Your session has expired. Please log in again to continue.
+            {tr('Your session has expired. Please log in again to continue.')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={onClose}>Logout</AlertDialogAction>
+          <AlertDialogAction onClick={onClose}>{tr('Logout')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

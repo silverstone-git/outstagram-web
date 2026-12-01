@@ -8,6 +8,7 @@ import {
   BillingAPI, buyPro, plansOf, shortName, PLAN_RANK,
   type BillingStatus, type Limits, type PaywallDetail, type PlanId, type PlanInfo,
 } from './billing';
+import { tr } from '../../lib/tr';
 
 const HEADLINE: Record<string, string> = {
   ai_quota: "You've used this hour's AI prompts",
@@ -119,7 +120,7 @@ export function Paywall({ onManageHistory }: { onManageHistory?: () => void }) {
                 </table>
               </div>
               <ul className="space-y-1.5 text-sm">
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Tutor answers grounded in every subject's books</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{tr('Tutor answers grounded in every subject\'s books')}</li>
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />One payment, no auto-renewal: {status.price.days} days per pass. Upgrading to Contributor starts it now.</li>
               </ul>
               {upgrades.length > 0 && (status.payments_enabled ? (
@@ -133,28 +134,28 @@ export function Paywall({ onManageHistory }: { onManageHistory?: () => void }) {
                   ))}
                 </div>
               ) : (
-                <p className="rounded-xl bg-secondary/60 p-3 text-sm text-muted-foreground">Payments aren't set up on this server yet.</p>
+                <p className="rounded-xl bg-secondary/60 p-3 text-sm text-muted-foreground">{tr('Payments aren\'t set up on this server yet.')}</p>
               ))}
               {upgrades.length > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  By paying you agree to the <a className="underline" href={pageHref('terms')} target="_blank" rel="noreferrer">Terms</a> and{' '}
-                  <a className="underline" href={pageHref('refunds')} target="_blank" rel="noreferrer">Refund policy</a> (full refund within 7 days).
+                  {tr('By paying you agree to the')} <a className="underline" href={pageHref('terms')} target="_blank" rel="noreferrer">{tr('Terms')}</a> and{' '}
+                  <a className="underline" href={pageHref('refunds')} target="_blank" rel="noreferrer">{tr('Refund policy')}</a> {tr('(full refund within 7 days).')}
                 </p>
               )}
               {status.test_mode && status.payments_enabled && upgrades.length > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  Test mode: no real money moves. Pick Netbanking, any bank, then <strong>Success</strong> (or Failure) on the demo bank page. Test card: <code>4111 1111 1111 1111</code>, any future date and CVV.
+                  {tr('Test mode: no real money moves. Pick Netbanking, any bank, then')} <strong>{tr('Success')}</strong> (or Failure) on the demo bank page. Test card: <code>4111 1111 1111 1111</code>{tr(', any future date and CVV.')}
                 </p>
               )}
             </>
           )}
           {history && onManageHistory && (
             <Button variant="outline" className="w-full" onClick={() => { setDetail(null); onManageHistory(); }}>
-              Delete old tutor chats instead
+              {tr('Delete old tutor chats instead')}
             </Button>
           )}
           <Button variant="ghost" className="w-full" onClick={() => setDetail(null)} disabled={paying !== null}>
-            {upgrades.length ? 'Maybe later' : 'Close'}
+            {upgrades.length ? tr('Maybe later') : tr('Close')}
           </Button>
         </div>
       </DrawerContent>

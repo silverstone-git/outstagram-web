@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { OutstagramAPI } from '../services/api';
 import type { UserSearchResult } from '../services/api';
 import { openProfile } from '../lib/nav';
+import { tr } from '../lib/tr';
 
 /** Find people by username prefix or name (GET /users/search), 250 ms debounce; Escape clears. */
 export function UserSearch() {
@@ -43,7 +44,7 @@ export function UserSearch() {
       <label className="flex h-10 items-center gap-2 rounded-full border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-primary/40">
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
         <input
-          type="search" value={q} placeholder="Search people" aria-label="Search people"
+          type="search" value={q} placeholder={tr('Search people')} aria-label={tr('Search people')}
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
@@ -51,7 +52,7 @@ export function UserSearch() {
           autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={50}
         />
         {q && (
-          <button type="button" aria-label="Clear search" onClick={clear} className="text-muted-foreground hover:text-foreground">
+          <button type="button" aria-label={tr('Clear search')} onClick={clear} className="text-muted-foreground hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         )}
@@ -60,11 +61,11 @@ export function UserSearch() {
       {showList && (
         <div role="listbox" className="absolute left-0 right-0 top-12 z-20 max-h-80 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-lg">
           {error ? (
-            <p className="p-3 text-center text-sm text-muted-foreground">Search isn't working right now.</p>
+            <p className="p-3 text-center text-sm text-muted-foreground">{tr('Search isn\'t working right now.')}</p>
           ) : results === null || (loading && results.length === 0) ? (
-            <p className="p-3 text-center text-sm text-muted-foreground">Searching…</p>
+            <p className="p-3 text-center text-sm text-muted-foreground">{tr('Searching…')}</p>
           ) : results.length === 0 ? (
-            <p className="p-3 text-center text-sm text-muted-foreground">No one found</p>
+            <p className="p-3 text-center text-sm text-muted-foreground">{tr('No one found')}</p>
           ) : (
             results.map((u) => (
               <button key={u.user_id} type="button" role="option" aria-selected={false}

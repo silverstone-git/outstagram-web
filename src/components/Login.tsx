@@ -11,6 +11,7 @@ import { OutstagramAPI } from '../services/api';
 import { EmailAuth } from './EmailAuth';
 import { pageHref } from '../features/public/routes';
 import type { User as ApiUser, RegisterData, LoginCredentials } from '../services/api';
+import { tr } from '../lib/tr';
 
 interface LoginProps {
   onLoginSuccess: (user: ApiUser) => void;
@@ -39,7 +40,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
     OutstagramAPI.completeSocialLogin()
       .then((res) => {
         if (res) {
-          toast.success('Login successful!');
+          toast.success(tr('Login successful!'));
           onLoginSuccess(res.user);
         }
       })
@@ -55,7 +56,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
       await OutstagramAPI.startSocialLogin(social.supabase_url, 'google');
     } catch {
       setSocialBusy(false);
-      toast.error('Could not start Google sign-in');
+      toast.error(tr('Could not start Google sign-in'));
     }
   };
   const [loginForm, setLoginForm] = useState<LoginCredentials>({
@@ -77,13 +78,13 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
     try {
       const response = await OutstagramAPI.login(loginForm);
       if (!response) {
-        toast.error('Login failed. No user data received.');
+        toast.error(tr('Login failed. No user data received.'));
         return;
       }
-      toast.success('Login successful!');
+      toast.success(tr('Login successful!'));
       onLoginSuccess(response.user);
     } catch {
-      toast.error('Login failed. Please check your credentials.');
+      toast.error(tr('Login failed. Please check your credentials.'));
     } finally {
       setIsLoading(false);
     }
@@ -94,17 +95,17 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
     setIsLoading(true);
     try {
       await OutstagramAPI.register(registerForm);
-      toast.success('Registration successful! Logging you in...');
+      toast.success(tr('Registration successful! Logging you in...'));
       // Auto-login after registration
       const response = await OutstagramAPI.login({
         username: registerForm.username,
         password: registerForm.password,
       });
       if (!response) {
-        toast.error('Auto-login failed after registration. Please try logging in manually.');
+        toast.error(tr('Auto-login failed after registration. Please try logging in manually.'));
         return;
       }
-      toast.info('We emailed you a code: confirm your email from the banner to start posting.');
+      toast.info(tr('We emailed you a code: confirm your email from the banner to start posting.'));
       OutstagramAPI.sendVerifyCode().catch(() => {});
       onLoginSuccess(response.user);
     } catch (e) {
@@ -118,7 +119,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="max-w-md w-full space-y-6">
         {onBack && (
-          <button type="button" onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground">&larr; Back</button>
+          <button type="button" onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground">{tr('← Back')}</button>
         )}
         {/* Header */}
         <div className="text-center space-y-4">
@@ -126,7 +127,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
             <BrandMark className="h-16 w-16" />
             <h1><BrandLogo size="lg" showMark={false} /></h1>
           </div>
-          <p className="text-xs font-medium uppercase tracking-[0.25em] text-muted-foreground">Study smarter with AI</p>
+          <p className="text-xs font-medium uppercase tracking-[0.25em] text-muted-foreground">{tr('Study smarter with AI')}</p>
         </div>
 
         {/* Auth Forms */}
@@ -138,26 +139,26 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
             <TabsList className="grid w-full grid-cols-2 bg-secondary">
               <TabsTrigger value="login" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <LogIn className="w-4 h-4 mr-2" />
-                Login
+                {tr('Login')}
               </TabsTrigger>
               <TabsTrigger value="register" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <UserPlus className="w-4 h-4 mr-2" />
-                Register
+                {tr('Register')}
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="login">
               <form onSubmit={handleLogin} className="space-y-4">
                 <CardHeader>
-                  <CardTitle className="text-card-foreground">Welcome back! 👋</CardTitle>
+                  <CardTitle className="text-card-foreground">{tr('Welcome back! 👋')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-username">Username or email</Label>
+                    <Label htmlFor="login-username">{tr('Username or email')}</Label>
                     <Input
                       id="login-username"
                       type="text"
-                      placeholder="Your username or email"
+                      placeholder={tr('Your username or email')}
                       value={loginForm.username}
                       onChange={(e) => setLoginForm(prev => ({ ...prev, username: e.target.value }))}
                       className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -165,11 +166,11 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Password</Label>
+                    <Label htmlFor="login-password">{tr('Password')}</Label>
                     <Input
                       id="login-password"
                       type="password"
-                      placeholder="Enter your password"
+                      placeholder={tr('Enter your password')}
                       value={loginForm.password}
                       onChange={(e) => setLoginForm(prev => ({ ...prev, password: e.target.value }))}
                       className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -184,7 +185,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     {isLoading ? (
                       <>
                         <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                        Logging in...
+                        {tr('Logging in...')}
                       </>
                     ) : (
                       'Login to Outstagram ✨'
@@ -192,10 +193,10 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                   </Button>
                   <div className="flex justify-between text-sm">
                     <button type="button" className="text-primary hover:underline" onClick={() => setEmailMode('code')}>
-                      Email me a sign-in code
+                      {tr('Email me a sign-in code')}
                     </button>
                     <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setEmailMode('reset')}>
-                      Forgot password?
+                      {tr('Forgot password?')}
                     </button>
                   </div>
                 </CardContent>
@@ -205,16 +206,16 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
             <TabsContent value="register">
               <form onSubmit={handleRegister} className="space-y-4">
                 <CardHeader>
-                  <CardTitle className="text-card-foreground">Join the community! 🎉</CardTitle>
+                  <CardTitle className="text-card-foreground">{tr('Join the community! 🎉')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label htmlFor="register-fullname">Full Name</Label>
+                      <Label htmlFor="register-fullname">{tr('Full Name')}</Label>
                       <Input
                         id="register-fullname"
                         type="text"
-                        placeholder="Your full name"
+                        placeholder={tr('Your full name')}
                         value={registerForm.fullname}
                         onChange={(e) => setRegisterForm(prev => ({ ...prev, fullname: e.target.value }))}
                         className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -222,11 +223,11 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="register-username">Username</Label>
+                      <Label htmlFor="register-username">{tr('Username')}</Label>
                       <Input
                         id="register-username"
                         type="text"
-                        placeholder="Choose username"
+                        placeholder={tr('Choose username')}
                         value={registerForm.username}
                         onChange={(e) => setRegisterForm(prev => ({ ...prev, username: e.target.value }))}
                         className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -235,11 +236,11 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="register-email">Email</Label>
+                    <Label htmlFor="register-email">{tr('Email')}</Label>
                     <Input
                       id="register-email"
                       type="email"
-                      placeholder="your.email@student.com"
+                      placeholder={tr('your.email@student.com')}
                       value={registerForm.email}
                       onChange={(e) => setRegisterForm(prev => ({ ...prev, email: e.target.value }))}
                       className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -247,11 +248,11 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="register-bio">Bio</Label>
+                    <Label htmlFor="register-bio">{tr('Bio')}</Label>
                     <Input
                       id="register-bio"
                       type="text"
-                      placeholder="Tell us about yourself (course, year, interests)"
+                      placeholder={tr('Tell us about yourself (course, year, interests)')}
                       value={registerForm.bio}
                       onChange={(e) => setRegisterForm(prev => ({ ...prev, bio: e.target.value }))}
                       className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -259,11 +260,11 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="register-password">Password</Label>
+                    <Label htmlFor="register-password">{tr('Password')}</Label>
                     <Input
                       id="register-password"
                       type="password"
-                      placeholder="Create a strong password"
+                      placeholder={tr('Create a strong password')}
                       value={registerForm.password}
                       onChange={(e) => setRegisterForm(prev => ({ ...prev, password: e.target.value }))}
                       className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
@@ -271,7 +272,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="register-dob">Date of Birth</Label>
+                    <Label htmlFor="register-dob">{tr('Date of Birth')}</Label>
                     <Input
                       id="register-dob"
                       type="date"
@@ -289,7 +290,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     {isLoading ? (
                       <>
                         <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-accent-foreground border-t-transparent" />
-                        Creating account...
+                        {tr('Creating account...')}
                       </>
                     ) : (
                       'Join Outstagram 🚀'
@@ -302,7 +303,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
           {social.providers.includes('google') && (
             <div className="px-6 pb-6 space-y-4">
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <div className="h-px flex-1 bg-border" />or<div className="h-px flex-1 bg-border" />
+                <div className="h-px flex-1 bg-border" />{tr('or')}<div className="h-px flex-1 bg-border" />
               </div>
               <Button type="button" variant="outline" className="w-full" onClick={handleGoogle} disabled={socialBusy}>
                 {socialBusy ? (
@@ -317,8 +318,8 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
           </>)}
         </Card>
         <p className="text-center text-xs text-muted-foreground">
-          By continuing you agree to our <a className="underline" href={pageHref('terms')}>Terms</a> and{' '}
-          <a className="underline" href={pageHref('privacy')}>Privacy Policy</a>.
+          {tr('By continuing you agree to our')} <a className="underline" href={pageHref('terms')}>{tr('Terms')}</a> and{' '}
+          <a className="underline" href={pageHref('privacy')}>{tr('Privacy Policy')}</a>.
         </p>
       </div>
     </div>

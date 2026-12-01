@@ -9,6 +9,7 @@ import {
 } from './ui/dropdown-menu';
 import { Textarea } from './ui/textarea';
 import { disclaimerOf, languageOf, reportTranslation, savePrefs, shortName, useLanguages, usePrefs } from '../lib/i18n';
+import { tr } from '../lib/tr';
 
 /** Translate icon + current language; picks among the enabled languages. */
 export function LanguageMenu({ value, onChange, label = 'Language' }: { value: string; onChange: (code: string) => void; label?: string }) {
@@ -62,7 +63,7 @@ export function ReportTranslationButton({ entityId, lang, field }: { entityId: s
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title="Report translation" aria-label="Report translation"
+      <button type="button" onClick={() => setOpen(true)} title={tr('Report translation')} aria-label={tr('Report translation')}
         data-testid={`report-${field}`} className="inline-flex text-muted-foreground hover:text-foreground">
         <Flag className="w-3.5 h-3.5" />
       </button>
@@ -81,7 +82,7 @@ export function ReportTranslationDialog({ open, onOpenChange, entityId, lang, fi
     setBusy(true);
     try {
       await reportTranslation(entityId, lang, field, note);
-      toast.success('Thanks! We will check it.');
+      toast.success(tr('Thanks! We will check it.'));
       onOpenChange(false); setNote('');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not send the report');
@@ -92,12 +93,12 @@ export function ReportTranslationDialog({ open, onOpenChange, entityId, lang, fi
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{disclaimerOf(languageOf(all, lang)).report}</DialogTitle>
-          <DialogDescription>What is wrong with this translation? (optional)</DialogDescription>
+          <DialogDescription>{tr('What is wrong with this translation? (optional)')}</DialogDescription>
         </DialogHeader>
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} data-testid="report-note" />
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={send} disabled={busy}>Send</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>{tr('Cancel')}</Button>
+          <Button onClick={send} disabled={busy}>{tr('Send')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -115,20 +116,22 @@ export function LanguageSettings() {
       <span className="min-w-0"><span className="block text-sm font-medium">{title}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
       <select className="rounded-md border border-border bg-background px-2 py-1 text-sm" data-testid={`lang-${key}`}
         value={main ? (p[key] || 'en') : (p[key] || '')} onChange={(e) => save({ [key]: e.target.value || null })}>
-        {!main && <option value="">Same as main</option>}
-        {all.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+        {!main && <option value="">{tr('Same as main')}</option>}
+        {all.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
       </select>
     </label>
   );
   return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-label="Languages">
-      <h3 className="flex items-center gap-2 font-semibold"><Languages className="w-4 h-4 text-primary" /> Languages</h3>
+    <section className="rounded-xl border border-border bg-card p-4" aria-label={tr('Languages')}>
+      <h3 className="flex items-center gap-2 font-semibold"><Languages className="w-4 h-4 text-primary" /> {tr('Languages')}</h3>
       <div className="divide-y divide-border">
-        {row('Language', 'Questions, explanations and the AI tutor', 'lang', true)}
-        {row('Explanations and hints', 'On the results page', 'explain_lang', false)}
-        {row('AI tutor', 'The language the tutor answers in', 'tutor_lang', false)}
+        {row(tr('Language'), tr('The site, questions, explanations and the AI tutor'), 'lang', true)}
+        {row(tr('Site text'), tr('Buttons, menus and messages'), 'ui_lang', false)}
+        {row(tr('Exams'), tr('Questions and options while you take an exam'), 'exam_lang', false)}
+        {row(tr('Explanations and hints'), tr('On the results page'), 'explain_lang', false)}
+        {row(tr('AI tutor'), tr('The language the tutor answers in'), 'tutor_lang', false)}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Saved to your account, so the Android app uses them too. Translations are made by AI; anything not translated yet is shown in English.</p>
+      <p className="mt-2 text-xs text-muted-foreground">{tr('Saved to your account, so the Android app uses them too. Translations are made by AI; anything not translated yet is shown in English.')}</p>
     </section>
   );
 }

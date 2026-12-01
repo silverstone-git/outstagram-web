@@ -5,6 +5,7 @@ import 'katex/dist/katex.min.css';
 import { Check, Copy, Star, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ExamAPI, type FavoriteEquation } from './examApi';
+import { tr } from '../../lib/tr';
 
 export interface PickedEquation { latex: string; display: boolean }
 
@@ -92,7 +93,7 @@ export const resetSavedEquations = () => { favCache = null; };
 export const forgetSavedEquations = () => { favCache = null; window.dispatchEvent(new Event('favoriteschange')); };
 
 const copy = (text: string, what: string) =>
-  navigator.clipboard?.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error('Could not copy'));
+  navigator.clipboard?.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error(tr('Could not copy')));
 
 /** The equation lifted above a blurred page, with Save / Copy LaTeX / Copy for Markdown. */
 function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; rect: DOMRect; host: HTMLElement; meta: EquationSource; onClose: () => void }) {
@@ -113,11 +114,11 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
       if (saved) {
         await ExamAPI.deleteFavorite(saved.id);
         setSaved(null);
-        toast.success('Removed from saved equations');
+        toast.success(tr('Removed from saved equations'));
       } else {
         const f = await ExamAPI.addFavorite({ ...meta, latex: eq.latex, display: eq.display });
         setSaved(f);
-        toast.success('Equation saved');
+        toast.success(tr('Equation saved'));
       }
       forgetSavedEquations();
       onClose();
@@ -135,14 +136,14 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
   const top = Math.min(Math.max(12, rect.top - (box?.top ?? 0) - 8), height - 260);
   const items: { icon: ReactNode; label: string; on: () => void; disabled?: boolean }[] = [
     { icon: saved ? <Check className="h-4 w-4 text-primary" /> : <Star className="h-4 w-4" />,
-      label: saved === undefined ? 'Checking…' : saved ? 'Saved · tap to remove' : 'Save equation', on: toggle, disabled: busy || saved === undefined },
+      label: saved === undefined ? 'Checking…' : saved ? tr('Saved · tap to remove') : tr('Save equation'), on: toggle, disabled: busy || saved === undefined },
     { icon: <Copy className="h-4 w-4" />, label: 'Copy LaTeX', on: () => { copy(eq.latex, 'LaTeX'); onClose(); } },
     { icon: <Copy className="h-4 w-4" />, label: 'Copy for Markdown ($…$)', on: () => { copy(eq.display ? `$$${eq.latex}$$` : `$${eq.latex}$`, 'Markdown'); onClose(); } },
   ];
   return (
-    <div className="fixed inset-0 z-[100] eq-menu-in" role="dialog" aria-label="Equation" onPointerDown={(e) => e.stopPropagation()}
+    <div className="fixed inset-0 z-[100] eq-menu-in" role="dialog" aria-label={tr('Equation')} onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
-      <button type="button" aria-label="Close" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-md" onClick={onClose} />
+      <button type="button" aria-label={tr('Close')} className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-md" onClick={onClose} />
       <div className="absolute left-1/2 w-[min(92vw,34rem)] -translate-x-1/2 space-y-2" style={{ top }}>
         <div className="eq-lift max-h-48 overflow-auto rounded-2xl border border-primary/40 bg-card px-4 py-3 text-card-foreground shadow-2xl ring-4 ring-primary/15"
           dangerouslySetInnerHTML={{ __html: html }} />
@@ -154,7 +155,7 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
             </button>
           ))}
           <button type="button" onClick={onClose} className="flex w-full items-center gap-3 border-t border-border px-4 py-3 text-left text-sm text-muted-foreground hover:bg-secondary">
-            <X className="h-4 w-4" />Cancel
+            <X className="h-4 w-4" />{tr('Cancel')}
           </button>
         </div>
       </div>

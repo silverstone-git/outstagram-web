@@ -3,6 +3,7 @@ import { Download, Globe, Mail, Phone } from 'lucide-react';
 import { BrandLogo } from '../../components/Brand';
 import { Button } from '../../components/ui/button';
 import { APPS, CONTACT, pageHref } from './routes';
+import { tr } from '../../lib/tr';
 
 type Props = { children: ReactNode; onLogin: () => void; loggedIn?: boolean };
 
@@ -15,9 +16,9 @@ export function PublicLayout({ children, onLogin, loggedIn }: Props) {
             <BrandLogo size="sm" />
           </a>
           <nav className="ml-auto flex items-center gap-1 sm:gap-4 text-sm">
-            <a href={pageHref('pricing')} className="hidden sm:inline text-muted-foreground hover:text-foreground">Pricing</a>
-            <a href={pageHref('contact')} className="hidden sm:inline text-muted-foreground hover:text-foreground">Contact</a>
-            <Button size="sm" onClick={onLogin}>{loggedIn ? 'Open app' : 'Log in'}</Button>
+            <a href={pageHref('pricing')} className="hidden sm:inline text-muted-foreground hover:text-foreground">{tr('Pricing')}</a>
+            <a href={pageHref('contact')} className="hidden sm:inline text-muted-foreground hover:text-foreground">{tr('Contact')}</a>
+            <Button size="sm" onClick={onLogin}>{loggedIn ? tr('Open app') : tr('Log in')}</Button>
           </nav>
         </div>
       </header>
@@ -30,21 +31,21 @@ export function PublicLayout({ children, onLogin, loggedIn }: Props) {
             <BrandLogo size="sm" className="mb-2" />
             <p className="text-muted-foreground">Practice exams, an AI tutor that knows your textbooks, and a feed to share your wins. Made in {CONTACT.country}.</p>
             <div className="mt-4 flex flex-col gap-1.5">
-              <div className="font-semibold mb-1">Get the app</div>
-              <button type="button" onClick={onLogin} className="flex items-center gap-2 text-left text-muted-foreground hover:text-foreground"><Globe className="h-4 w-4" />Web: works in your browser</button>
-              <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground" href={APPS.androidApk} target="_blank" rel="noopener noreferrer"><Download className="h-4 w-4" />Android (APK)</a>
-              <span className="text-muted-foreground">iOS: coming soon</span>
+              <div className="font-semibold mb-1">{tr('Get the app')}</div>
+              <button type="button" onClick={onLogin} className="flex items-center gap-2 text-left text-muted-foreground hover:text-foreground"><Globe className="h-4 w-4" />{tr('Web: works in your browser')}</button>
+              <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground" href={APPS.androidApk} target="_blank" rel="noopener noreferrer"><Download className="h-4 w-4" />{tr('Android (APK)')}</a>
+              <span className="text-muted-foreground">{tr('iOS: coming soon')}</span>
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <div className="font-semibold mb-1">Policies</div>
-            <a className="text-muted-foreground hover:text-foreground" href={pageHref('pricing')}>Pricing</a>
-            <a className="text-muted-foreground hover:text-foreground" href={pageHref('terms')}>Terms of Service</a>
-            <a className="text-muted-foreground hover:text-foreground" href={pageHref('privacy')}>Privacy Policy</a>
-            <a className="text-muted-foreground hover:text-foreground" href={pageHref('refunds')}>Refund &amp; Cancellation Policy</a>
+            <div className="font-semibold mb-1">{tr('Policies')}</div>
+            <a className="text-muted-foreground hover:text-foreground" href={pageHref('pricing')}>{tr('Pricing')}</a>
+            <a className="text-muted-foreground hover:text-foreground" href={pageHref('terms')}>{tr('Terms of Service')}</a>
+            <a className="text-muted-foreground hover:text-foreground" href={pageHref('privacy')}>{tr('Privacy Policy')}</a>
+            <a className="text-muted-foreground hover:text-foreground" href={pageHref('refunds')}>{tr('Refund & Cancellation Policy')}</a>
           </div>
           <div className="flex flex-col gap-1.5">
-            <a className="font-semibold mb-1" href={pageHref('contact')}>Contact us</a>
+            <a className="font-semibold mb-1" href={pageHref('contact')}>{tr('Contact us')}</a>
             <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground" href={`mailto:${CONTACT.email}`}><Mail className="h-4 w-4" />{CONTACT.email}</a>
             <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground" href={CONTACT.phoneHref}><Phone className="h-4 w-4" />{CONTACT.phone}</a>
           </div>

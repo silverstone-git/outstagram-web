@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { API_BASE_URL, OutstagramAPI } from '../services/api';
 import { fetchWithHandling, handleResponse } from '../services/handle-response';
 import { setTheme } from './theme';
+import { setUiLang } from './tr';
 
 export interface Language {
   code: string;
@@ -75,6 +76,7 @@ export function loadPrefs(force = false): void {
       prefs = { ...((me as unknown as { prefs?: Prefs }).prefs ?? {}) };
       loaded = 'yes';
       applyTheme(prefs);
+      if (prefs.ui_lang || prefs.lang) void setUiLang(prefs.ui_lang || prefs.lang);
       emit();
     })
     .catch(() => { loaded = 'no'; });
@@ -96,6 +98,7 @@ export async function savePrefs(patch: Record<string, string | null>): Promise<v
   const next: Prefs = { ...prefs };
   for (const [k, v] of Object.entries(patch)) { if (v == null) delete next[k]; else next[k] = v; }
   prefs = next; emit();
+  if ('ui_lang' in patch || 'lang' in patch) void setUiLang(next.ui_lang || next.lang || 'en');
   if (!signedIn()) return;
   try {
     const r = await fetchWithHandling(`${API_BASE_URL}/me/preferences`, {
