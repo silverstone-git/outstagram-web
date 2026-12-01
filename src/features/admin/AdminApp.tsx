@@ -2,9 +2,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, Ban, Check, ExternalLink, Eye, FileText, Flag as FlagIcon, Inbox, Loader2, LogOut, Mail,
-  Bomb, Languages, RefreshCw, ScanSearch, Search, Shield, ShieldCheck, Trash2, UserRound, Users, Video,
+  Bomb, RefreshCw, ScanSearch, Search, Shield, ShieldCheck, Trash2, UserRound, Users, Video,
 } from 'lucide-react';
-import { TranslationsTab } from './TranslationsTab';
 import { toast } from 'sonner';
 import { Toaster } from '../../components/ui/sonner';
 import { Button } from '../../components/ui/button';
@@ -900,7 +899,6 @@ function Panel({ me, onSignOut }: { me: Session; onSignOut: () => void }) {
     { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" />, count: ov.data?.suspicious },
     { id: 'posts', label: 'Posts', icon: <FileText className="h-4 w-4" /> },
     { id: 'audit', label: 'Audit log', icon: <FileText className="h-4 w-4" /> },
-    { id: 'translations', label: 'Translations', icon: <Languages className="h-4 w-4" /> },
   ], [queueCount, ov.data?.suspicious]);
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -936,7 +934,6 @@ function Panel({ me, onSignOut }: { me: Session; onSignOut: () => void }) {
           <TabsContent value="users"><UsersTab mail={mail} onUser={setUserId} initialFilter={userFilter} version={version} /></TabsContent>
           <TabsContent value="posts"><PostsTab mail={mail} onUser={setUserId} version={version} /></TabsContent>
           <TabsContent value="audit"><AuditTab onUser={setUserId} version={version} /></TabsContent>
-          <TabsContent value="translations"><TranslationsTab version={version} /></TabsContent>
         </Tabs>
       </main>
       <UserSheet id={userId} onClose={() => setUserId(null)} mail={mail} onChanged={bump} />
