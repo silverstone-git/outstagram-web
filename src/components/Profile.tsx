@@ -13,6 +13,7 @@ import { ThemeToggle } from '../lib/theme';
 import { openPaywall } from '../features/billing/billing';
 import { EditProfileDialog } from './EditProfile';
 import { AccountData } from './AccountData';
+import { LanguageSettings } from './LanguageUI';
 
 interface ProfileProps {
   user: ApiUser;
@@ -262,6 +263,8 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             </div>
           </TabsContent>
         </Tabs>
+
+        <LanguageSettings />
 
         <AccountData username={user.username} onDeleted={onLogout} />
       </div>

@@ -90,6 +90,16 @@ const screens = [
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],
+  // Languages Phase 1: explanations in Hinglish, AI-translated badge on an official-paper translation
+  ['exam-results-hinglish', true, async (p) => {
+    await answerAndSubmit(p);
+    await p.getByTestId('language-menu').click();
+    await p.getByRole('menuitemradio', { name: /Hinglish/ }).click();
+    await p.locator('article button[aria-expanded]').first().click();
+    await p.getByText('Is sawaal mein', { exact: false }).first().waitFor();
+    await p.getByTestId('ai-translated-badge').first().click();
+    await p.getByRole('dialog').getByRole('heading', { name: 'AI ne translate kiya hai' }).waitFor();
+  }],
   ['exam-review-feedback', true, async (p) => {
     // Pick the wrong option that carries misconception feedback ("Its energy is zero"), skipping NAT questions.
     await startPractice(p);
@@ -219,7 +229,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
       const key = u.pathname.replace(API.pathname.replace(/\/$/, ''), '') + u.search;
       const hit = routes.find(([m, re]) => m === route.request().method() && re.test(key));
       if (!hit) { report.unmocked.push(`${route.request().method()} ${key}`); return route.fulfill({ status: 404, body: '{}' }); }
-      const body = typeof hit[2] === 'function' ? hit[2](route.request().url()) : hit[2];
+      const body = typeof hit[2] === 'function' ? hit[2](route.request().url(), route.request()) : hit[2];
       if (body && body.__raw) return route.fulfill({ status: 200, contentType: body.type, body: body.__raw });
       return route.fulfill({ status: route.request().method() === 'POST' ? 201 : 200, contentType: 'application/json', body: JSON.stringify(body) });
     });

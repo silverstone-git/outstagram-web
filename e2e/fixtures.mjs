@@ -131,7 +131,28 @@ const adminRoutes = [
   ['DELETE', /^\/posts\/[^/]+$/, { deleted: true }],
 ];
 
+// Languages (outsie GET /languages, POST /i18n/questions, PATCH /me/preferences)
+const languages = { default: 'en', languages: [
+  { code: 'en', name: 'English', native: 'English', disclaimer: {} },
+  { code: 'hi-Latn', name: 'Hinglish', native: 'Hinglish (Hindi in English letters)', disclaimer: {
+    badge: 'AI-translated', title: 'AI ne translate kiya hai',
+    body: 'Yeh text official English paper se AI ne translate kiya hai. Translation mein kabhi kabhi meaning, terms ya numbers badal sakte hain. Exam mein English original hi maana jaata hai.',
+    show_original: 'Original dekho', report: 'Galat translation report karo' } },
+] };
+const questionTexts = (_url, req) => {
+  const { ids = [], lang = 'en' } = JSON.parse(req?.postData() || '{}');
+  if (lang === 'en') return { lang, questions: {} };
+  return { lang, questions: Object.fromEntries(ids.map((id, i) => [id, {
+    lang, translated: ['explanation', 'hints'], ai_translated: i % 2 === 0,
+    fields: { explanation: 'Is sawaal mein pehle energy levels likho: $E_n = n^2 E_1$. Phir ground state se compare karo.',
+      hints: ['Pehle quantum number socho.'] } }])) };
+};
+
 export const routes = [
+  ['GET', /^\/languages$/, languages],
+  ['POST', /^\/i18n\/questions$/, questionTexts],
+  ['PATCH', /^\/me\/preferences$/, (_url, req) => ({ prefs: { lang: 'en', ...JSON.parse(req?.postData() || '{}') } })],
+  ['POST', /^\/translations\/report$/, { reported: true, reports: 1, hidden: false }],
   ...adminRoutes,
   ['POST', /^\/auth\/email\/link/, { access_token: 'test-token', token_type: 'bearer', user, created: false, next: null }],
   ['POST', /^\/exam-attempts\/[^/]+\/chat\/stream/, streamReply],

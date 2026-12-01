@@ -24,6 +24,7 @@ import type { PostCategory } from './types/post';
 import { OutstagramAPI } from './services/api';
 import { BrandLogo, BrandMark } from './components/Brand';
 import { ThemeToggle } from './lib/theme';
+import { loadPrefs, resetPrefs } from './lib/i18n';
 import { openPaywall } from './features/billing/billing';
 import type { User as ApiUser } from './services/api';
 
@@ -74,6 +75,9 @@ export default function App() {
     setIsLoading(false);
   }, []);
 
+  // Synced preferences (languages, theme) for the signed-in account; the saved theme is applied when they arrive.
+  useEffect(() => { if (isAuthenticated) loadPrefs(true); }, [isAuthenticated]);
+
   // Signed-out navigation between the landing page and the login form (no router). Only listens while
   // signed out: re-rendering App remounts AppContent, which must not happen mid-exam.
   const [, setUrlTick] = useState(0);
@@ -99,6 +103,7 @@ export default function App() {
   const handleLogout = () => {
     OutstagramAPI.removeAuthToken();
     localStorage.removeItem('outstagram_user');
+    resetPrefs();
     setIsAuthenticated(false);
     setCurrentUser(null);
   };
