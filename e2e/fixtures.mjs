@@ -124,6 +124,20 @@ const adminRoutes = [
   ['GET', /^\/admin\/users/, { total: 2, users: [adminUser, { ...adminUser, user_id: 1, username: 'aryan', fullname: 'Aryan Demo', email: 'aryan@example.com',
     email_verified: true, plan: 'pro', posts: 12, comments: 40, created_at: ago(40), risk: { score: 0, reasons: [] } }] }],
   ['GET', /^\/admin\/posts/, { total: 2, posts: [spam, adminPost('p-ok', 'aryan', 'Finally cracked the harmonic oscillator ladder operators', 0.04, [])] }],
+  // translation jobs (outsie /api/translate/*): one pending, one running, one done
+  ['GET', /^\/api\/translate\/jobs$/, [
+    { id: 'trj_p1', langs: ['hi-Latn', 'hi', 'ta'], status: 'pending', created_by: 'auto', created_at: '2026-12-01T15:00:00',
+      scope: { ids: ['a', 'b', 'c'], entities: ['pyq_question'] }, progress: {}, usage: {} },
+    { id: 'trj_r1', langs: ['hi-Latn'], status: 'running', created_by: 'admin@example.com', created_at: '2026-12-01T14:00:00',
+      scope: { papers: ['tifr_2015_iphd'] }, progress: { 'hi-Latn': { total: 40, done: 22, flagged: 1 } }, usage: { prompt_tokens: 5100, completion_tokens: 4200 } },
+    { id: 'trj_d1', langs: ['hi-Latn'], status: 'done', created_by: 'admin@example.com', created_at: '2026-12-01T12:00:00',
+      scope: {}, progress: { 'hi-Latn': { total: 3812, done: 3812, flagged: 52 } }, usage: { prompt_tokens: 484861, completion_tokens: 368947 } },
+  ]],
+  ['GET', /^\/api\/translate\/coverage$/, { 'hi-Latn': { name: 'Hinglish', entities: {
+    question: { items: 1469, complete: 1452, flagged: 9, bad: 0 }, pyq_question: { items: 2343, complete: 2320, flagged: 18, bad: 1 } } },
+    hi: { name: 'Hindi', entities: { question: { items: 1469, complete: 0, flagged: 0, bad: 0 }, pyq_question: { items: 2343, complete: 0, flagged: 0, bad: 0 } } } }],
+  ['GET', /^\/api\/translate\/items/, [{ entity: 'pyq_question', id: 'gate_2024_q12', lang: 'hi-Latn', status: 'flagged', issues: ['question: non-Latin script in a Latin-script language'], reports: 0 }]],
+  ['POST', /^\/api\/translate\/jobs\/[^/]+\/start$/, { started: 1, queued: 1, dispatched: true }],
   ['GET', /^\/admin\/audit/, { total: 2, actions: [
     { id: 2, admin: 'admin@example.com', action: 'delete_post', target_kind: 'post', target_id: 'p-old', detail: { reason: 'spam', author: 'quickcash99' }, created_at: ago(1) },
     { id: 1, admin: 'admin@example.com', action: 'freeze', target_kind: 'user', target_id: '5', detail: { reason: 'scam ring', username: 'freecoins' }, created_at: ago(3) }] }],
