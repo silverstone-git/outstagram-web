@@ -65,11 +65,11 @@ export function choiceFor(p: TutorPrefs, o: AIOptions | null): ChatChoice | unde
 export function choiceLabel(p: TutorPrefs, o: AIOptions | null): string | null {
   const c = choiceFor(p, o);
   if (!c) return null;
-  const who = c.byok ? `Your key · ${c.byok.model}` : (o?.models.find((m) => m.id === c.model)?.label.split(' · ')[0] ?? 'Default model');
+  const who = c.byok ? tr('Your key · {p0}', { p0: c.byok.model }) : (o?.models.find((m) => m.id === c.model)?.label.split(' · ')[0] ?? tr('Default model'));
   return c.effort ? `${who} · ${c.effort} thinking` : who;
 }
 
-const EFFORT_TEXT: Record<Effort, string> = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High' };
+const EFFORT_TEXT: Record<Effort, string> = { auto: tr('Auto'), low: tr('Low'), medium: tr('Medium'), high: tr('High') };
 
 export function TutorSettings({ options, onClose }: { options: AIOptions | null; onClose: () => void }) {
   const [p, setP] = useTutorPrefs();
@@ -87,9 +87,9 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
     try {
       const list = await ExamAPI.byokModels({ api_type: p.byok.api_type, base_url: p.byok.base_url || provider?.base_url || null, api_key: p.byok.api_key });
       setModels(list);
-      toast.success(`Key works · ${list.length} models`);
+      toast.success(tr('Key works · {p0} models', { p0: list.length }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'The provider refused the key');
+      toast.error(e instanceof Error ? e.message : tr('The provider refused the key'));
     } finally { setChecking(false); }
   };
 
@@ -110,12 +110,12 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
         <div className={p.useByok ? 'opacity-50' : ''}>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">{tr('Model')}</p>
           <div className="flex flex-wrap gap-1.5">
-            {[{ id: '', label: 'Default', available: true, plan: 'pro' as const }, ...options.models].map((m) => {
+            {[{ id: '', label: tr('Default'), available: true, plan: 'pro' as const }, ...options.models].map((m) => {
               const on = (p.model ?? '') === m.id;
               const off = !m.available && !locked;
               return (
                 <button key={m.id || 'default'} type="button" disabled={p.useByok}
-                  onClick={() => (off ? openPaywall({ code: 'ai_model', message: `${m.label} comes with Contributor.` }) : set({ model: m.id || null }))}
+                  onClick={() => (off ? openPaywall({ code: 'ai_model', message: tr('{p0} comes with Contributor.', { p0: m.label }) }) : set({ model: m.id || null }))}
                   className={`rounded-full border px-2.5 py-1 text-xs ${on ? 'border-primary bg-primary/15 text-primary' : 'border-border'} ${off ? 'opacity-60' : ''}`}>
                   {m.label}{off && <Lock className="ml-1 inline h-3 w-3" />}
                 </button>
@@ -152,17 +152,17 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
               <div className="flex gap-2">
                 <Input type="password" autoComplete="off" placeholder={tr('API key')} value={p.byok.api_key} onChange={(e) => setByok({ api_key: e.target.value.trim() })} />
                 <Button type="button" variant="outline" disabled={checking || p.byok.api_key.length < 8} onClick={check}>
-                  {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Check'}
+                  {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : tr('Check')}
                 </Button>
               </div>
-              <Input list="byok-models" placeholder={`Model (${provider?.models_hint ?? 'model id'})`} value={p.byok.model}
+              <Input list="byok-models" placeholder={tr('Model ({hint})', { hint: provider?.models_hint ?? tr('model id') })} value={p.byok.model}
                 onChange={(e) => setByok({ model: e.target.value.trim() })} />
               <datalist id="byok-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
-              <p className="text-[11px] text-muted-foreground">{options.byok.note} Textbook search still runs on Outstagram. Up to {options.byok.per_hour} prompts an hour, not counted in your AI limit.</p>
+              <p className="text-[11px] text-muted-foreground">{tr('{p0} Textbook search still runs on Outstagram. Up to {p1} prompts an hour, not counted in your AI limit.', { p0: options.byok.note, p1: options.byok.per_hour })}</p>
             </div>
           )}
         </div>
-        {!locked && <p className="text-[11px] text-muted-foreground">Your plan: answers read up to {options.context.passages} textbook passages and the last {options.context.history_turns} messages.</p>}
+        {!locked && <p className="text-[11px] text-muted-foreground">{tr('Your plan: answers read up to {p0} textbook passages and the last {p1} messages.', { p0: options.context.passages, p1: options.context.history_turns })}</p>}
       </fieldset>
     </div>
   );

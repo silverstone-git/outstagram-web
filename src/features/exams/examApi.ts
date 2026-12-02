@@ -3,6 +3,7 @@ import { fetchWithHandling, handleResponse } from '../../services/handle-respons
 import type { ExamConfig, ExamResult, ServerExam } from './types';
 import { normalizeExamConfig } from './engine';
 import { paywallFrom } from '../billing/billing';
+import { tr } from '../../lib/tr';
 
 export interface AttemptSummary {
   attempt_id: string;
@@ -98,14 +99,14 @@ export const ExamAPI = {
   async pyqPaper(paperId: string): Promise<ExamConfig> {
     const r = await fetchWithHandling(`${API_BASE_URL}/pyq/papers/${encodeURIComponent(paperId)}`);
     const d = await handleResponse<{ paper: PyqPaper; config: ExamConfig }>(r);
-    if (!d) throw new Error('Paper not found');
+    if (!d) throw new Error(tr('Paper not found'));
     return normalizeExamConfig(d.config);
   },
 
   async communityExam(examId: string): Promise<ExamConfig> {
     const r = await fetchWithHandling(`${API_BASE_URL}/pariksha/${examId}`);
     const d = await handleResponse<{ exam_title: string; exam_json_str: string; sections?: ExamConfig['sections'] }>(r);
-    if (!d) throw new Error('Exam not found');
+    if (!d) throw new Error(tr('Exam not found'));
     if (d.sections && d.sections.length) {
       // Sectioned exams keep their settings (timer, shuffling) in exam_json_str.
       let settings: ExamConfig['settings'];
@@ -140,7 +141,7 @@ export const ExamAPI = {
     const r = await fetchWithHandling(`${API_BASE_URL}/me/review?n=${n}`, { headers: auth() });
     const d = await handleResponse<{ due: number; config: ExamConfig }>(r);
     const qs = d?.config.sections?.reduce((k, s) => k + s.questions.length, 0) ?? 0;
-    if (!d || qs === 0) throw new Error('No verified questions to review yet');
+    if (!d || qs === 0) throw new Error(tr('No verified questions to review yet'));
     return normalizeExamConfig(d.config);
   },
 
@@ -159,7 +160,7 @@ export const ExamAPI = {
   async retakeConfig(a: Attempt): Promise<ExamConfig> {
     if (a.exam_id) return ExamAPI.communityExam(a.exam_id);
     const qs = a.result.originalQuestions || [];
-    if (!qs.length) throw new Error('This attempt has no questions to retake');
+    if (!qs.length) throw new Error(tr('This attempt has no questions to retake'));
     // the original timer isn't stored with the attempt: 3 minutes a question, as quick practice uses
     return { name: a.result.examName, questions: qs,
       settings: { timerHours: 0, timerMinutes: Math.min(180, Math.max(10, qs.length * 3)), shuffleQuestions: false, shuffleOptions: true } };
@@ -168,7 +169,7 @@ export const ExamAPI = {
   async attempt(id: string): Promise<Attempt> {
     const r = await fetchWithHandling(`${API_BASE_URL}/exam-attempts/${id}`, { headers: auth() });
     const d = await handleResponse<Attempt>(r);
-    if (!d) throw new Error('Attempt not found');
+    if (!d) throw new Error(tr('Attempt not found'));
     return d;
   },
 
@@ -185,11 +186,11 @@ export const ExamAPI = {
     await limitCheck(r);
     if (r.status === 429) {
       const body = await r.json().catch(() => ({}));
-      throw new QuotaError(body?.detail?.quota ?? null, body?.detail?.message ?? 'AI prompt limit reached');
+      throw new QuotaError(body?.detail?.quota ?? null, body?.detail?.message ?? tr('AI prompt limit reached'));
     }
-    if (r.status === 502) throw new Error('The AI tutor is unavailable right now. Your prompt was not counted.');
+    if (r.status === 502) throw new Error(tr('The AI tutor is unavailable right now. Your prompt was not counted.'));
     const d = await handleResponse<{ message: ChatMessage; quota: Quota }>(r);
-    if (!d) throw new Error('Empty response');
+    if (!d) throw new Error(tr('Empty response'));
     return d;
   },
 
@@ -204,11 +205,11 @@ export const ExamAPI = {
     await limitCheck(r);
     if (r.status === 429) {
       const body = await r.json().catch(() => ({}));
-      throw new QuotaError(body?.detail?.quota ?? null, body?.detail?.message ?? 'AI prompt limit reached');
+      throw new QuotaError(body?.detail?.quota ?? null, body?.detail?.message ?? tr('AI prompt limit reached'));
     }
     if (!r.ok || !r.body) {
       await handleResponse(r);
-      throw new Error('The AI tutor is unavailable right now.');
+      throw new Error(tr('The AI tutor is unavailable right now.'));
     }
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -231,13 +232,13 @@ export const ExamAPI = {
         else if (ev === 'done') done = data;
         else if (ev === 'error') {
           throw new Error(data.status === 502
-            ? (String(data.detail || '').startsWith('Your API provider') ? `${data.detail}. Your prompt was not counted.` : 'The AI tutor is unavailable right now. Your prompt was not counted.')
-            : (data.detail || 'Something went wrong'));
+            ? (String(data.detail || '').startsWith(tr('Your API provider')) ? `${data.detail}. Your prompt was not counted.` : tr('The AI tutor is unavailable right now. Your prompt was not counted.'))
+            : (data.detail || tr('Something went wrong')));
         }
       }
       if (end) break;
     }
-    if (!done) throw new Error('The answer was cut off. Please try again.');
+    if (!done) throw new Error(tr('The answer was cut off. Please try again.'));
     return done;
   },
 
@@ -249,7 +250,7 @@ export const ExamAPI = {
   async threads(): Promise<{ threads: ChatThread[]; usage: ThreadUsage }> {
     const r = await fetchWithHandling(`${API_BASE_URL}/ai/chats`, { headers: auth() });
     const d = await handleResponse<{ threads: ChatThread[]; usage: ThreadUsage }>(r);
-    if (!d) throw new Error('Could not load tutor history');
+    if (!d) throw new Error(tr('Could not load tutor history'));
     return d;
   },
 
@@ -267,7 +268,7 @@ export const ExamAPI = {
   async addFavorite(f: Omit<FavoriteEquation, 'id' | 'datetime_created'>): Promise<FavoriteEquation> {
     const r = await fetchWithHandling(`${API_BASE_URL}/favorites/equations`, { method: 'POST', headers: auth(), body: JSON.stringify(f) });
     const d = await handleResponse<FavoriteEquation>(r);
-    if (!d) throw new Error('Could not save');
+    if (!d) throw new Error(tr('Could not save'));
     return d;
   },
 
@@ -286,7 +287,7 @@ export const ExamAPI = {
     const r = await fetchWithHandling(`${API_BASE_URL}/ai/byok/models`, { method: 'POST', headers: auth(), body: JSON.stringify({ byok: { ...cfg, model: '' } }) });
     if (!r.ok) {
       const body = await r.json().catch(() => ({}));
-      throw new Error(typeof body?.detail === 'string' ? body.detail : body?.detail?.message ?? 'The provider refused the key');
+      throw new Error(typeof body?.detail === 'string' ? body.detail : body?.detail?.message ?? tr('The provider refused the key'));
     }
     return ((await r.json()) as { models: string[] }).models;
   },
@@ -302,6 +303,6 @@ async function limitCheck(r: Response): Promise<void> {
   const pw = await paywallFrom(r);
   if (r.status === 402) {
     const body = pw ?? (await r.json().catch(() => ({})))?.detail ?? {};
-    throw new LimitError(String(body.code ?? 'limit'), String(body.message ?? 'Free plan limit reached'));
+    throw new LimitError(String(body.code ?? 'limit'), String(body.message ?? tr('Free plan limit reached')));
   }
 }

@@ -13,7 +13,7 @@ type Outcome = 'approved' | 'declined';
 
 const timeAgo = (iso: string) => {
   const s = (Date.now() - new Date(iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`).getTime()) / 1000;
-  if (s < 60) return 'just now';
+  if (s < 60) return tr('just now');
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86400) return `${Math.floor(s / 3600)}h`;
   return `${Math.floor(s / 86400)}d`;
@@ -50,7 +50,7 @@ export function RequestsButton() {
       else await OutstagramAPI.rejectFollowRequest(r.request_id);
       setDone((d) => ({ ...d, [r.request_id]: outcome }));
     } catch (e) {
-      toast.error((e as Error).message || 'Something went wrong');
+      toast.error((e as Error).message || tr('Something went wrong'));
     } finally {
       setBusy(null);
     }
@@ -69,7 +69,7 @@ export function RequestsButton() {
   return (
     <>
       <button type="button" onClick={() => onOpenChange(true)}
-        aria-label={pending ? `Follow requests (${pending})` : 'Follow requests'}
+        aria-label={pending ? tr('Follow requests ({pending})', { pending }) : tr('Follow requests')}
         className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary">
         <Bell className="h-5 w-5" />
         {pending > 0 && (
@@ -113,7 +113,7 @@ export function RequestsButton() {
                         <Button size="sm" disabled={busy === r.request_id} onClick={() => act(r, 'approved')}>
                           <Check className="mr-1 h-4 w-4" />{tr('Approve')}
                         </Button>
-                        <Button size="icon" variant="ghost" aria-label={`Decline @${r.requester_username}`}
+                        <Button size="icon" variant="ghost" aria-label={tr('Decline @{p0}', { p0: r.requester_username })}
                           disabled={busy === r.request_id} onClick={() => act(r, 'declined')}>
                           <X className="h-4 w-4" />
                         </Button>

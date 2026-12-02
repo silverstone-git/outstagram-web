@@ -45,7 +45,7 @@ export function EditProfileDialog({ user, open, onOpenChange, onSaved }: EditPro
       toast.success(tr('Profile updated'));
       onOpenChange(false);
     } catch (e) {
-      toast.error((e as Error).message || 'Could not save your profile');
+      toast.error((e as Error).message || tr('Could not save your profile'));
     } finally {
       setSaving(false);
     }

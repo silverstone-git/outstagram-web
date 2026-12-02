@@ -1,3 +1,4 @@
+import { tr } from '../../lib/tr';
 // Public pages live at real paths (/pricing, /terms, ...) without a router: vite.config.ts copies
 // index.html into each folder at build time, and the app picks the page from the pathname.
 export const PUBLIC_PAGES = ['pricing', 'terms', 'privacy', 'refunds', 'contact'] as const;
@@ -33,7 +34,7 @@ export function emailLink(): EmailLink | null {
   const frag = new URLSearchParams(window.location.hash.slice(1));
   const at = frag.get('access_token');
   if (at && (rest === 'signin' || ['magiclink', 'signup', 'email'].includes(frag.get('type') ?? ''))) return { access_token: at };
-  if (rest === 'signin') return { error: frag.get('error_description')?.replace(/\+/g, ' ') || 'This sign-in link is incomplete.' };
+  if (rest === 'signin') return { error: frag.get('error_description')?.replace(/\+/g, ' ') || tr('This sign-in link is incomplete.') };
   return null;
 }
 export const profileHref = (name: string) => `${window.location.origin}${base}/u/?name=${encodeURIComponent(name)}`;

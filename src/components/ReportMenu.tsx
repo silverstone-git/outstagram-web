@@ -29,7 +29,7 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
       toast.success(tr('Thanks. Our team will take a look.'));
       setOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not send the report');
+      toast.error(e instanceof Error ? e.message : tr('Could not send the report'));
     } finally {
       setBusy(false);
     }
@@ -42,7 +42,7 @@ export function ReportMenu({ postId, mine = false, onDeleted }: { postId: string
       setConfirmDelete(false);
       onDeleted?.();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not delete the post');
+      toast.error(e instanceof Error ? e.message : tr('Could not delete the post'));
     } finally {
       setBusy(false);
     }

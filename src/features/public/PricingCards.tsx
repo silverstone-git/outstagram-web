@@ -4,12 +4,13 @@ import { bytes, limit, money, usePlans, type PlanLimits } from './plans';
 import { pageHref } from './routes';
 import { tr } from '../../lib/tr';
 
+// called while rendering, so tr() sees the current language
 const features = (l: PlanLimits) => [
-  l.posts == null ? 'Unlimited posts' : `Up to ${limit(l.posts)} posts`,
-  `${l.media_per_post ?? 4} photos or videos per post, photos up to ${bytes(l.media_bytes)}`,
-  l.video_bytes === 0 ? 'Photo posts (videos come with Pro)' : `Videos up to ${limit(l.video_bytes, bytes)}`,
-  l.ai_prompts_per_hour == null ? 'Unlimited AI tutor messages' : `${l.ai_prompts_per_hour} AI tutor messages every hour`,
-  `${limit(l.tutor_threads)} saved tutor chats`,
+  l.posts == null ? tr('Unlimited posts') : tr('Up to {n} posts', { n: limit(l.posts) }),
+  tr('{n} photos or videos per post, photos up to {size}', { n: l.media_per_post ?? 4, size: bytes(l.media_bytes) }),
+  l.video_bytes === 0 ? tr('Photo posts (videos come with Pro)') : tr('Videos up to {size}', { size: limit(l.video_bytes, bytes) }),
+  l.ai_prompts_per_hour == null ? tr('Unlimited AI tutor messages') : tr('{n} AI tutor messages every hour', { n: l.ai_prompts_per_hour }),
+  tr('{n} saved tutor chats', { n: limit(l.tutor_threads) }),
 ];
 
 export function PricingCards({ onStart }: { onStart: () => void }) {
@@ -41,9 +42,9 @@ export function PricingCards({ onStart }: { onStart: () => void }) {
               {top ? tr('Contributor') : tr('Pro pass')}
             </h3>
             <p className="mt-2 text-4xl font-bold">{money(p.price, plans.currency)}</p>
-            <p className="text-sm text-muted-foreground">one-time payment for {p.days} days · no auto-renewal</p>
+            <p className="text-sm text-muted-foreground">{tr('one-time payment for {p0} days · no auto-renewal', { p0: p.days })}</p>
             <ul className="mt-6 space-y-2 text-sm flex-1">
-              <li className="flex gap-2"><Check className="h-4 w-4 mt-0.5 text-primary shrink-0" />Everything in {top ? tr('Pro') : tr('Free')}</li>
+              <li className="flex gap-2"><Check className="h-4 w-4 mt-0.5 text-primary shrink-0" />{tr('Everything in {plan}', { plan: top ? 'Pro' : tr('Free') })}</li>
               {features(p.limits).map((f) => <li key={f} className="flex gap-2"><Check className="h-4 w-4 mt-0.5 text-primary shrink-0" />{f}</li>)}
             </ul>
             <Button className="mt-6" variant={i === 0 ? 'default' : 'outline'} onClick={onStart}>Get {top ? tr('Contributor') : tr('Pro')} after you sign up</Button>

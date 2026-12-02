@@ -12,7 +12,7 @@ import { disclaimerOf, languageOf, reportTranslation, savePrefs, shortName, useL
 import { tr } from '../lib/tr';
 
 /** Translate icon + current language; picks among the enabled languages. */
-export function LanguageMenu({ value, onChange, label = 'Language' }: { value: string; onChange: (code: string) => void; label?: string }) {
+export function LanguageMenu({ value, onChange, label = tr('Language') }: { value: string; onChange: (code: string) => void; label?: string }) {
   const all = useLanguages();
   const cur = languageOf(all, value);
   return (
@@ -85,7 +85,7 @@ export function ReportTranslationDialog({ open, onOpenChange, entityId, lang, fi
       toast.success(tr('Thanks! We will check it.'));
       onOpenChange(false); setNote('');
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not send the report');
+      toast.error(e instanceof Error ? e.message : tr('Could not send the report'));
     } finally { setBusy(false); }
   };
   return (
@@ -110,7 +110,7 @@ export function LanguageSettings() {
   const all = useLanguages();
   const p = usePrefs();
   const save = (patch: Record<string, string | null>) =>
-    savePrefs(patch).catch((e) => toast.error(e instanceof Error ? e.message : 'Could not save'));
+    savePrefs(patch).catch((e) => toast.error(e instanceof Error ? e.message : tr('Could not save')));
   const row = (title: string, hint: string, key: string, main: boolean) => (
     <label className="flex items-center justify-between gap-3 py-2">
       <span className="min-w-0"><span className="block text-sm font-medium">{title}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>

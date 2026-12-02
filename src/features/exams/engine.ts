@@ -4,6 +4,7 @@ import type {
   Question, ExamConfig, ExamPreset, ExamSection, ExamSettings, ExamResult, ShuffledQuestion,
   UserAnswer, SWOTAnalysis,
 } from './types';
+import { t_ } from '../../lib/tr';
 
 export interface DraftAnswer {
   label?: number | null; // MCQ
@@ -206,10 +207,10 @@ const PATTERNS: Record<StdPreset, Record<string, number>> = {
 };
 
 export const PRESETS: { id: StdPreset; name: string; blurb: string; minutes: number }[] = [
-  { id: 'GATE', name: 'GATE Physics', blurb: '65 Qs · 1 & 2 mark · −⅓ negative', minutes: 180 },
-  { id: 'CSIR_NET', name: 'CSIR NET', blurb: 'Part B + C · Part C best 20', minutes: 180 },
-  { id: 'TIFR_GS', name: 'TIFR GS', blurb: '40 Qs · +3 / −1', minutes: 180 },
-  { id: 'BARC_OCES', name: 'BARC OCES', blurb: '100 Qs · +3 / −1', minutes: 120 },
+  { id: 'GATE', name: 'GATE Physics', blurb: t_('65 Qs · 1 & 2 mark · −⅓ negative'), minutes: 180 },
+  { id: 'CSIR_NET', name: 'CSIR NET', blurb: t_('Part B + C · Part C best 20'), minutes: 180 },
+  { id: 'TIFR_GS', name: 'TIFR GS', blurb: t_('40 Qs · +3 / −1'), minutes: 180 },
+  { id: 'BARC_OCES', name: 'BARC OCES', blurb: t_('100 Qs · +3 / −1'), minutes: 120 },
 ];
 
 /** Quick practice: n questions from one subject group, +1/0. */

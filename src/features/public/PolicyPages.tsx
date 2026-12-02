@@ -10,7 +10,7 @@ function Doc({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 text-[15px] leading-7 [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_p]:mt-3 [&_a]:underline [&_a]:text-primary">
       <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="text-sm text-muted-foreground mt-1">Last updated: {UPDATED}</p>
+      <p className="text-sm text-muted-foreground mt-1">{tr('Last updated: {UPDATED}', { UPDATED })}</p>
       {children}
     </article>
   );
@@ -23,7 +23,7 @@ function Terms() {
   return (
     <Doc title={tr('Terms of Service')}>
       <p>{tr('These terms govern your use of Outstagram (the website, the web app and related services, together "the Service"). By creating an account or using the Service you agree to them. If you do not agree, please do not use the Service.')}</p>
-      <p>Outstagram is operated by {CONTACT.legalName}, an individual based in {CONTACT.country} ("we", "us").</p>
+      <p>{tr('Outstagram is operated by {p0}, an individual based in {p1} ("we", "us").', { p0: CONTACT.legalName, p1: CONTACT.country })}</p>
       <h2>{tr('1. Who can use Outstagram')}</h2>
       <p>{tr('The Service is for students and learners. If you are under 18, you may use it only with the consent and supervision of a parent or guardian, who accepts these terms on your behalf.')}</p>
       <h2>{tr('2. Your account')}</h2>
@@ -142,7 +142,7 @@ function Contact() {
         </a>
       </div>
       <p className="flex items-center gap-2 text-muted-foreground"><Clock className="h-4 w-4" />{tr('We reply to email within 2 business days.')}</p>
-      <p>Outstagram is operated by {CONTACT.legalName}, {CONTACT.country}.</p>
+      <p>{tr('Outstagram is operated by {p0}, {p1}.', { p0: CONTACT.legalName, p1: CONTACT.country })}</p>
     </Doc>
   );
 }

@@ -7,7 +7,7 @@ import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
 import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
 import type { ServerExam } from './types';
-import { tr } from '../../lib/tr';
+import { t_, tr, uiLang } from '../../lib/tr';
 
 export type StartRequest =
   | { kind: 'preset'; id: (typeof PRESETS)[number]['id'] }
@@ -45,14 +45,14 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         {quota && (
           <button type="button" onClick={() => openPaywall({ code: quotaOut(quota) ? 'ai_quota' : 'manual' })}
             className="shrink-0 inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
-            title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : `${quota.remaining} of ${quota.limit} AI prompts left this hour. Upgrade`}>
+            title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : tr('{p0} of {p1} AI prompts left this hour. Upgrade', { p0: quota.remaining, p1: quota.limit })}>
             <Sparkles className="w-3.5 h-3.5 text-primary" />{quotaShort(quota)}
           </button>
         )}
       </header>
 
       <div role="tablist" aria-label={tr('Question source')} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-        {([['ai', 'AI practice', 'Fresh questions every time'], ['pyq', 'Past papers', 'Real PYQs, as set']] as const).map(([m, label, sub]) => (
+        {([['ai', tr('AI practice'), 'Fresh questions every time'], ['pyq', tr('Past papers'), 'Real PYQs, as set']] as const).map(([m, label, sub]) => (
           <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => setMode(m)}
             className={`rounded-lg px-3 py-2 text-left transition-colors ${mode === m ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
             <span className="block text-sm font-medium">{label}</span>
@@ -66,7 +66,7 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
       {mode === 'ai' && <>
       <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
 
-      <Section icon={<BookOpenCheck className="w-4 h-4" />} title={tr('Quick practice')} hint="10 questions · 30 min">
+      <Section icon={<BookOpenCheck className="w-4 h-4" />} title={tr('Quick practice')} hint={tr('10 questions · 30 min')}>
         <div className="flex flex-wrap gap-2">
           {SUBJECTS.map((s) => {
             const key = `practice:${s}`;
@@ -89,7 +89,7 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
                 className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-left hover:border-primary disabled:opacity-60">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{p.name}</p>
-                  <p className="text-xs text-muted-foreground">{p.blurb} · {p.minutes / 60}h</p>
+                  <p className="text-xs text-muted-foreground">{tr(p.blurb)} · {p.minutes / 60}h</p>
                 </div>
                 {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
               </button>
@@ -205,7 +205,7 @@ function MoreButton({ loading, onClick, testId }: { loading: boolean; onClick: (
 }
 
 const KEY_LABEL: Record<PyqPaper['key_source'], string> = {
-  official: 'official key', unofficial: 'unofficial key', mixed: 'partly official key', none: 'no key',
+  official: t_('official key'), unofficial: t_('unofficial key'), mixed: t_('partly official key'), none: t_('no key'),
 };
 
 function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: StartRequest, key: string) => void }) {
@@ -217,7 +217,7 @@ function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: Start
   const exams = [...new Map(papers.map((p) => [p.exam, p.exam_name])).entries()];
   const shown = papers.filter((p) => !exam || p.exam === exam);
   return (
-    <Section icon={<FileText className="w-4 h-4" />} title={tr('Past papers')} hint="full paper · original marking">
+    <Section icon={<FileText className="w-4 h-4" />} title={tr('Past papers')} hint={tr('full paper · original marking')}>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {[['', 'All'] as [string, string], ...exams].map(([id, name]) => (
           <button key={id || 'all'} type="button" onClick={() => setExam(id)}
@@ -233,7 +233,7 @@ function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: Start
                 className="w-full flex items-center gap-3 p-3 text-left disabled:opacity-60">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.n_questions} questions · {p.duration_minutes / 60}h · {KEY_LABEL[p.key_source]}</p>
+                  <p className="text-xs text-muted-foreground">{tr('{p0} questions · {p1}h · {p2}', { p0: p.n_questions, p1: p.duration_minutes / 60, p2: tr(KEY_LABEL[p.key_source]) })}</p>
                 </div>
                 {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
               </button>
@@ -253,9 +253,10 @@ function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onSta
   const key = 'review';
   const due = st?.due ?? 0;
   const sub = !st || st.tracked === 0 ? 'Verified questions, spaced by what you get wrong'
-    : due > 0 ? `${due} concept${due === 1 ? '' : 's'} due now · 10 questions`
-      : st.next_due_at ? `All caught up · next due ${new Date(st.next_due_at + (st.next_due_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString()}`
-        : 'All caught up · practise new verified questions';
+    : due === 1 ? tr('1 concept due now · 10 questions')
+      : due > 1 ? tr('{n} concepts due now · 10 questions', { n: due })
+      : st.next_due_at ? tr('All caught up · next due {date}', { date: new Date(st.next_due_at + (st.next_due_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString(uiLang()) })
+        : tr('All caught up · practise new verified questions');
   return (
     <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'review' }, key)} data-testid="daily-review"
       className={`w-full flex items-center gap-3 rounded-xl border p-3 text-left disabled:opacity-60 ${due > 0 ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary'}`}>
@@ -277,7 +278,7 @@ function MistakePatterns({ refreshKey }: { refreshKey: number }) {
   useEffect(() => { ExamAPI.myMisconceptions().then(setRep).catch(() => setRep(null)); }, [refreshKey]);
   if (!rep || (rep.misconceptions.length === 0 && rep.weakest_topics.length === 0)) return null;
   return (
-    <Section icon={<Crosshair className="w-4 h-4" />} title={tr('Your patterns')} hint={`last ${rep.days} days · ${rep.answered} answered`}>
+    <Section icon={<Crosshair className="w-4 h-4" />} title={tr('Your patterns')} hint={tr('last {p0} days · {p1} answered', { p0: rep.days, p1: rep.answered })}>
       <div className="rounded-xl border border-border bg-card p-3 space-y-3" data-testid="mistake-patterns">
         {rep.misconceptions.length > 0 && (
           <div className="space-y-1.5">

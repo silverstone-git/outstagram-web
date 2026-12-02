@@ -13,7 +13,7 @@ import { openProfile } from '../lib/nav';
 import { UserSearch } from './UserSearch';
 import { sharePost } from '../lib/share';
 import { ReportMenu } from './ReportMenu';
-import { tr } from '../lib/tr';
+import { t_, tr } from '../lib/tr';
 
 const myId = (): number | null => {
   try { return JSON.parse(localStorage.getItem('outstagram_user') ?? 'null')?.user_id ?? null; } catch { return null; }
@@ -28,13 +28,13 @@ interface CategoryOption {
 
 // Constants
 const CATEGORY_OPTIONS: CategoryOption[] = [
-  { value: '', label: '🌟 All Posts', icon: null },
-  { value: 'general', label: '✨ General', icon: null },
-  { value: 'academic', label: '📚 Academic', icon: BookOpen },
-  { value: 'achievement', label: '🏆 Achievement', icon: Trophy },
-  { value: 'exam_result', label: '📊 Exam Results', icon: GraduationCap },
-  { value: 'study_group', label: '👥 Study Groups', icon: null },
-  { value: 'project', label: '💡 Projects', icon: null },
+  { value: '', label: t_('🌟 All Posts'), icon: null },
+  { value: 'general', label: t_('✨ General'), icon: null },
+  { value: 'academic', label: t_('📚 Academic'), icon: BookOpen },
+  { value: 'achievement', label: t_('🏆 Achievement'), icon: Trophy },
+  { value: 'exam_result', label: t_('📊 Exam Results'), icon: GraduationCap },
+  { value: 'study_group', label: t_('👥 Study Groups'), icon: null },
+  { value: 'project', label: t_('💡 Projects'), icon: null },
 ];
 
 const CATEGORY_STYLES = {
@@ -50,7 +50,7 @@ const formatTimeAgo = (dateString: string): string => {
   const now = new Date();
   const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
   
-  if (diffInHours < 1) return 'Just now';
+  if (diffInHours < 1) return tr('Just now');
   if (diffInHours < 24) return `${diffInHours}h`;
   return `${Math.floor(diffInHours / 24)}d`;
 };
@@ -98,7 +98,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
           }`}
         >
           {IconComponent && <IconComponent className="w-4 h-4 mr-1" />}
-          {category.label}
+          {tr(category.label)}
         </Button>
       );
     })}
@@ -194,7 +194,7 @@ const PostContent: React.FC<PostContentProps> = ({ post, onLike }) => {
           ) : (
             <ImageWithFallback
               src={post.media_urls[0].url}
-              alt={`Post by ${post.author}`}
+              alt={tr('Post by {p0}', { p0: post.author })}
               className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
             />
           )}
@@ -244,7 +244,7 @@ interface LoadingStateProps {
   message?: string;
 }
 
-const LoadingState: React.FC<LoadingStateProps> = ({ message = 'Loading feed...' }) => (
+const LoadingState: React.FC<LoadingStateProps> = ({ message = tr('Loading feed...') }) => (
   <div className="text-center py-8">
     <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
     <p className="text-muted-foreground">{message}</p>
@@ -257,7 +257,7 @@ interface EmptyStateProps {
 }
 
 const EmptyState: React.FC<EmptyStateProps> = ({ selectedCategory, onViewAll }) => {
-  const categoryLabel = CATEGORY_OPTIONS.find(c => c.value === selectedCategory)?.label.toLowerCase();
+  const categoryLabel = tr(CATEGORY_OPTIONS.find(c => c.value === selectedCategory)?.label ?? '').toLowerCase();
   
   return (
     <div className="text-center py-12">
@@ -332,7 +332,7 @@ function Feed() {
       }
     } catch (error) {
       console.error('Error liking/unliking post:', error);
-      toast.error(`Failed to ${posts.find(post => post.post_id === postId)?.is_liked ? 'like' : 'unlike'} post.`);
+      toast.error(posts.find(post => post.post_id === postId)?.is_liked ? tr('Could not like the post.') : tr('Could not unlike the post.'));
       // Revert optimistic update on error
       setPosts(prevPosts => 
         prevPosts.map(post => 

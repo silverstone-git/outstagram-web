@@ -29,7 +29,7 @@ export function PublicLayout({ children, onLogin, loggedIn }: Props) {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 text-sm">
           <div>
             <BrandLogo size="sm" className="mb-2" />
-            <p className="text-muted-foreground">Practice exams, an AI tutor that knows your textbooks, and a feed to share your wins. Made in {CONTACT.country}.</p>
+            <p className="text-muted-foreground">{tr('Practice exams, an AI tutor that knows your textbooks, and a feed to share your wins. Made in {p0}.', { p0: CONTACT.country })}</p>
             <div className="mt-4 flex flex-col gap-1.5">
               <div className="font-semibold mb-1">{tr('Get the app')}</div>
               <button type="button" onClick={onLogin} className="flex items-center gap-2 text-left text-muted-foreground hover:text-foreground"><Globe className="h-4 w-4" />{tr('Web: works in your browser')}</button>
@@ -50,9 +50,7 @@ export function PublicLayout({ children, onLogin, loggedIn }: Props) {
             <a className="flex items-center gap-2 text-muted-foreground hover:text-foreground" href={CONTACT.phoneHref}><Phone className="h-4 w-4" />{CONTACT.phone}</a>
           </div>
         </div>
-        <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Outstagram, operated by {CONTACT.legalName}. All rights reserved.
-        </div>
+        <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">{tr('© {p0} Outstagram, operated by {p1}. All rights reserved.', { p0: new Date().getFullYear(), p1: CONTACT.legalName })}</div>
       </footer>
     </div>
   );

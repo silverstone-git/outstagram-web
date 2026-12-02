@@ -8,18 +8,18 @@ import {
   BillingAPI, buyPro, plansOf, shortName, PLAN_RANK,
   type BillingStatus, type Limits, type PaywallDetail, type PlanId, type PlanInfo,
 } from './billing';
-import { tr } from '../../lib/tr';
+import { t_, tr } from '../../lib/tr';
 
 const HEADLINE: Record<string, string> = {
-  ai_quota: "You've used this hour's AI prompts",
-  tutor_threads: 'Your tutor history is full',
-  tutor_storage: 'Your tutor history is full',
-  media_too_large: 'That file is too big for your plan',
-  video_not_allowed: 'Videos come with Pro',
+  ai_quota: t_('You\'ve used this hour\'s AI prompts'),
+  tutor_threads: t_('Your tutor history is full'),
+  tutor_storage: t_('Your tutor history is full'),
+  media_too_large: t_('That file is too big for your plan'),
+  video_not_allowed: t_('Videos come with Pro'),
   posts_limit: "You've reached your post limit",
-  ai_options: 'Choose your AI model',
-  ai_model: 'That model comes with Contributor',
-  manual: 'Outstagram plans',
+  ai_options: t_('Choose your AI model'),
+  ai_model: t_('That model comes with Contributor'),
+  manual: t_('Outstagram plans'),
 };
 
 const kb = (b: number) => (b >= 1_000_000 ? `${Math.round(b / 1_000_000)} MB` : `${Math.round(b / 1000)} kB`);
@@ -55,11 +55,11 @@ export function Paywall({ onManageHistory }: { onManageHistory?: () => void }) {
     try {
       const plan = await buyPro(detail.code, () => setDetail(null), p.id);
       if (plan === p.id) {
-        toast.success(`Welcome to ${shortName(p)}! Your limits are raised.`);
+        toast.success(tr('Welcome to {p0}! Your limits are raised.', { p0: shortName(p) }));
         window.dispatchEvent(new CustomEvent('planchange', { detail: plan }));
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Payment failed');
+      toast.error(e instanceof Error ? e.message : tr('Payment failed'));
     } finally {
       setPaying(null);
       refresh();
@@ -77,8 +77,8 @@ export function Paywall({ onManageHistory }: { onManageHistory?: () => void }) {
       <DrawerContent className="max-w-lg mx-auto max-h-[92dvh]">
         <DrawerHeader className="text-left">
           <div className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary"><Crown className="h-5 w-5" /></div>
-          <DrawerTitle>{HEADLINE[detail?.code ?? 'manual'] ?? HEADLINE.manual}</DrawerTitle>
-          <DrawerDescription>{detail?.message || 'More posts, bigger photos, videos and more AI help.'}</DrawerDescription>
+          <DrawerTitle>{tr(HEADLINE[detail?.code ?? 'manual'] ?? HEADLINE.manual)}</DrawerTitle>
+          <DrawerDescription>{detail?.message || tr('More posts, bigger photos, videos and more AI help.')}</DrawerDescription>
         </DrawerHeader>
 
         <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 overflow-y-auto">
@@ -121,7 +121,7 @@ export function Paywall({ onManageHistory }: { onManageHistory?: () => void }) {
               </div>
               <ul className="space-y-1.5 text-sm">
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{tr('Tutor answers grounded in every subject\'s books')}</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />One payment, no auto-renewal: {status.price.days} days per pass. Upgrading to Contributor starts it now.</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{tr('One payment, no auto-renewal: {p0} days per pass. Upgrading to Contributor starts it now.', { p0: status.price.days })}</li>
               </ul>
               {upgrades.length > 0 && (status.payments_enabled ? (
                 <div className="space-y-2">

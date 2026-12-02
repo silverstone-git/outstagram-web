@@ -68,11 +68,11 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
         // Types here; plan limits (count, video size, videos at all) are checked on Share.
         const typed = fileArray.filter(file => {
           const isValidType = file.type.startsWith('image/') || file.type.startsWith('video/');
-          if (!isValidType) toast.warning(`File type not supported: ${file.name}`);
+          if (!isValidType) toast.warning(tr('File type not supported: {p0}', { p0: file.name }));
           return isValidType;
         });
         const room = Math.max(0, MAX_MEDIA - selectedFiles.length);
-        if (typed.length > room) toast.warning(`A post can have up to ${MAX_MEDIA} photos or videos.`);
+        if (typed.length > room) toast.warning(tr('A post can have up to {MAX_MEDIA} photos or videos.', { MAX_MEDIA }));
         const validFiles = typed.slice(0, room);
         
         setSelectedFiles(prev => [...prev, ...validFiles]);
@@ -109,18 +109,18 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       const videos = selectedFiles.filter((f) => f.type.startsWith('video/'));
       if (videos.length && videoLimit === 0) {
         openPaywall({ code: 'video_not_allowed', needs: 'pro',
-          message: 'Posting videos needs Pro (up to 4 MB) or Contributor (up to 500 MB).' });
+          message: tr('Posting videos needs Pro (up to 4 MB) or Contributor (up to 500 MB).') });
         return;
       }
       const bigVideo = videos.find((f) => videoLimit != null && f.size > videoLimit);
       if (bigVideo && videoLimit != null) {
         openPaywall({ code: 'media_too_large', needs: st?.plan === 'pro' ? 'contributor' : undefined,
-          message: `"${bigVideo.name}" is ${formatBytes(bigVideo.size)}; videos are posted as they are and your plan allows ${formatBytes(videoLimit)}.` });
+          message: tr('"{p0}" is {p1}; videos are posted as they are and your plan allows {p2}.', { p0: bigVideo.name, p1: formatBytes(bigVideo.size), p2: formatBytes(videoLimit) }) });
         return;
       }
       const tooBigForWeb = videos.find((f) => f.size > WEB_VIDEO_MAX);
       if (tooBigForWeb) {
-        toast.error(`"${tooBigForWeb.name}" is ${formatBytes(tooBigForWeb.size)}. The web uploads videos up to ${formatBytes(WEB_VIDEO_MAX)}; post bigger ones from the Android app.`);
+        toast.error(tr('"{p0}" is {p1}. The web uploads videos up to {p2}; post bigger ones from the Android app.', { p0: tooBigForWeb.name, p1: formatBytes(tooBigForWeb.size), p2: formatBytes(WEB_VIDEO_MAX) }));
         return;
       }
       setStatus('Compressing…');
@@ -129,10 +129,10 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       const big = files.find((f) => f.size > limit);
       if (big) {
         openPaywall({ code: 'media_too_large',
-          message: `"${big.name}" is ${formatBytes(big.size)} even after compression; your plan allows ${formatBytes(limit)} per file.` });
+          message: tr('"{p0}" is {p1} even after compression; your plan allows {p2} per file.', { p0: big.name, p1: formatBytes(big.size), p2: formatBytes(limit) }) });
         return;
       }
-      setStatus(saved > 50_000 ? `Uploading (compressed, saved ${formatBytes(saved)})…` : 'Uploading…');
+      setStatus(saved > 50_000 ? tr('Uploading (compressed, saved {p0})…', { p0: formatBytes(saved) }) : tr('Uploading…'));
       const mediaUrls = await OutstagramAPI.uploadImages(files);
       if (!mediaUrls) {
         toast.error(tr('Failed to upload media. Please try again.'));
@@ -180,16 +180,16 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
   };
   
   const postCategories = [
-    { value: "tech", label: "Technology", icon: Sparkles },
-    { value: "entertainment", label: "Entertainment", icon: Video },
-    { value: "business", label: "Business", icon: Award },
-    { value: "vlog", label: "Vlog", icon: Camera },
-    { value: "lifestyle", label: "Lifestyle", icon: Users },
-    { value: "academic", label: "Academic", icon: BookOpen },
-    { value: "achievement", label: "Achievement", icon: Trophy },
-    { value: "study_group", label: "Study Group", icon: Users },
-    { value: "exam_result", label: "Exam Result", icon: GraduationCap },
-    { value: "project", label: "Project", icon: Award },
+    { value: "tech", label: tr('Technology'), icon: Sparkles },
+    { value: "entertainment", label: tr('Entertainment'), icon: Video },
+    { value: "business", label: tr('Business'), icon: Award },
+    { value: "vlog", label: tr('Vlog'), icon: Camera },
+    { value: "lifestyle", label: tr('Lifestyle'), icon: Users },
+    { value: "academic", label: tr('Academic'), icon: BookOpen },
+    { value: "achievement", label: tr('Achievement'), icon: Trophy },
+    { value: "study_group", label: tr('Study Group'), icon: Users },
+    { value: "exam_result", label: tr('Exam Result'), icon: GraduationCap },
+    { value: "project", label: tr('Project'), icon: Award },
   ];
 
   const studentHashtags = [
@@ -212,7 +212,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
             className="bg-accent hover:bg-accent/90 text-accent-foreground"
             disabled={previews.length === 0 || !caption.trim() || isUploading}
           >
-            {isUploading ? (status ? tr('Working…') : tr('Sharing...')) : 'Share'}
+            {isUploading ? (status ? tr('Working…') : tr('Sharing...')) : tr('Share')}
           </Button>
         </div>
       </div>
@@ -245,7 +245,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
                 {previews.map((preview, index) => (
                   <div key={index} className="relative aspect-square rounded-xl overflow-hidden">
                     {preview.type === 'image' ? (
-                      <img src={preview.url} alt={`Preview ${index}`} className="w-full h-full object-cover" />
+                      <img src={preview.url} alt={tr('Preview {index}', { index })} className="w-full h-full object-cover" />
                     ) : (
                       <video src={preview.url} className="w-full h-full object-cover" />
                     )}
@@ -375,7 +375,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
                 postCategory === "exam_result" ? "Share your exam experience! How did you prepare? ✨" :
                 postCategory === "achievement" ? "Tell us about your achievement! 🏆" :
                 postCategory === "study_group" ? "Looking for study partners? Share your study plans! 📚" :
-                "What's on your mind? ✨"
+                tr('What\'s on your mind? ✨')
               }
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
@@ -466,7 +466,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
                 placeholder={
                   postCategory === "study_group" ? "Study location (Library, Cafe, etc.)" :
                   postCategory === "exam_result" ? "Exam center or school name" :
-                  "Where was this taken?"
+                  tr('Where was this taken?')
                 }
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -505,7 +505,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
           {isUploading ? (
             <>
               <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-              {status || 'Sharing...'}
+              {status || tr('Sharing...')}
             </>
           ) : (
             <>

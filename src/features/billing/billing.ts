@@ -1,5 +1,6 @@
 import { API_BASE_URL, OutstagramAPI } from '../../services/api';
 import { fetchWithHandling, handleResponse } from '../../services/handle-response';
+import { tr } from '../../lib/tr';
 
 export type PaywallCode = 'ai_quota' | 'tutor_threads' | 'tutor_storage' | 'media_too_large' | 'video_not_allowed'
   | 'posts_limit' | 'ai_options' | 'ai_model' | 'manual';
@@ -71,10 +72,10 @@ export const BillingAPI = {
     const r = await fetchWithHandling(`${API_BASE_URL}/billing/razorpay/order`, {
       method: 'POST', headers: OutstagramAPI.getAuthHeaders(), body: JSON.stringify({ reason, plan }),
     });
-    if (r.status === 503) throw new Error('Payments are not set up on this server yet.');
-    if (r.status === 409) throw new Error((await r.json().catch(() => null))?.detail || 'You already have a higher plan.');
+    if (r.status === 503) throw new Error(tr('Payments are not set up on this server yet.'));
+    if (r.status === 409) throw new Error((await r.json().catch(() => null))?.detail || tr('You already have a higher plan.'));
     const d = await handleResponse<Order>(r);
-    if (!d) throw new Error('Could not start the payment');
+    if (!d) throw new Error(tr('Could not start the payment'));
     return d;
   },
   async verify(res: RazorpayResult): Promise<BillingStatus['plan']> {
@@ -99,7 +100,7 @@ function loadCheckout(): Promise<void> {
     s.src = 'https://checkout.razorpay.com/v1/checkout.js';
     s.async = true;
     s.onload = () => resolve();
-    s.onerror = () => { loading = null; reject(new Error('Could not load Razorpay. Check your connection.')); };
+    s.onerror = () => { loading = null; reject(new Error(tr('Could not load Razorpay. Check your connection.'))); };
     document.head.appendChild(s);
   });
   return loading;
@@ -110,7 +111,7 @@ function loadCheckout(): Promise<void> {
 export async function buyPro(reason: string, onBeforeOpen?: () => void,
                              plan: Exclude<PlanId, 'free'> = 'pro'): Promise<BillingStatus['plan'] | null> {
   const [order] = await Promise.all([BillingAPI.order(reason, plan), loadCheckout()]);
-  if (!window.Razorpay) throw new Error('Razorpay did not load');
+  if (!window.Razorpay) throw new Error(tr('Razorpay did not load'));
   const color = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#047857';
   return new Promise((resolve, reject) => {
     const rzp = new window.Razorpay!({
@@ -120,7 +121,7 @@ export async function buyPro(reason: string, onBeforeOpen?: () => void,
       handler: (res: RazorpayResult) => { BillingAPI.verify(res).then(resolve, reject); },
       modal: { ondismiss: () => resolve(null), confirm_close: true },
     });
-    rzp.on('payment.failed', (r) => reject(new Error(r.error?.description || 'Payment failed')));
+    rzp.on('payment.failed', (r) => reject(new Error(r.error?.description || tr('Payment failed'))));
     // Any open modal (our paywall sheet) traps focus and pointer events, which makes Checkout's
     // inputs unclickable: close it first, and give it a frame to release body pointer-events.
     onBeforeOpen?.();

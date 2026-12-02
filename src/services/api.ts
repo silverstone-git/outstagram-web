@@ -1,6 +1,7 @@
 import Cookies from 'js-cookie';
 
 import { fetchWithHandling, handleResponse } from './handle-response';
+import { tr } from '../lib/tr';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
 
@@ -311,7 +312,7 @@ export class OutstagramAPI {
         this.setAuthToken(mockResponse.access_token);
         return mockResponse;
       } else {
-        throw new Error('Invalid credentials');
+        throw new Error(tr('Invalid credentials'));
       }
     }
 
@@ -372,14 +373,14 @@ export class OutstagramAPI {
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     sessionStorage.removeItem(this.PKCE_KEY);
     if (providerError) throw new Error(providerError);
-    if (!verifier) throw new Error('Sign-in session expired, please try again');
+    if (!verifier) throw new Error(tr('Sign-in session expired, please try again'));
     const r = await fetch(`${API_BASE_URL}/auth/supabase`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
     });
     if (!r.ok) {
-      let detail = 'Sign-in failed, please try again';
+      let detail = tr('Sign-in failed, please try again');
       try { const j = await r.json(); if (typeof j.detail === 'string') detail = j.detail; } catch { /* not JSON */ }
       throw new Error(detail);
     }
@@ -397,7 +398,7 @@ export class OutstagramAPI {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!r.ok) {
-      let detail = `Request failed (${r.status})`;
+      let detail = tr('Request failed ({p0})', { p0: r.status });
       try {
         const j = await r.json();
         detail = typeof j.detail === 'string' ? j.detail : (j.detail?.message ?? (Array.isArray(j.detail) ? j.detail[0]?.msg : detail));
@@ -462,7 +463,7 @@ export class OutstagramAPI {
   /** Everything stored about the signed-in user, as a JSON file. */
   static async exportMyData(): Promise<Blob> {
     const r = await fetchWithHandling(`${API_BASE_URL}/me/export`, { headers: this.getAuthHeaders() });
-    if (!r.ok) { await handleResponse(r); throw new Error('Could not export your data'); }
+    if (!r.ok) { await handleResponse(r); throw new Error(tr('Could not export your data')); }
     return r.blob();
   }
 
@@ -545,7 +546,7 @@ export class OutstagramAPI {
     // post limit (402) / videos on Free (403): open the upgrade sheet
     const { paywallFrom } = await import('../features/billing/billing');
     const pw = await paywallFrom(response);
-    if (pw) throw new UploadTooLargeError(pw.message || 'Upgrade needed');
+    if (pw) throw new UploadTooLargeError(pw.message || tr('Upgrade needed'));
 
     return handleResponse<Post>(response);
   }
@@ -588,7 +589,7 @@ export class OutstagramAPI {
         const { paywallFrom } = await import('../features/billing/billing');
         const d = await paywallFrom(response);
         const body = d ?? (await response.json().catch(() => ({})))?.detail;
-        throw new UploadTooLargeError(body?.message || 'File too large');
+        throw new UploadTooLargeError(body?.message || tr('File too large'));
     };
 
     // One file per request: a post's photos together can pass Cloud Run's 32 MB request cap (20 MB each on Contributor).
@@ -829,7 +830,7 @@ export class OutstagramAPI {
     const r = await fetchWithHandling(`${API_BASE_URL}/users/${encodeURIComponent(username)}/follow`, {
       method: 'DELETE', headers: this.getAuthHeaders(),
     });
-    if (!r.ok && r.status !== 404) throw new Error((await r.json().catch(() => null))?.detail || 'Could not unfollow');
+    if (!r.ok && r.status !== 404) throw new Error((await r.json().catch(() => null))?.detail || tr('Could not unfollow'));
   }
 
   /** `which`: followers or following; 30 per page. */

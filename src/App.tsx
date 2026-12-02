@@ -222,11 +222,11 @@ export default function App() {
 
     const newPost = () => { setComposeDraft(undefined); setComposeCategory(undefined); setCurrentScreen('upload'); };
     const nav: { key: Screen; label: string; icon: typeof Home; go: () => void; accent?: boolean }[] = [
-      { key: 'dashboard', label: 'Home', icon: Home, go: () => setCurrentScreen('dashboard') },
-      { key: 'feed', label: 'Explore', icon: Search, go: () => setCurrentScreen('feed') },
-      { key: 'exams', label: 'Exams', icon: GraduationCap, go: () => setCurrentScreen('exams') },
-      { key: 'upload', label: 'Create', icon: Plus, go: newPost, accent: true },
-      { key: 'profile', label: 'Profile', icon: User, go: () => setCurrentScreen('profile') },
+      { key: 'dashboard', label: tr('Home'), icon: Home, go: () => setCurrentScreen('dashboard') },
+      { key: 'feed', label: tr('Explore'), icon: Search, go: () => setCurrentScreen('feed') },
+      { key: 'exams', label: tr('Exams'), icon: GraduationCap, go: () => setCurrentScreen('exams') },
+      { key: 'upload', label: tr('Create'), icon: Plus, go: newPost, accent: true },
+      { key: 'profile', label: tr('Profile'), icon: User, go: () => setCurrentScreen('profile') },
     ];
     const active = (k: Screen) => currentScreen === k;
 

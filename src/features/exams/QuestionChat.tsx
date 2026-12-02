@@ -11,12 +11,12 @@ import { focusEquation } from './EquationPicker';
 import { openPaywall } from '../billing/billing';
 import { tr } from '../../lib/tr';
 
-const SUGGESTIONS = ['Why is my answer wrong?', 'Walk me through the solution', 'What concept is this testing?', 'Give me a similar practice question'];
+const SUGGESTIONS = ['Why is my answer wrong?', tr('Walk me through the solution'), tr('What concept is this testing?'), 'Give me a similar practice question'];
 
 function resetIn(q: Quota | null): string {
   if (!q?.resets_at) return '';
   const mins = Math.max(1, Math.ceil((Date.parse(q.resets_at) - Date.now()) / 60000));
-  return ` Next prompt in ~${mins} min.`;
+  return tr(' Next prompt in ~{mins} min.', { mins });
 }
 
 // Skill list is the same for every question: fetch once per page load.
@@ -100,7 +100,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const send = async (text: string) => {
     const msg = text.trim();
     if (!msg || !attemptId || busy) return;
-    if (out) { openPaywall({ code: 'ai_quota', message: `You've used all ${quota?.limit} AI prompts for this hour.${resetIn(quota)}` }); return; }
+    if (out) { openPaywall({ code: 'ai_quota', message: tr('You\'ve used all {p0} AI prompts for this hour.{p1}', { p0: quota?.limit, p1: resetIn(quota) }) }); return; }
     setBusy(true); setError(null); setDraft(''); setStatus(null);
     const now = new Date().toISOString();
     setMessages((m) => [...m, { role: 'user', content: msg, datetime_sent: now }, { role: 'assistant', content: '', datetime_sent: now }]);
@@ -118,7 +118,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       setDraft(msg);
       if (e instanceof QuotaError) { if (!e.quota?.byok) onQuota(e.quota); setError((e.quota?.byok ? 'Your own-key prompts for this hour are used up.' : e.message) + resetIn(e.quota)); }
       else if (e instanceof LimitError) setError(e.message);
-      else setError(e instanceof Error ? e.message : 'Something went wrong');
+      else setError(e instanceof Error ? e.message : tr('Something went wrong'));
     } finally {
       setBusy(false); setStatus(null);
     }
@@ -135,11 +135,11 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       <div className="flex items-center gap-1.5 overflow-x-auto px-4 pb-2 shrink-0" aria-label={tr('Books to search')}>
         <button type="button" onClick={() => setShowSettings((v) => !v)} aria-pressed={showSettings} title={tr('Model, thinking, your own API key')}
           className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${showSettings || who ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
-          <Settings2 className="w-3.5 h-3.5" />{who ?? 'Model'}
+          <Settings2 className="w-3.5 h-3.5" />{who ?? tr('Model')}
         </button>
         <LanguageMenu value={lang} label={tr('Language of the conversation')} onChange={(code) => {
           setPickedLang(code);
-          offerMakeDefault(languages, 'tutor', code, 'The tutor answers');
+          offerMakeDefault(languages, 'tutor', code, tr('The tutor answers'));
         }} />
         {skills.length > 1 && <Library className="w-4 h-4 shrink-0 text-muted-foreground" />}
         {skills.length > 1 && skills.map((s) => {
@@ -190,7 +190,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
             </div>
           );
         })}
-        {busy && !last?.content && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{status || 'Thinking…'}</p>}
+        {busy && !last?.content && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{status || tr('Thinking…')}</p>}
         <div ref={endRef} />
       </div>
 
@@ -208,10 +208,10 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
           </Button>
         </form>
         {quota && (
-          <button type="button" onClick={() => openPaywall({ code: out ? 'ai_quota' : 'manual', message: out ? `You've used all ${quota.limit} AI prompts for this hour.${resetIn(quota)}` : undefined })}
+          <button type="button" onClick={() => openPaywall({ code: out ? 'ai_quota' : 'manual', message: out ? tr('You\'ve used all {p0} AI prompts for this hour.{p1}', { p0: quota.limit, p1: resetIn(quota) }) : undefined })}
             className="text-[11px] text-muted-foreground underline-offset-2 hover:underline hover:text-foreground">
-            {quota.unlimited ? 'Unlimited AI prompts · Contributor'
-              : `${quota.remaining}/${quota.limit} AI prompts left this hour${quota.plan === 'pro' ? ' · Pro' : ' · Get more'}${out ? '.' + resetIn(quota) : ''}`}
+            {quota.unlimited ? tr('Unlimited AI prompts · Contributor')
+              : `${quota.remaining}/${quota.limit} AI prompts left this hour${quota.plan === 'pro' ? ' · Pro' : tr(' · Get more')}${out ? '.' + resetIn(quota) : ''}`}
           </button>
         )}
       </div>

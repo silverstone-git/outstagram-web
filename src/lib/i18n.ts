@@ -8,6 +8,7 @@ import { API_BASE_URL, OutstagramAPI } from '../services/api';
 import { fetchWithHandling, handleResponse } from '../services/handle-response';
 import { setTheme } from './theme';
 import { setUiLang } from './tr';
+import { tr } from './tr';
 
 export interface Language {
   code: string;
@@ -117,8 +118,8 @@ export function offerMakeDefault(all: Language[], surface: Surface, code: string
   if (langFor(prefs, surface) === code || !signedIn()) return;
   toast(`${what} in ${languageOf(all, code).name}`, {
     action: {
-      label: 'Make this my default',
-      onClick: () => { savePrefs({ [`${surface}_lang`]: code }).catch((e) => toast.error(e instanceof Error ? e.message : 'Could not save')); },
+      label: tr('Make this my default'),
+      onClick: () => { savePrefs({ [`${surface}_lang`]: code }).catch((e) => toast.error(e instanceof Error ? e.message : tr('Could not save'))); },
     },
   });
 }

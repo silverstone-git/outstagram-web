@@ -41,7 +41,7 @@ function summarize(r: ExamResult, maxScore: number): ResultSummary {
   const correct = fmt(r.score) === String(r.correctAnswers) && fmt(maxScore) === String(total) ? '' : `, ${r.correctAnswers}/${total} correct`;
   return {
     r, maxScore, skipped, wrong: total - r.correctAnswers - skipped, pct, percent, bestTopics,
-    caption: `Scored ${fmt(r.score)}/${fmt(maxScore)} (${percent}%) on ${r.examName}${correct}. #outstagram #practice`,
+    caption: tr('Scored {p0}/{p1} ({percent}%) on {p2}{correct}. #outstagram #practice', { p0: fmt(r.score), p1: fmt(maxScore), percent, p2: r.examName, correct }),
   };
 }
 
@@ -122,7 +122,7 @@ async function drawResultCard(s: ResultSummary): Promise<HTMLCanvasElement> {
     ctx.letterSpacing = '0px';
   };
   ctx.textBaseline = 'alphabetic';
-  dim('EXAM RESULT', L, 78);
+  dim(tr('EXAM RESULT'), L, 78);
   ctx.font = `700 19px ${FONT}`;
   ctx.fillStyle = '#fff';
   wrap2(ctx, r.examName, R - L).forEach((ln, i) => ctx.fillText(ln, L, 102 + i * 23));
@@ -183,7 +183,7 @@ async function drawResultCard(s: ResultSummary): Promise<HTMLCanvasElement> {
 
   // strongest topics
   if (s.bestTopics.length) {
-    dim('STRONGEST TOPICS', L, 334);
+    dim(tr('STRONGEST TOPICS'), L, 334);
     s.bestTopics.forEach(([t, v], i) => {
       const y = 354 + i * 18;
       const pct = `${Math.round(v * 100)}%`;
@@ -202,14 +202,14 @@ async function drawResultCard(s: ResultSummary): Promise<HTMLCanvasElement> {
   ctx.textAlign = 'right';
   ctx.font = `400 9.5px ${FONT}`;
   ctx.letterSpacing = '2px';
-  ctx.fillText('STUDY SMARTER WITH AI', R + 2, H - 20);
+  ctx.fillText(tr('STUDY SMARTER WITH AI'), R + 2, H - 20);
   ctx.letterSpacing = '0px';
   ctx.textAlign = 'left';
   return canvas;
 }
 
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) =>
-  new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not render the card'))), type, q));
+  new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error(tr('Could not render the card')))), type, q));
 
 /** Preview with "Share image" (system share, or download where the browser can't share files),
  *  "Download" and "Post to your feed" (opens the composer prefilled, like the app). */
@@ -271,7 +271,7 @@ export function ResultCardDialog({ open, onOpenChange, result, maxScore, onPost 
           <DialogDescription>{tr('A card for your feed, Instagram or WhatsApp.')}</DialogDescription>
         </DialogHeader>
         <div className="mx-auto w-full max-w-[320px] aspect-[4/5] overflow-hidden rounded-2xl bg-[#101020]">
-          {url ? <img src={url} alt={`Result card: ${s.caption}`} className="h-full w-full" />
+          {url ? <img src={url} alt={tr('Result card: {p0}', { p0: s.caption })} className="h-full w-full" />
             : <div className="h-full w-full animate-pulse bg-white/5" />}
         </div>
         <div className="grid gap-2">
