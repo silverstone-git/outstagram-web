@@ -59,10 +59,10 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
         </h2>
         <p className="text-sm text-muted-foreground">
           {sent
-            ? `Enter the 6-digit code we sent to ${email}.`
+            ? tr('Enter the 6-digit code we sent to {email}.', { email })
             : mode === 'code'
-              ? "No password needed. New here? The code creates your account."
-              : "We'll email you a code to set a new password."}
+              ? tr('No password needed. New here? The code creates your account.')
+              : tr('We\'ll email you a code to set a new password.')}
         </p>
       </div>
       {!sent ? (

@@ -1,5 +1,6 @@
 
 import { OutstagramAPI } from './api';
+import { tr } from '../lib/tr';
 
 // Create a custom event dispatcher
 const dispatchSessionExpiredEvent = () => {
@@ -13,7 +14,7 @@ export async function handleResponse<T>(response: Response): Promise<T | null> {
   if (response.status === 401) {
     OutstagramAPI.removeAuthToken();
     dispatchSessionExpiredEvent();
-    throw new Error('Session expired');
+    throw new Error(tr('Session expired'));
   }
 
   if (response.status === 204) {
@@ -23,7 +24,7 @@ export async function handleResponse<T>(response: Response): Promise<T | null> {
   if (!response.ok) {
     const errorText = await response.text();
     // FastAPI: {"detail": "..."} or {"detail": {"code", "message"}} (e.g. 403 email_unverified)
-    let message = errorText || 'Request failed';
+    let message = errorText || tr('Request failed');
     try {
       const d = JSON.parse(errorText)?.detail;
       if (typeof d === 'string') message = d;

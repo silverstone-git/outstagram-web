@@ -159,7 +159,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             <CardContent className="p-3 text-center">
               <GraduationCap className="w-6 h-6 text-primary mx-auto mb-1" />
               <div className="text-sm font-medium text-card-foreground">
-                {stats ? (stats.exams_taken ? `${stats.exams_taken} exam${stats.exams_taken === 1 ? '' : 's'} · ${Math.round(stats.avg_accuracy ?? 0)}%` : 'No exams yet') : '–'}
+                {stats ? (stats.exams_taken ? `${stats.exams_taken} exam${stats.exams_taken === 1 ? '' : 's'} · ${Math.round(stats.avg_accuracy ?? 0)}%` : tr('No exams yet')) : '–'}
               </div>
               <div className="text-xs text-muted-foreground">{tr('Exams · avg accuracy')}</div>
             </CardContent>
@@ -178,7 +178,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           <CardContent className="p-4">
             <h3 className="font-medium text-card-foreground mb-3">{tr('Academic Highlights')}</h3>
             <div className="flex gap-3 overflow-x-auto">
-              {['Exams 📊', 'Projects 💡', 'Study 📚', 'Awards 🏆'].map((highlight, index) => (
+              {['Exams 📊', tr('Projects 💡'), tr('Study 📚'), 'Awards 🏆'].map((highlight, index) => (
                 <div key={index} className="flex-shrink-0 text-center">
                   <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 border-2 border-primary/30 flex items-center justify-center mb-2">
                     <span className="text-2xl">{highlight.split(' ')[1]}</span>
@@ -220,7 +220,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
                     {post.media_urls && post.media_urls.length > 0 ? (
                       <ImageWithFallback
                         src={post.media_urls[0].url}
-                        alt={`Post ${post.post_id}`}
+                        alt={tr('Post {p0}', { p0: post.post_id })}
                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                       />
                     ) : (

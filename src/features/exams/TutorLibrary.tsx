@@ -25,7 +25,7 @@ export function TutorHistory({ onOpen }: { onOpen: (attemptId: string, questionI
   }, []);
 
   const remove = async (t: ChatThread) => {
-    if (!confirm('Delete this tutor chat? This cannot be undone.')) return;
+    if (!confirm(tr('Delete this tutor chat? This cannot be undone.'))) return;
     try {
       await ExamAPI.deleteThread(t.attempt_id, t.question_id);
       toast.success(tr('Chat deleted'));
@@ -42,7 +42,7 @@ export function TutorHistory({ onOpen }: { onOpen: (attemptId: string, questionI
     <div className="space-y-2">
       <div className="rounded-xl border border-border bg-card p-3 space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-muted-foreground">{u.threads}/{u.max_threads} chats · {kb(u.bytes)} of {kb(u.max_bytes)}</span>
+          <span className="text-muted-foreground">{tr('{p0}/{p1} chats · {p2} of {p3}', { p0: u.threads, p1: u.max_threads, p2: kb(u.bytes), p3: kb(u.max_bytes) })}</span>
           {u.plan === 'free'
             ? <button type="button" className="shrink-0 font-medium text-primary" onClick={() => openPaywall({ code: 'manual' })}>{tr('Get more space')}</button>
             : <span className="shrink-0 font-medium text-primary">{tr('Pro')}</span>}
@@ -57,7 +57,7 @@ export function TutorHistory({ onOpen }: { onOpen: (attemptId: string, questionI
             <li key={`${t.attempt_id}:${t.question_id}`} className="flex items-start gap-2 p-3">
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(t.attempt_id, t.question_id)}>
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{t.exam_title} · {t.messages} msgs · {when(t.last_at)}</span></p>
+                  <span className="truncate">{tr('{p0} · {p1} msgs · {p2}', { p0: t.exam_title, p1: t.messages, p2: when(t.last_at) })}</span></p>
                 <div className="mt-1 line-clamp-2 text-sm"><Latex>{t.question || '(question)'}</Latex></div>
               </button>
               <button type="button" aria-label={tr('Delete chat')} onClick={() => remove(t)}
@@ -75,7 +75,7 @@ function Tex({ latex, display }: { latex: string; display: boolean }) {
   return <div className="overflow-x-auto py-1" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-const FROM: Record<string, string> = { tutor: 'AI tutor', explanation: 'Explanation', question: 'Question', option: 'Answer option', post: 'Post' };
+const FROM: Record<string, string> = { tutor: tr('AI tutor'), explanation: tr('Explanation'), question: tr('Question'), option: tr('Answer option'), post: 'Post' };
 
 /** Saved equations (long-press in tutor answers, exam reviews and posts). Tap one to go back to where
  *  it came from: the tutor reply, the reviewed question or the post, with the equation flashing. */
@@ -96,7 +96,7 @@ export function SavedEquations({ onOpen }: { onOpen?: (f: FavoriteEquation) => v
   const go = (f: FavoriteEquation) => {
     if (f.source === 'post' && f.post_id) { openPost(f.post_id); focusEquation(f.latex, undefined, 8000); return; }
     if (f.attempt_id && onOpen) { onOpen(f); return; }
-    toast.message("This one was saved before we kept track of where equations come from.");
+    toast.message(tr('This one was saved before we kept track of where equations come from.'));
   };
 
   if (!favs) return <div className="h-16 rounded-xl bg-card animate-pulse" />;

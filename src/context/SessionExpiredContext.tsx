@@ -1,5 +1,6 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { tr } from '../lib/tr';
 
 interface SessionExpiredContextType {
   isSessionExpired: boolean;
@@ -12,7 +13,7 @@ const SessionExpiredContext = createContext<SessionExpiredContextType | undefine
 export function useSessionExpired() {
   const context = useContext(SessionExpiredContext);
   if (!context) {
-    throw new Error("useSessionExpired must be used within a SessionExpiredProvider");
+    throw new Error(tr('useSessionExpired must be used within a SessionExpiredProvider'));
   }
   return context;
 }

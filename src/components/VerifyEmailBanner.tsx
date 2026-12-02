@@ -47,7 +47,7 @@ export function VerifyEmailBanner() {
           <div className="min-w-0 flex-1">
             <div className="font-semibold">{tr('Confirm your email')}</div>
             <div className="text-muted-foreground">
-              You need it to post, change your photo and use the AI tutor. {open ? `Code sent to ${me.email}.` : ''}
+              You need it to post, change your photo and use the AI tutor. {open ? tr('Code sent to {p0}.', { p0: me.email }) : ''}
             </div>
             {open ? (
               <form onSubmit={verify} className="mt-2 flex gap-2">

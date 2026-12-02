@@ -17,6 +17,10 @@ export function tr(en: string, args?: Record<string, unknown>): string {
   return args ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in args ? String(args[k]) : m)) : s;
 }
 
+/** Marks module-level text for the catalog without translating it (it would run once, at import, before the
+ * language loads). Translate where it's shown: tr(VALUE). */
+export const t_ = (en: string): string => en;
+
 export const uiLang = () => lang;
 
 /** Switch the site text (no-op when unchanged). Remembered on this browser. */

@@ -33,10 +33,10 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
     setError(null);
     try {
       const p = await OutstagramAPI.getUserProfile(username);
-      if (!p) throw new Error('User not found');
+      if (!p) throw new Error(tr('User not found'));
       setProfile(p);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'User not found');
+      setError(e instanceof Error ? e.message : tr('User not found'));
     }
   }, [username]);
 
@@ -53,7 +53,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
     try {
       if (profile.you_follow_them) {
         const pending = profile.you_follow_them !== 1;
-        if (!window.confirm(pending ? `Cancel your request to @${username}?` : `Unfollow @${username}?`)) return;
+        if (!window.confirm(pending ? tr('Cancel your request to @{username}?', { username }) : tr('Unfollow @{username}?', { username }))) return;
         await OutstagramAPI.unfollowUser(username);
       } else {
         await OutstagramAPI.followUser(username);
@@ -61,7 +61,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
       }
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Something went wrong');
+      toast.error(e instanceof Error ? e.message : tr('Something went wrong'));
     } finally {
       setBusy(false);
     }
@@ -107,7 +107,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold">{profile.fullname}</h2>
                 {(profile.streak ?? 0) > 0 && (
-                  <span title={`${profile.streak}-day exam streak`}
+                  <span title={tr('{p0}-day exam streak', { p0: profile.streak })}
                     className="inline-flex items-center gap-0.5 rounded-full bg-orange-500/15 px-2 py-0.5 text-xs font-bold text-orange-500">
                     <Flame className="h-3.5 w-3.5" />{profile.streak}
                   </span>

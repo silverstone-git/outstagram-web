@@ -42,7 +42,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
             : await ExamAPI.communityExam(r.examId);
       run(config, r.kind === 'community' ? r.examId : null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not load the exam');
+      toast.error(e instanceof Error ? e.message : tr('Could not load the exam'));
     } finally {
       setBusy(null);
     }
@@ -56,7 +56,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
       const saved = await ExamAPI.saveAttempt(examId, result, maxScore);
       if (saved) setView((v) => (v.name === 'results' && v.result === result ? { ...v, attemptId: saved.attempt_id } : v));
     } catch {
-      toast.error("Couldn't save this attempt. Review works, but the AI tutor needs a saved attempt.");
+      toast.error(tr('Couldn\'t save this attempt. Review works, but the AI tutor needs a saved attempt.'));
     }
   }, []);
 
@@ -66,7 +66,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
       const a = await ExamAPI.attempt(id);
       const retake = () => {
         ExamAPI.retakeConfig(a).then((config) => run(config, a.exam_id))
-          .catch((e) => toast.error(e instanceof Error ? e.message : 'Could not load the exam'));
+          .catch((e) => toast.error(e instanceof Error ? e.message : tr('Could not load the exam')));
       };
       setView({ name: 'results', result: a.result, maxScore: a.max_score, attemptId: a.attempt_id, retake, chat: questionId, focus });
       window.scrollTo({ top: 0 });

@@ -44,7 +44,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
           onLoginSuccess(res.user);
         }
       })
-      .catch((e: Error) => toast.error(e.message || 'Google sign-in failed'))
+      .catch((e: Error) => toast.error(e.message || tr('Google sign-in failed')))
       .finally(() => setSocialBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -109,7 +109,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
       OutstagramAPI.sendVerifyCode().catch(() => {});
       onLoginSuccess(response.user);
     } catch (e) {
-      toast.error((e as Error).message || 'Registration failed. Please try again.');
+      toast.error((e as Error).message || tr('Registration failed. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -188,7 +188,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                         {tr('Logging in...')}
                       </>
                     ) : (
-                      'Login to Outstagram ✨'
+                      tr('Login to Outstagram ✨')
                     )}
                   </Button>
                   <div className="flex justify-between text-sm">
@@ -293,7 +293,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                         {tr('Creating account...')}
                       </>
                     ) : (
-                      'Join Outstagram 🚀'
+                      tr('Join Outstagram 🚀')
                     )}
                   </Button>
                 </CardContent>

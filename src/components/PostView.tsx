@@ -62,7 +62,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
       toast.success(tr('Comment deleted'));
       setToDelete(null);
     } catch (e) {
-      toast.error((e as Error).message || 'Could not delete the comment');
+      toast.error((e as Error).message || tr('Could not delete the comment'));
     } finally {
       setDeleting(false);
     }
@@ -108,7 +108,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
       }
     } catch (err) {
       setIsLikedOptimistic(originalIsLiked);
-      toast.error(`Failed to ${originalIsLiked ? 'unlike' : 'like'} post.`);
+      toast.error(originalIsLiked ? tr('Could not unlike the post.') : tr('Could not like the post.'));
       console.error(err);
     }
   };
@@ -122,7 +122,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
   }
 
   if (!post) {
-    return <ErrorDisplay message="Post not found." />;
+    return <ErrorDisplay message={tr('Post not found.')} />;
   }
 
   return (
@@ -143,7 +143,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
               <CarouselContent>
                 {post.media_urls.map((media, index) => (
                   <CarouselItem key={index}>
-                    <img src={media.url} alt={`Post media ${index + 1}`} className="w-full h-auto object-cover" />
+                    <img src={media.url} alt={tr('Post media {p0}', { p0: index + 1 })} className="w-full h-auto object-cover" />
                   </CarouselItem>
                 ))}
               </CarouselContent>

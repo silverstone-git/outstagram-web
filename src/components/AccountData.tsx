@@ -26,7 +26,7 @@ export function AccountData({ username, onDeleted }: { username: string; onDelet
       window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       toast.success(tr('Your data is downloading'));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not export your data');
+      toast.error(e instanceof Error ? e.message : tr('Could not export your data'));
     } finally { setExporting(false); }
   };
   const remove = async () => {
@@ -37,7 +37,7 @@ export function AccountData({ username, onDeleted }: { username: string; onDelet
       setOpen(false);
       onDeleted();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not delete the account');
+      toast.error(e instanceof Error ? e.message : tr('Could not delete the account'));
     } finally { setBusy(false); }
   };
 

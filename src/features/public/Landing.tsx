@@ -3,28 +3,28 @@ import { Button } from '../../components/ui/button';
 import { PricingCards } from './PricingCards';
 import { useBankSize } from './plans';
 import { APPS } from './routes';
-import { tr } from '../../lib/tr';
+import { t_, tr } from '../../lib/tr';
 
 const features = [
-  { icon: Timer, title: 'Real exam practice', body: 'Timed papers with MCQ, multi-correct and numerical questions, just like the real thing. Proper maths rendering, no blurry screenshots.' },
-  { icon: Bot, title: 'An AI tutor on every question', body: 'Stuck on Q14? Ask. The tutor reads the same textbooks you do and explains step by step, at your level.' },
-  { icon: BookOpenCheck, title: 'Know what to revise', body: 'See your accuracy and time per topic after every attempt, so you spend tonight on the chapters that need it.' },
-  { icon: Users, title: 'Study with friends', body: 'Follow classmates, share notes and results, cheer each other on. A feed that is about learning, not scrolling.' },
-  { icon: Sigma, title: 'Save the formulas that matter', body: 'Long-press any equation to keep it. Your own formula sheet builds itself while you practise.' },
-  { icon: Trophy, title: 'Share your wins', body: 'Post your score to your feed in one tap. Every good mock deserves a little applause.' },
+  { icon: Timer, title: t_('Real exam practice'), body: t_('Timed papers with MCQ, multi-correct and numerical questions, just like the real thing. Proper maths rendering, no blurry screenshots.') },
+  { icon: Bot, title: t_('An AI tutor on every question'), body: t_('Stuck on Q14? Ask. The tutor reads the same textbooks you do and explains step by step, at your level.') },
+  { icon: BookOpenCheck, title: t_('Know what to revise'), body: t_('See your accuracy and time per topic after every attempt, so you spend tonight on the chapters that need it.') },
+  { icon: Users, title: t_('Study with friends'), body: t_('Follow classmates, share notes and results, cheer each other on. A feed that is about learning, not scrolling.') },
+  { icon: Sigma, title: t_('Save the formulas that matter'), body: t_('Long-press any equation to keep it. Your own formula sheet builds itself while you practise.') },
+  { icon: Trophy, title: t_('Share your wins'), body: t_('Post your score to your feed in one tap. Every good mock deserves a little applause.') },
 ];
 
 const steps = [
-  ['Sign up free', 'Use Google or a username. Takes ten seconds.'],
-  ['Pick a subject and practise', 'Quick practice from the question bank, or a full timed paper.'],
-  ['Learn from every mistake', 'Open the tutor on any question you got wrong and actually get it.'],
+  [t_('Sign up free'), t_('Use Google or a username. Takes ten seconds.')],
+  [t_('Pick a subject and practise'), t_('Quick practice from the question bank, or a full timed paper.')],
+  [t_('Learn from every mistake'), t_('Open the tutor on any question you got wrong and actually get it.')],
 ];
 
 const faqs = [
-  ['Is Outstagram free?', 'Yes. Practice exams are free, and the free plan includes AI tutor messages every hour. A Pro pass (₹99) raises the limits for a month; Contributor (₹499) adds unlimited posts and AI help and big videos.'],
-  ['Do passes renew automatically?', 'No. Pro and Contributor are one-time passes. When it ends you go back to Free; nothing is charged again unless you buy another pass.'],
-  ['Which subjects are covered?', 'We started with physics and are adding more subjects. More are on the way.'],
-  ['Can I use it on my phone?', 'Yes. The web version works in any modern mobile browser, and there is an Android app you can download from the "Use it anywhere" section above. The iOS app is in the works.'],
+  [t_('Is Outstagram free?'), t_('Yes. Practice exams are free, and the free plan includes AI tutor messages every hour. A Pro pass (₹99) raises the limits for a month; Contributor (₹499) adds unlimited posts and AI help and big videos.')],
+  [t_('Do passes renew automatically?'), t_('No. Pro and Contributor are one-time passes. When it ends you go back to Free; nothing is charged again unless you buy another pass.')],
+  [t_('Which subjects are covered?'), t_('We started with physics and are adding more subjects. More are on the way.')],
+  [t_('Can I use it on my phone?'), t_('Yes. The web version works in any modern mobile browser, and there is an Android app you can download from the "Use it anywhere" section above. The iOS app is in the works.')],
 ];
 
 export function Landing({ onStart }: { onStart: () => void }) {
@@ -42,10 +42,9 @@ export function Landing({ onStart }: { onStart: () => void }) {
             <Sparkles className="h-3.5 w-3.5 text-primary" /> {tr('Exam prep that actually feels good')}
           </span>
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-6xl">
-            Practise smarter.{' '}
+            {tr('Practise smarter.')}{' '}
             <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{tr('Ask anything.')}</span>{' '}
-            Show off your progress.
-          </h1>
+            {tr('Show off your progress.')}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
             {tr('Outstagram is where students take real practice exams, get unstuck with an AI tutor that knows the textbook, and share the journey with friends.')}
           </p>
@@ -59,8 +58,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
           </div>
           {bank && bank.questions > 0 && (
             <p className="mt-6 text-sm text-muted-foreground">
-              <b className="text-foreground">{bank.questions.toLocaleString('en-IN')}</b> practice questions across{' '}
-              <b className="text-foreground">{bank.topics}</b> {tr('topics, and growing.')}
+              {tr('{n} practice questions across {m} topics, and growing.', { n: bank.questions.toLocaleString('en-IN'), m: bank.topics })}
             </p>
           )}
         </div>
@@ -73,8 +71,8 @@ export function Landing({ onStart }: { onStart: () => void }) {
           {features.map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-2xl border border-border bg-card p-6 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>
-              <h3 className="mt-4 font-semibold">{title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+              <h3 className="mt-4 font-semibold">{tr(title)}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{tr(body)}</p>
             </div>
           ))}
         </div>
@@ -87,8 +85,8 @@ export function Landing({ onStart }: { onStart: () => void }) {
           {steps.map(([t, b], i) => (
             <li key={t} className="rounded-2xl border border-border bg-card p-6">
               <span className="text-4xl font-extrabold text-primary/70">{i + 1}</span>
-              <h3 className="mt-2 font-semibold">{t}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{b}</p>
+              <h3 className="mt-2 font-semibold">{tr(t)}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{tr(b)}</p>
             </li>
           ))}
         </ol>
@@ -127,8 +125,8 @@ export function Landing({ onStart }: { onStart: () => void }) {
         <div className="mt-8 space-y-3">
           {faqs.map(([q, a]) => (
             <details key={q} className="group rounded-xl border border-border bg-card p-4">
-              <summary className="cursor-pointer list-none font-medium flex justify-between">{q}<span className="text-muted-foreground group-open:rotate-45 transition">+</span></summary>
-              <p className="mt-2 text-sm text-muted-foreground">{a}</p>
+              <summary className="cursor-pointer list-none font-medium flex justify-between">{tr(q)}<span className="text-muted-foreground group-open:rotate-45 transition">+</span></summary>
+              <p className="mt-2 text-sm text-muted-foreground">{tr(a)}</p>
             </details>
           ))}
         </div>

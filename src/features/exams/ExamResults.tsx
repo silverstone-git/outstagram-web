@@ -76,7 +76,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
           <p className="min-w-0 flex-1 text-sm font-medium truncate">{result.examName}</p>
           <LanguageMenu value={lang} label={tr('Language of explanations and hints')} onChange={(code) => {
             setPickedLang(code); setOriginal(new Set());
-            offerMakeDefault(languages, 'explain', code, 'Explanations and hints');
+            offerMakeDefault(languages, 'explain', code, tr('Explanations and hints'));
           }} />
           <Button size="sm" variant="secondary" onClick={() => setSharing(true)}><Share2 className="w-4 h-4" /> {tr('Share')}</Button>
         </div>
@@ -115,7 +115,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
             {onRetake && <Button size="sm" variant="ghost" onClick={onRetake}><RotateCcw className="w-4 h-4" /> {tr('Retake')}</Button>}
           </div>
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="tablist">
-            {([['all', 'All'], ['wrong', `Wrong (${wrong})`], ['skipped', `Skipped (${skipped})`], ['flagged', 'Flagged']] as [Filter, string][]).map(([f, label]) => (
+            {([['all', 'All'], ['wrong', tr('Wrong ({wrong})', { wrong })], ['skipped', tr('Skipped ({skipped})', { skipped })], ['flagged', 'Flagged']] as [Filter, string][]).map(([f, label]) => (
               <button key={f} role="tab" aria-selected={filter === f} type="button" onClick={() => setFilter(f)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs border ${filter === f ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card'}`}>{label}</button>
             ))}

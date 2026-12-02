@@ -123,7 +123,7 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
       forgetSavedEquations();
       onClose();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not save the equation');
+      toast.error(e instanceof Error ? e.message : tr('Could not save the equation'));
     } finally {
       setBusy(false);
     }
@@ -137,8 +137,8 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
   const items: { icon: ReactNode; label: string; on: () => void; disabled?: boolean }[] = [
     { icon: saved ? <Check className="h-4 w-4 text-primary" /> : <Star className="h-4 w-4" />,
       label: saved === undefined ? 'Checking…' : saved ? tr('Saved · tap to remove') : tr('Save equation'), on: toggle, disabled: busy || saved === undefined },
-    { icon: <Copy className="h-4 w-4" />, label: 'Copy LaTeX', on: () => { copy(eq.latex, 'LaTeX'); onClose(); } },
-    { icon: <Copy className="h-4 w-4" />, label: 'Copy for Markdown ($…$)', on: () => { copy(eq.display ? `$$${eq.latex}$$` : `$${eq.latex}$`, 'Markdown'); onClose(); } },
+    { icon: <Copy className="h-4 w-4" />, label: tr('Copy LaTeX'), on: () => { copy(eq.latex, 'LaTeX'); onClose(); } },
+    { icon: <Copy className="h-4 w-4" />, label: tr('Copy for Markdown ($…$)'), on: () => { copy(eq.display ? `$$${eq.latex}$$` : `$${eq.latex}$`, tr('Markdown')); onClose(); } },
   ];
   return (
     <div className="fixed inset-0 z-[100] eq-menu-in" role="dialog" aria-label={tr('Equation')} onPointerDown={(e) => e.stopPropagation()}

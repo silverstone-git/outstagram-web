@@ -21,7 +21,7 @@ interface DashboardProps {
 }
 
 /** "+2 this week" only when it's true; every number comes from GET /me/stats. */
-const delta = (n: number | undefined, period: string) => (n ? `+${n} this ${period}` : `none this ${period}`);
+const delta = (n: number | undefined, period: string) => (n ? `+${n} this ${period}` : tr('none this {period}', { period }));
 
 function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: DashboardProps) {
   const [recent, setRecent] = useState<Post[]>([]);
@@ -41,11 +41,11 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
   }, []);
 
   const cards: { label: string; value: number | undefined; icon: ComponentType<{ className?: string }>; note: string }[] = [
-    { label: 'Posts', value: stats?.posts, icon: MessageCircle, note: delta(stats?.posts_this_week, 'week') },
-    { label: 'Achievements', value: stats?.achievements, icon: Trophy, note: delta(stats?.achievements_this_month, 'month') },
-    { label: 'Exams taken', value: stats?.exams_taken, icon: GraduationCap,
-      note: stats?.avg_accuracy != null ? `${Math.round(stats.avg_accuracy)}% avg accuracy` : delta(stats?.exams_this_week, 'week') },
-    { label: 'Followers', value: stats?.followers, icon: Users, note: stats ? `${stats.following} following` : '' },
+    { label: tr('Posts'), value: stats?.posts, icon: MessageCircle, note: delta(stats?.posts_this_week, 'week') },
+    { label: tr('Achievements'), value: stats?.achievements, icon: Trophy, note: delta(stats?.achievements_this_month, 'month') },
+    { label: tr('Exams taken'), value: stats?.exams_taken, icon: GraduationCap,
+      note: stats?.avg_accuracy != null ? tr('{p0}% avg accuracy', { p0: Math.round(stats.avg_accuracy) }) : delta(stats?.exams_this_week, 'week') },
+    { label: tr('Followers'), value: stats?.followers, icon: Users, note: stats ? `${stats.following} following` : '' },
   ];
   const first = (user.fullname || user.username || '').split(' ')[0];
 
@@ -54,7 +54,7 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
       <div className="max-w-md md:max-w-2xl lg:max-w-5xl mx-auto space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-primary break-words">Welcome, {first}! 🎓</h1>
+            <h1 className="text-2xl font-bold text-primary break-words">{tr('Welcome, {first}! 🎓', { first })}</h1>
             <p className="text-muted-foreground">{tr('Your study dashboard')}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">

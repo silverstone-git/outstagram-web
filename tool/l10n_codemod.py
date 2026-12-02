@@ -94,9 +94,14 @@ def add_import(path: Path, src: str) -> str:
     rel = os.path.relpath(T_FILE.with_suffix(""), path.parent).replace(os.sep, "/")
     if not rel.startswith("."):
         rel = "./" + rel
-    line = f"import {{ tr }} from '{rel}';"
-    if re.search(r"import \{[^}]*\btr\b[^}]*\} from '[^']*lib/tr'", src):
-        return src
+    names = [n for n in ("tr", "t_") if re.search(rf"(?<![\w.]){n}\(", src)] or ["tr"]
+    line = f"import {{ {', '.join(names)} }} from '{rel}';"
+    have = re.search(r"import \{([^}]*)\} from '(?:[^']*/)?tr';", src)
+    if have:
+        got = {x.strip() for x in have.group(1).split(",") if x.strip()}
+        if set(names) <= got:
+            return src
+        return src.replace(have.group(0), f"import {{ {', '.join(sorted(got | set(names)))} }} from '{rel}';")
     imports = list(re.finditer(r"^import [\s\S]*?;[ \t]*$", src, re.M))
     if not imports:
         return line + "\n" + src
@@ -104,7 +109,7 @@ def add_import(path: Path, src: str) -> str:
     return src[:last.end()] + "\n" + line + src[last.end():]
 
 
-CALL = re.compile(r"(?<![\w.])tr\(\s*'((?:[^'\\\n]|\\.)*)'")
+CALL = re.compile(r"(?<![\w.])t(?:r|_)\(\s*'((?:[^'\\\n]|\\.)*)'")  # tr('…') and t_('…') markers
 
 
 def catalog_from_src() -> list[str]:

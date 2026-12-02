@@ -122,14 +122,14 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           <Button variant="ghost" size="icon" aria-label={tr('Quit exam')} onClick={() => setConfirm('quit')}><X className="w-5 h-5" /></Button>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium truncate">{config.name}</p>
-            <p className="text-xs text-muted-foreground">{answeredCount}/{questions.length} answered</p>
+            <p className="text-xs text-muted-foreground">{tr('{answeredCount}/{p0} answered', { answeredCount, p0: questions.length })}</p>
           </div>
           <span aria-label={tr('Time remaining')} className={`font-mono text-sm tabular-nums px-2 py-1 rounded-md ${lowTime ? 'bg-destructive/20 text-destructive' : 'bg-secondary'}`}>
             {formatTime(remaining)}
           </span>
           <LanguageMenu value={examLang} label={tr('Exam language')} onChange={(code) => {
             setPickedLang(code); setQLangs({});
-            offerMakeDefault(languages, 'exam', code, 'Exams');
+            offerMakeDefault(languages, 'exam', code, tr('Exams'));
           }} />
           <Button size="sm" onClick={() => setConfirm('submit')}>{tr('Finish')}</Button>
         </div>
@@ -239,13 +239,13 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
               if (!items.length) return null;
               return (
                 <div key={s.id}>
-                  {config.sections!.length > 1 && <p className="text-xs text-muted-foreground mb-2">{s.name}{s.maxAttempts ? ` · best ${s.maxAttempts} count` : ''}</p>}
+                  {config.sections!.length > 1 && <p className="text-xs text-muted-foreground mb-2">{s.name}{s.maxAttempts ? tr(' · best {p0} count', { p0: s.maxAttempts }) : ''}</p>}
                   <div className="grid grid-cols-6 sm:grid-cols-10 gap-2">
                     {items.map(({ x, i }) => {
                       const st = answers[x.id];
                       const cls = st?.isFlagged ? 'bg-accent text-accent-foreground' : isAttempted(st) ? 'bg-primary text-primary-foreground' : 'bg-secondary';
                       return (
-                        <button key={x.id} type="button" onClick={() => goTo(i)} aria-label={`Question ${i + 1}`}
+                        <button key={x.id} type="button" onClick={() => goTo(i)} aria-label={tr('Question {p0}', { p0: i + 1 })}
                           className={`h-10 rounded-md text-sm font-medium ${cls} ${i === idx ? 'ring-2 ring-foreground' : ''}`}>
                           {i + 1}
                         </button>
@@ -265,8 +265,8 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
             <AlertDialogTitle>{confirm === 'quit' ? tr('Quit this exam?') : tr('Submit exam?')}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === 'quit'
-                ? 'Your answers will be discarded.'
-                : `You answered ${answeredCount} of ${questions.length}.` + (questions.length - answeredCount ? ` ${questions.length - answeredCount} unanswered.` : '')}
+                ? tr('Your answers will be discarded.')
+                : tr('You answered {answeredCount} of {p0}.', { answeredCount, p0: questions.length }) + (questions.length - answeredCount ? ` ${questions.length - answeredCount} unanswered.` : '')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
