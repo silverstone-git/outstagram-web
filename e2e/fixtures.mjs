@@ -221,6 +221,14 @@ export const routes = [
       ] }] },
   })],
   ['GET', /^\/ai\/quota/, { limit: 10, used: 3, remaining: 7, window_seconds: 3600, resets_at: null }],
+  ['GET', /^\/me\/schedules$/, {
+    purple: { current: 3, longest: 5, min_questions: 11, scheduled_today: true, today_questions: 4, today_purple: false, has_schedules: true },
+    schedules: [{
+      id: 1, title: 'Quantum Mechanics practice', active: true, summary: 'Mon, Wed, Fri at 7:00 PM', next_day: null, today_scheduled: true,
+      today: null, exam: { kind: 'subject', ref: 'Quantum Mechanics', count: 25 },
+      history: [-2, -4, -7, -9, -11].map((d, i) => ({ day: new Date(Date.now() + d * 864e5).toLocaleDateString('en-CA'), status: ['purple', 'done', 'delayed', 'purple', 'frozen'][i], questions: [25, 6, 0, 20, 0][i] })),
+    }],
+  }],
   ['GET', /^\/exam-attempts\?/, attemptsList],
   ['POST', /^\/exam-attempts$/, { ...attemptsList[0], attempt_id: 'att-1', exam_title: 'Quantum Mechanics · quick practice' }],
   ['GET', /^\/exam-attempts\/[^/]+\/chat/, []],

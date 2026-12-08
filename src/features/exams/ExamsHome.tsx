@@ -3,6 +3,7 @@ import { BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText,
 import { toast } from 'sonner';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
+import { StudyPlans } from './StudyPlans';
 import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
 import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
@@ -60,6 +61,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
           </button>
         ))}
       </div>
+
+      <StudyPlans busy={busy} onStart={onStart} />
 
       {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} />}
 
