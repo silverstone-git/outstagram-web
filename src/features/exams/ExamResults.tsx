@@ -14,13 +14,14 @@ import { ResultCardDialog } from './ResultCard';
 import { langFor, offerMakeDefault, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
 import { AiTranslatedBadge, LanguageMenu, ReportTranslationButton, ReportTranslationDialog } from '../../components/LanguageUI';
 import { tr } from '../../lib/tr';
+import { fmtAnswer } from './format';
 
 type Filter = 'all' | 'wrong' | 'skipped' | 'flagged';
 const attempted = (a?: UserAnswer) =>
   !!a && (a.selectedOptionLabel != null || (a.selectedOptionLabels?.length ?? 0) > 0 || (a.enteredAnswer ?? '') !== '');
 
 function correctText(q: ShuffledQuestion): string {
-  if ((q.type || 'MCQ') === 'NAT') return q.answer_range ? `${q.answer_range.min} – ${q.answer_range.max}` : String(q.answer_value ?? '');
+  if ((q.type || 'MCQ') === 'NAT') return q.answer_range ? `${fmtAnswer(q.answer_range.min)} – ${fmtAnswer(q.answer_range.max)}` : fmtAnswer(q.answer_value);
   return '';
 }
 
