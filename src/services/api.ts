@@ -36,6 +36,8 @@ export interface User {
 export interface AuthResponse {
   access_token: string;
   token_type: string;
+  refresh_token?: string;
+  expires_in?: number;
   user: User;
 }
 
@@ -203,12 +205,91 @@ export class OutstagramAPI {
     return Cookies.get('outstagram_token');
   }
 
-  private static setAuthToken(token: string): void {
-    Cookies.set('outstagram_token', token, { expires: 7, secure: true, sameSite: 'strict' });
+  // Sessions: a 30-minute access token (cookie) + a rotating 60-day refresh token (localStorage).
+  // fetchWithHandling refreshes shortly before expiry and once more after a 401, so the user stays signed in.
+  private static REFRESH_KEY = 'outstagram_refresh';
+  private static refreshing: Promise<boolean> | null = null;
+
+  /** Accepts a token string or a sign-in response (which also carries the refresh token). */
+  private static setAuthToken(tokenOrSession: string | Partial<AuthResponse>): void {
+    const s = typeof tokenOrSession === 'string' ? { access_token: tokenOrSession } : tokenOrSession;
+    if (!s.access_token) return;
+    Cookies.set('outstagram_token', s.access_token, { expires: 60, secure: true, sameSite: 'strict' });
+    if (s.refresh_token) localStorage.setItem(this.REFRESH_KEY, s.refresh_token);
   }
 
   public static removeAuthToken(): void {
     Cookies.remove('outstagram_token');
+    localStorage.removeItem(this.REFRESH_KEY);
+  }
+
+  public static hasRefreshToken(): boolean {
+    return !!localStorage.getItem(this.REFRESH_KEY);
+  }
+
+  /** Seconds until the access token expires (JWT `exp`); null when unknown. */
+  public static accessTokenTtl(): number | null {
+    const t = this.getAuthToken();
+    if (!t) return null;
+    try {
+      const b64 = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const exp = JSON.parse(atob(b64)).exp;
+      return typeof exp === 'number' ? exp - Date.now() / 1000 : null;
+    } catch { return null; }
+  }
+
+  /** Swap the refresh token for a new pair. One request at a time across tabs (rotation revokes the old
+   * token, and re-using it signs every tab out). True when a usable access token is in place afterwards. */
+  public static refreshSession(): Promise<boolean> {
+    if (this.refreshing) return this.refreshing;
+    const startedWith = localStorage.getItem(this.REFRESH_KEY);
+    if (!startedWith) return Promise.resolve(false);
+    const run = async (): Promise<boolean> => {
+      const current = localStorage.getItem(this.REFRESH_KEY);
+      if (!current) return false;
+      // Another tab rotated it while we waited for the lock: its new access token is in the shared cookie.
+      if (current !== startedWith) return (this.accessTokenTtl() ?? 0) > 30;
+      try {
+        const r = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: current }),
+        });
+        if (!r.ok) {
+          // 401 = expired/revoked: sign out. Network or 5xx: keep the token and try again later.
+          if (r.status === 401 || r.status === 403) localStorage.removeItem(this.REFRESH_KEY);
+          return false;
+        }
+        const data = (await r.json()) as AuthResponse;
+        this.setAuthToken(data);
+        if (data.user) {
+          try {
+            const prev = JSON.parse(localStorage.getItem('outstagram_user') ?? 'null');
+            if (prev) localStorage.setItem('outstagram_user', JSON.stringify({ ...prev, ...data.user }));
+          } catch { /* keep the stored user */ }
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const locks = (navigator as Navigator & { locks?: LockManager }).locks;
+    const p: Promise<boolean> = (locks ? (locks.request('outstagram-refresh', run) as unknown as Promise<boolean>) : run())
+      .finally(() => { this.refreshing = null; });
+    this.refreshing = p;
+    return p;
+  }
+
+  /** Sign out this device on the server too (revokes the refresh token), then forget the tokens. */
+  public static async logout(): Promise<void> {
+    const rt = localStorage.getItem(this.REFRESH_KEY);
+    this.removeAuthToken();
+    if (rt) {
+      try {
+        await fetch(`${API_BASE_URL}/auth/logout`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: rt }),
+        });
+      } catch { /* offline: the token expires on its own */ }
+    }
   }
 
   public static getAuthHeaders(): HeadersInit {
@@ -309,7 +390,7 @@ export class OutstagramAPI {
           user: mockUser
         };
         
-        this.setAuthToken(mockResponse.access_token);
+        this.setAuthToken(mockResponse);
         return mockResponse;
       } else {
         throw new Error(tr('Invalid credentials'));
@@ -330,7 +411,7 @@ export class OutstagramAPI {
 
     const data = await handleResponse<AuthResponse>(response);
     if (data) {
-      this.setAuthToken(data.access_token);
+      this.setAuthToken(data);
     }
     return data;
   }
@@ -385,7 +466,7 @@ export class OutstagramAPI {
       throw new Error(detail);
     }
     const data = (await r.json()) as AuthResponse;
-    this.setAuthToken(data.access_token);
+    this.setAuthToken(data);
     return data;
   }
 
@@ -414,7 +495,7 @@ export class OutstagramAPI {
 
   static async emailCodeSignIn(email: string, code: string): Promise<AuthResponse> {
     const data = (await this.json<AuthResponse>('/auth/email/verify', { email: email.trim().toLowerCase(), code }))!;
-    this.setAuthToken(data.access_token);
+    this.setAuthToken(data);
     return data;
   }
 
@@ -422,13 +503,13 @@ export class OutstagramAPI {
    * change-email link, changes that account's email without signing in. */
   static async emailLinkSignIn(link: { token_hash?: string; access_token?: string }): Promise<EmailLinkResult> {
     const data = (await this.json<EmailLinkResult>('/auth/email/link', link))!;
-    if (data.access_token) this.setAuthToken(data.access_token);
+    if (data.access_token) this.setAuthToken(data);
     return data;
   }
 
   static async resetPasswordWithLink(resetToken: string, newPassword: string): Promise<AuthResponse> {
     const data = (await this.json<AuthResponse>('/auth/password/reset-link', { reset_token: resetToken, new_password: newPassword }))!;
-    this.setAuthToken(data.access_token);
+    this.setAuthToken(data);
     return data;
   }
 
@@ -440,7 +521,7 @@ export class OutstagramAPI {
     const data = (await this.json<AuthResponse>('/auth/password/reset', {
       email: email.trim().toLowerCase(), code, new_password: newPassword,
     }))!;
-    this.setAuthToken(data.access_token);
+    this.setAuthToken(data);
     return data;
   }
 

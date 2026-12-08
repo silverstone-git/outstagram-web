@@ -45,8 +45,27 @@ export async function handleResponse<T>(response: Response): Promise<T | null> {
   return response.json() as Promise<T>;
 }
 
+/** Re-reads the access token for a retry: callers built their headers with the old one. */
+function withCurrentToken(options?: RequestInit): RequestInit | undefined {
+  if (!options?.headers) return options;
+  const h = new Headers(options.headers);
+  if (!h.has('Authorization')) return options;
+  const t = OutstagramAPI.getAuthToken();
+  if (t) h.set('Authorization', `Bearer ${t}`);
+  return { ...options, headers: h };
+}
+
+/** fetch + session upkeep: refreshes the access token when it is about to expire, and once more after a
+ * 401 (then retries). Only a failed refresh signs the user out. */
 export async function fetchWithHandling(url: string, options?: RequestInit): Promise<Response> {
-  const response = await fetch(url, options);
+  if (OutstagramAPI.hasRefreshToken()) {
+    const ttl = OutstagramAPI.accessTokenTtl();
+    if (ttl == null || ttl < 120) await OutstagramAPI.refreshSession();
+  }
+  let response = await fetch(url, withCurrentToken(options));
+  if (response.status === 401 && OutstagramAPI.hasRefreshToken() && await OutstagramAPI.refreshSession()) {
+    response = await fetch(url, withCurrentToken(options));
+  }
   if (response.status === 401) {
     OutstagramAPI.removeAuthToken();
     dispatchSessionExpiredEvent();

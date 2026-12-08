@@ -67,7 +67,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    const token = Cookies.get('outstagram_token');
+    const token = Cookies.get('outstagram_token') || OutstagramAPI.hasRefreshToken();
     const user = localStorage.getItem('outstagram_user');
     if (token && user) {
       setIsAuthenticated(true);
@@ -102,7 +102,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    OutstagramAPI.removeAuthToken();
+    void OutstagramAPI.logout();
     localStorage.removeItem('outstagram_user');
     resetPrefs();
     setIsAuthenticated(false);
