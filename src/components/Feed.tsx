@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { OutstagramAPI } from '../services/api';
 import type { Post } from '../services/api';
 import { categoryKey } from '../types/post';
-import { openProfile } from '../lib/nav';
+import { openPost, openProfile } from '../lib/nav';
 import { UserSearch } from './UserSearch';
 import { sharePost } from '../lib/share';
 import { ReportMenu } from './ReportMenu';
@@ -153,7 +153,8 @@ const PostActions: React.FC<PostActionsProps> = ({ post, onLike }) => (
       >
         <Heart className={`w-6 h-6 transition-all ${post.is_liked ? 'fill-red-500 scale-110' : ''}`} />
       </Button>
-      <Button variant="ghost" size="sm" className="p-2 text-muted-foreground hover:text-primary">
+      <Button variant="ghost" size="sm" aria-label={tr('Comments')} onClick={() => openPost(post.post_id)}
+        className="p-2 text-muted-foreground hover:text-primary">
         <MessageCircle className="w-6 h-6" />
       </Button>
       <Button variant="ghost" size="sm" aria-label={tr('Share post')} onClick={() => sharePost(post.post_id, post.author)}

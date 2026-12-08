@@ -1,12 +1,13 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { RichCaption } from './RichCaption';
-import { Heart, MessageCircle, ArrowLeft, Trash2, Share } from 'lucide-react';
+import { Heart, MessageCircle, ArrowLeft, Trash2, Share, Send } from 'lucide-react';
 import { sharePost } from '../lib/share';
 import { OutstagramAPI } from '../services/api';
 import type { Post, Comment, Like } from '../services/api';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { toast } from 'sonner';
@@ -50,7 +51,30 @@ export function PostView({ postId, onBack }: PostViewProps) {
   const [isLikedOptimistic, setIsLikedOptimistic] = useState(false);
   const [toDelete, setToDelete] = useState<Comment | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [posting, setPosting] = useState(false);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const me = myUserId();
+
+  const postComment = async () => {
+    const text = draft.trim();
+    if (!text || !post || posting) return;
+    setPosting(true);
+    try {
+      const created = await OutstagramAPI.commentOnPost(post.post_id, text);
+      if (created) {
+        let mine: { username?: string; avatar_url?: string | null } = {};
+        try { mine = JSON.parse(localStorage.getItem('outstagram_user') ?? '{}'); } catch { /* none */ }
+        setComments((cs) => [...cs, { ...created, author: created.author ?? mine.username,
+          author_avatar_url: created.author_avatar_url ?? mine.avatar_url ?? null }]);
+      }
+      setDraft('');
+    } catch (e) {
+      toast.error((e as Error).message || tr('Could not post the comment'));
+    } finally {
+      setPosting(false);
+    }
+  };
   const canDelete = (c: Comment) => me != null && (c.author_user_id === me || post?.author_user_id === me);
 
   const deleteComment = async () => {
@@ -165,7 +189,8 @@ export function PostView({ postId, onBack }: PostViewProps) {
           <Button variant="ghost" size="icon" onClick={handleLike}>
             <Heart className={`w-6 h-6 ${isLikedOptimistic ? 'text-red-500 fill-current' : ''}`} />
           </Button>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" aria-label={tr('Write a comment')}
+            onClick={() => { composer.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); composer.current?.focus(); }}>
             <MessageCircle className="w-6 h-6" />
           </Button>
           <Button variant="ghost" size="icon" aria-label={tr('Share post')} onClick={() => sharePost(post.post_id, post.author)}>
@@ -204,6 +229,16 @@ export function PostView({ postId, onBack }: PostViewProps) {
           ) : (
             <p className="text-muted-foreground">{tr('No comments yet.')}</p>
           )}
+          <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); postComment(); }}>
+            <Textarea ref={composer} value={draft} maxLength={1000} rows={1} disabled={posting}
+              placeholder={tr('Add a comment…')} aria-label={tr('Add a comment…')}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); postComment(); } }}
+              className="min-h-10 resize-none" />
+            <Button type="submit" size="icon" aria-label={tr('Post comment')} disabled={posting || !draft.trim()}>
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
         </div>
         <AlertDialog open={toDelete !== null} onOpenChange={(o) => { if (!o && !deleting) setToDelete(null); }}>
           <AlertDialogContent>
