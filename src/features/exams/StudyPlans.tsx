@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react';
+import { CalendarClock, Loader2, Pause, Play, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import type { StartRequest } from './ExamsHome';
+import { tr, uiLang } from '../../lib/tr';
+import { PlanAPI, planStart, type PlanDay, type StudyPlan, type PurpleStatus } from './planApi';
+
+const DOT: Record<string, string> = {
+  purple: 'bg-purple-500', done: 'bg-primary', frozen: 'bg-sky-400', delayed: 'bg-destructive/70',
+};
+const LABEL = (s: string) => ({ purple: tr('Purple day'), done: tr('Done'), frozen: tr('Freeze used'), delayed: tr('Delayed') } as Record<string, string>)[s] ?? s;
+
+/** Last 14 days: a dot per scheduled day that has a result. */
+function History14({ history }: { history: PlanDay[] }) {
+  const byDay = new Map(history.map((h) => [h.day, h]));
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (13 - i));
+    return d.toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+  });
+  return (
+    <div className="flex gap-1" aria-label={tr('Last 14 days')}>
+      {days.map((d) => {
+        const h = byDay.get(d);
+        return <span key={d} title={h ? `${d} · ${LABEL(h.status)} · ${h.questions} Qs` : d}
+          className={`h-2.5 w-2.5 rounded-full ${h ? DOT[h.status] ?? 'bg-muted' : 'bg-secondary'}`} />;
+      })}
+    </div>
+  );
+}
+
+export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r: StartRequest, key: string) => void }) {
+  const [data, setData] = useState<{ schedules: StudyPlan[]; purple: PurpleStatus | null } | null>(null);
+  const [working, setWorking] = useState<number | null>(null);
+  const load = () => PlanAPI.list().then(setData).catch(() => setData({ schedules: [], purple: null }));
+  useEffect(() => { load(); }, []);
+
+  if (!data || data.schedules.length === 0) return null; // plans are made in the app
+  const p = data.purple;
+  const act = async (id: number, f: () => Promise<void>) => {
+    setWorking(id);
+    try { await f(); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : tr('Something went wrong')); } finally { setWorking(null); }
+  };
+  const nextDay = (s: string | null) => s ? new Date(`${s}T00:00:00`).toLocaleDateString(uiLang(), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+
+  return (
+    <section className="space-y-2">
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="w-4 h-4" />{tr('Study plans')}</h2>
+      {p && (
+        <div className="rounded-xl bg-purple-500/10 border border-purple-500/30 px-4 py-3 text-sm">
+          <p className="font-semibold text-purple-300">{tr('Purple streak: {n} days', { n: p.current })}
+            <span className="font-normal text-muted-foreground"> · {tr('best {n}', { n: p.longest })}</span></p>
+          <p className="text-xs text-muted-foreground">
+            {!p.scheduled_today ? tr('No plan today. Purple days need {n}+ questions on a planned day.', { n: p.min_questions })
+              : p.today_purple ? tr('Today is purple 💜 ({n} questions)', { n: p.today_questions })
+                : tr('{done}/{n} questions today for a purple day', { done: p.today_questions, n: p.min_questions })}
+          </p>
+        </div>
+      )}
+      <div className="space-y-2">
+        {data.schedules.map((s) => {
+          const start = planStart(s.exam);
+          const key = `plan-${s.id}`;
+          return (
+            <div key={s.id} className={`rounded-xl bg-card px-4 py-3 space-y-2 ${s.active ? '' : 'opacity-60'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{s.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {s.summary}{s.exam.count ? ` · ${s.exam.count} Qs` : ''}
+                    {s.active && s.next_day && !s.today_scheduled ? ` · ${tr('next {date}', { date: nextDay(s.next_day) })}` : ''}
+                    {s.active && s.today_scheduled ? ` · ${s.today ? LABEL(s.today.status) : tr('due today')}` : ''}
+                    {!s.active ? ` · ${tr('Paused')}` : ''}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" disabled={working === s.id} onClick={() => act(s.id, () => PlanAPI.setActive(s.id, !s.active))}
+                    className="rounded-full p-2 hover:bg-secondary" title={s.active ? tr('Pause') : tr('Resume')} aria-label={s.active ? tr('Pause') : tr('Resume')}>
+                    {s.active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  </button>
+                  <button type="button" disabled={working === s.id}
+                    onClick={() => { if (confirm(tr('Delete the plan "{t}"?', { t: s.title }))) act(s.id, () => PlanAPI.remove(s.id)); }}
+                    className="rounded-full p-2 hover:bg-secondary text-muted-foreground" title={tr('Delete')} aria-label={tr('Delete')}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <History14 history={s.history} />
+                {start ? (
+                  <button type="button" disabled={!!busy} onClick={() => onStart(start, key)}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-60">
+                    {busy === key && <Loader2 className="w-3 h-3 animate-spin" />}{tr('Start')}
+                  </button>
+                ) : <span className="text-[11px] text-muted-foreground">{tr('Start it in the app')}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-[11px] text-muted-foreground">{tr('Create and edit plans in the Outstagram app.')}</p>
+    </section>
+  );
+}
