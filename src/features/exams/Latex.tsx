@@ -24,7 +24,7 @@ export const Latex = ({ children }: LatexProps) => {
     // Collapse \\command to \command (but keep standalone \\ for row breaks)
     // Regex: look for two backslashes followed by a letter.
     // letters (\\theta) and spacing commands (\\, \\; \\: \\!); a doubled \\, would read as a row break
-    text = text.replace(/\\\\([a-zA-Z,;:!])/g, '\\$1');
+    text = text.replace(/\\\\([a-zA-Z,;:!{}])/g, '\\$1');
 
     // 2. Repair Row Breaks
     // If the LLM outputted quadruple backslashes for row breaks \\\\ (which become \\ in JS),
