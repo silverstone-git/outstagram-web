@@ -76,5 +76,12 @@ export const Latex = ({ children }: LatexProps) => {
     }
   }, [cleanLatex]);
 
-  return <div ref={ref} className="latex-container block w-full min-w-0 overflow-x-auto break-words">{cleanLatex}</div>;
+  // whitespace-pre-line: explanations put steps on separate lines (newlines), like the app shows them.
+  // overflow-y-hidden: overflow-x-auto alone makes the y axis scroll too, and KaTeX fractions sit a pixel or two
+  // taller than the line, so every card grew a tiny vertical scrollbar; py-0.5 keeps descenders from being clipped.
+  return (
+    <div ref={ref} className="latex-container block w-full min-w-0 overflow-x-auto overflow-y-hidden py-0.5 whitespace-pre-line break-words">
+      {cleanLatex}
+    </div>
+  );
 };
