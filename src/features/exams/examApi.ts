@@ -118,17 +118,25 @@ export const ExamAPI = {
     return normalizeExamConfig(cfg);
   },
 
+  /** One client_id per finished exam: the server stores the attempt under it, so the retry after a
+   *  dropped connection returns the saved attempt instead of a duplicate (outstagram#56). */
   async saveAttempt(examId: string | null, result: ExamResult, maxScore: number): Promise<AttemptSummary | null> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/exam-attempts`, {
-      method: 'POST', headers: auth(),
-      body: JSON.stringify({
-        exam_id: examId, exam_title: result.examName, score: result.score, max_score: maxScore,
-        accuracy: result.accuracy, total_questions: result.totalQuestions,
-        total_time_seconds: Math.round(result.totalTimeTaken),
-        result: { ...result, originalConfig: undefined }, // the config duplicates the questions
-      }),
+    const body = JSON.stringify({
+      exam_id: examId, exam_title: result.examName, score: result.score, max_score: maxScore,
+      accuracy: result.accuracy, total_questions: result.totalQuestions,
+      total_time_seconds: Math.round(result.totalTimeTaken),
+      result: { ...result, originalConfig: undefined }, // the config duplicates the questions
+      client_id: crypto.randomUUID(),
     });
-    return handleResponse<AttemptSummary>(r);
+    const post = async () => handleResponse<AttemptSummary>(
+      await fetchWithHandling(`${API_BASE_URL}/exam-attempts`, { method: 'POST', headers: auth(), body }));
+    try {
+      return await post();
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e; // only a network failure is worth one more try
+      await new Promise((ok) => setTimeout(ok, 2000));
+      return post();
+    }
   },
 
   async reviewStatus(): Promise<ReviewStatus | null> {
