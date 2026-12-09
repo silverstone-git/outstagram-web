@@ -12,7 +12,6 @@ Froutstagram is a single-page social media application designed for students to 
 - **AI tutor** on every question, with maths and textbook sources; school students get simpler, NCERT-level answers.
 - **Study plans:** see your scheduled exams and purple streak, the last 14 days of each plan, and start, pause or
   delete a plan (plans are created in the app).
-- **Daily streak** with freezes and a 250-day reward, shared with the app.
 - **Languages:** the site in 10 languages; explanations, hints and the tutor in Hinglish or your chosen language.
 - **Social:** feed, posts, comments, follows and profiles.
 - **On the phone, also offline:** the Android app keeps subjects, past attempts, tutor chats, NCERT chapter notes and
