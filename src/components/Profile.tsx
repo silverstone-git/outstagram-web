@@ -12,7 +12,7 @@ import { ThemeToggle } from '../lib/theme';
 import { openPaywall } from '../features/billing/billing';
 import { EditProfileDialog } from './EditProfile';
 import { AccountData } from './AccountData';
-import { LanguageSettings } from './LanguageUI';
+import { ExamSettings, LanguageSettings } from './LanguageUI';
 import { tr } from '../lib/tr';
 
 interface ProfileProps {
@@ -239,6 +239,8 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         </div>
 
         <LanguageSettings />
+
+        <ExamSettings />
 
         <AccountData username={user.username} onDeleted={onLogout} />
       </div>

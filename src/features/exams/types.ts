@@ -70,6 +70,7 @@ export interface UserAnswer {
   isCorrect: boolean;
   timeSpent: number; // in seconds
   isFlagged?: boolean; // New: Flag for review
+  hintsUsed?: number; // hints revealed during the exam (no score penalty)
 }
 
 export type SWOTAnalysis = {

@@ -1,6 +1,6 @@
 // Language UI: menu, AI-translated badge + disclaimer, report dialog, settings (logic: lib/i18n.ts).
 import { useState } from 'react';
-import { Flag, Languages } from 'lucide-react';
+import { Flag, Languages, Lightbulb } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
@@ -8,7 +8,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 import { Textarea } from './ui/textarea';
-import { disclaimerOf, languageOf, reportTranslation, savePrefs, shortName, useLanguages, usePrefs } from '../lib/i18n';
+import { disclaimerOf, examHintsOn, languageOf, reportTranslation, savePrefs, shortName, useLanguages, usePrefs } from '../lib/i18n';
 import { tr } from '../lib/tr';
 
 /** Translate icon + current language; picks among the enabled languages. */
@@ -102,6 +102,24 @@ export function ReportTranslationDialog({ open, onOpenChange, entityId, lang, fi
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Profile → Exams: "Show hints during exams" (synced `exam_hints`; the app too). */
+export function ExamSettings() {
+  const on = examHintsOn(usePrefs());
+  return (
+    <section className="rounded-xl border border-border bg-card p-4" aria-label={tr('Exams')}>
+      <label className="flex items-center justify-between gap-3">
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="w-4 h-4 text-primary" /> {tr('Show hints during exams')}</span>
+          <span className="block text-xs text-muted-foreground">{tr('A hint button on questions that have hints. Your score stays the same; the result shows where you used hints.')}</span>
+        </span>
+        <input type="checkbox" role="switch" data-testid="exam-hints-switch" className="h-5 w-5 accent-[var(--primary)]" checked={on}
+          onChange={(e) => savePrefs({ exam_hints: e.target.checked ? true : null })
+            .catch((err) => toast.error(err instanceof Error ? err.message : tr('Could not save')))} />
+      </label>
+    </section>
   );
 }
 

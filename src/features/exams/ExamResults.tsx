@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronDown, Clock, MessageCircle, Minus, RotateCcw, Share2, X as XIcon } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Clock, Lightbulb, MessageCircle, Minus, RotateCcw, Share2, X as XIcon } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Progress } from '../../components/ui/progress';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '../../components/ui/drawer';
@@ -132,6 +132,11 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                   <span className={`min-w-0 flex-1 text-sm ${isOpen ? '' : 'line-clamp-2'}`}>{isOpen
                     ? <EquationZone as="span" meta={eq(q, 'question')}><Latex>{q.question}</Latex></EquationZone>
                     : <Latex>{q.question}</Latex>}</span>
+                  {(a?.hintsUsed ?? 0) > 0 && (
+                    <span className="shrink-0 mt-1 inline-flex items-center gap-0.5 text-xs text-primary" title={tr('Used {n} hints', { n: a!.hintsUsed! })}>
+                      <Lightbulb className="w-3.5 h-3.5" />{a!.hintsUsed}
+                    </span>
+                  )}
                   <ChevronDown className={`w-4 h-4 shrink-0 mt-1 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isOpen && (
@@ -177,6 +182,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                             <details className="rounded-lg border border-border p-3">
                               <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
                                 Hints ({hints.length}) <span className="ml-1 align-middle">{marker('hints')}</span>
+                                {(a?.hintsUsed ?? 0) > 0 && <span className="ml-2 font-normal text-primary">{tr('{n} used in the exam', { n: a!.hintsUsed! })}</span>}
                               </summary>
                               <ol className="list-decimal ml-5 mt-2 space-y-1">{hints.map((h, k) => <li key={k}><Latex>{h}</Latex></li>)}</ol>
                             </details>
