@@ -2,6 +2,21 @@
 
 Froutstagram is a single-page social media application designed for students to share their academic achievements, study materials, and collaborate on projects. It provides a platform for students to connect with their peers, showcase their work, and build a community around learning.
 
+**Live:** https://outstagram.aryan.cfd · **Android app:** [outstagram-mobile](https://github.com/silverstone-git/outstagram-mobile) (same account, same data)
+
+## What you can do
+
+- **Exams:** GATE, CSIR NET, TIFR and BARC mocks, past papers and community exams, plus school tracks for NEET UG,
+  JEE Main, CUET UG and CBSE Class 10/12 (subject practice, full and short mocks). Every answer has a step-by-step
+  explanation, and the review shows where you lose marks.
+- **AI tutor** on every question, with maths and textbook sources; school students get simpler, NCERT-level answers.
+- **Study plans:** see your scheduled exams and purple streak, the last 14 days of each plan, and start, pause or
+  delete a plan (plans are created in the app).
+- **Languages:** the site in 10 languages; explanations, hints and the tutor in Hinglish or your chosen language.
+- **Social:** feed, posts, comments, follows and profiles.
+- **On the phone, also offline:** the Android app keeps subjects, past attempts, tutor chats, NCERT chapter notes and
+  mistake flashcards on the phone, and uploads exams finished without internet later.
+
 ## Software Stack
 
 This project is built with a modern web development stack, ensuring a fast, scalable, and maintainable application.
