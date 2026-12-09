@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { RichCaption } from './RichCaption';
-import { Heart, MessageCircle, ArrowLeft, Trash2, Share, Send } from 'lucide-react';
+import { Heart, MessageCircle, ArrowLeft, Trash2, Share2, Send } from 'lucide-react';
 import { sharePost } from '../lib/share';
 import { OutstagramAPI } from '../services/api';
 import type { Post, Comment, Like } from '../services/api';
@@ -194,7 +194,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
             <MessageCircle className="w-6 h-6" />
           </Button>
           <Button variant="ghost" size="icon" aria-label={tr('Share post')} onClick={() => sharePost(post.post_id, post.author)}>
-            <Share className="w-6 h-6" />
+            <Share2 className="w-6 h-6" />
           </Button>
         </div>
         <p className="font-semibold">{likes.length + (isLikedOptimistic && !post.is_liked ? 1 : 0) - (!isLikedOptimistic && post.is_liked ? 1 : 0)} likes</p>
