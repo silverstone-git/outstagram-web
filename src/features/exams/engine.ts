@@ -11,6 +11,7 @@ export interface DraftAnswer {
   labels?: number[]; // MSQ
   text?: string; // NAT
   isFlagged?: boolean;
+  hintsUsed?: number; // hints revealed (Profile setting "Show hints during exams")
 }
 
 /** Unbiased Fisher-Yates (pariksha used sort(random), which skews orderings). */
@@ -146,6 +147,7 @@ export const scoreExam = (
       selectedOptionLabel: a.label ?? null, selectedOptionLabels: a.labels, enteredAnswer: a.text,
       isCorrect: isQuestionCorrect(q, { selectedOptionLabel: a.label, selectedOptionLabels: a.labels, enteredAnswer: a.text }),
       timeSpent: Math.round(questionTimers[q.id] || 0), isFlagged: a.isFlagged,
+      ...(a.hintsUsed ? { hintsUsed: a.hintsUsed } : {}),
     };
   });
   let totalScore = 0, totalCorrect = 0;

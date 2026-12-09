@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Flag, Grid3x3, Languages, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Flag, Grid3x3, Languages, Lightbulb, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Progress } from '../../components/ui/progress';
@@ -10,7 +10,7 @@ import {
 } from '../../components/ui/alert-dialog';
 import { Latex } from './Latex';
 import { AiTranslatedBadge, LanguageMenu, ReportTranslationDialog } from '../../components/LanguageUI';
-import { langFor, languageOf, offerMakeDefault, optionText, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
+import { examHintsOn, langFor, languageOf, offerMakeDefault, optionText, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
 import { OptionBody, StemFigures } from './figures';
 import type { ExamConfig, ExamResult } from './types';
 import {
@@ -21,6 +21,7 @@ import { tr } from '../../lib/tr';
 
 const LETTERS = 'ABCDEFGH';
 const TEXT_FIELDS = ['question', 'options'];
+const TEXT_FIELDS_HINTS = ['question', 'options', 'hints'];
 
 export function ExamRunner({ config: raw, onFinish, onQuit }: {
   config: ExamConfig;
@@ -51,7 +52,8 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
   const [qLangs, setQLangs] = useState<Record<string, string>>({});
   const [reporting, setReporting] = useState(false);
   const ids = useMemo(() => questions.map((x) => x.id), [questions]);
-  const texts = useQuestionTexts(ids, examLang, TEXT_FIELDS);
+  const hintsOn = examHintsOn(prefs);
+  const texts = useQuestionTexts(ids, examLang, hintsOn ? TEXT_FIELDS_HINTS : TEXT_FIELDS);
 
   const commitTime = useCallback(() => {
     const cur = questions[idx];
@@ -200,6 +202,26 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
             {tr('Clear response')}
           </button>
         )}
+        {hintsOn && (q.hints?.length ?? 0) > 0 && (() => {
+          const hints = t?.translated.includes('hints') && t.fields.hints?.length ? t.fields.hints : q.hints!;
+          const n = Math.min(a.hintsUsed ?? 0, hints.length);
+          return (
+            <section className="rounded-xl border border-border bg-secondary/40 p-3 space-y-2" data-testid="exam-hints">
+              {hints.slice(0, n).map((h, k) => (
+                <p key={k} className="flex items-start gap-2 text-sm"><Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-primary" /><span className="min-w-0"><Latex>{h}</Latex></span></p>
+              ))}
+              <div className="flex items-center gap-2">
+                {n < hints.length && (
+                  <button type="button" data-testid="exam-hint-next" onClick={() => setA({ hintsUsed: n + 1 })}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-primary hover:bg-primary/10">
+                    {n === 0 ? <Lightbulb className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />} {n === 0 ? tr('Stuck? Show a hint') : tr('Next hint')}
+                  </button>
+                )}
+                <span className="ml-auto text-xs text-muted-foreground">{tr('{n} of {total} hints', { n, total: hints.length })}</span>
+              </div>
+            </section>
+          );
+        })()}
       </main>
 
       {/* bottom nav */}

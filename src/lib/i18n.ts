@@ -93,11 +93,14 @@ export function usePrefs(): Prefs {
 
 export const langFor = (p: Prefs, s: Surface) => p[`${s}_lang`] || p.lang || 'en';
 
+/** Profile → Exams → "Show hints during exams" (synced `exam_hints`, a boolean; off by default). */
+export const examHintsOn = (p: Prefs): boolean => (p as Record<string, unknown>).exam_hints === true;
+
 /** PATCH /me/preferences (null removes a key). Optimistic; reverts on failure. */
-export async function savePrefs(patch: Record<string, string | null>): Promise<void> {
+export async function savePrefs(patch: Record<string, string | boolean | null>): Promise<void> {
   const before = prefs;
   const next: Prefs = { ...prefs };
-  for (const [k, v] of Object.entries(patch)) { if (v == null) delete next[k]; else next[k] = v; }
+  for (const [k, v] of Object.entries(patch)) { if (v == null) delete next[k]; else next[k] = v as string; }
   prefs = next; emit();
   if ('ui_lang' in patch || 'lang' in patch) void setUiLang(next.ui_lang || next.lang || 'en');
   if (!signedIn()) return;
