@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Grid, Heart, Bookmark, LogOut, GraduationCap, Trophy, Crown, Camera } from 'lucide-react';
+import { Grid, LogOut, GraduationCap, Trophy, Crown, Camera } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { OutstagramAPI } from '../services/api';
@@ -82,7 +81,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         <div className="max-w-md md:max-w-4xl mx-auto flex items-center justify-between">
           <h1 className="min-w-0 truncate text-xl font-bold text-card-foreground">@{user.username}</h1>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label={tr('Plans and Pro')}
+            <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label={tr('Plans and Pro')} title={tr('Plans and Pro')}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary">
               <Crown className="h-5 w-5" />
             </button>
@@ -191,23 +190,10 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         </Card>
 
         {/* Posts Grid */}
-        <Tabs defaultValue="posts" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 bg-card border border-border">
-            <TabsTrigger value="posts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Grid className="w-4 h-4 mr-2" />
-              {tr('Posts')}
-            </TabsTrigger>
-            <TabsTrigger value="liked" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Heart className="w-4 h-4 mr-2" />
-              {tr('Liked')}
-            </TabsTrigger>
-            <TabsTrigger value="saved" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Bookmark className="w-4 h-4 mr-2" />
-              {tr('Saved')}
-            </TabsTrigger>
-          </TabsList>
+        <div className="space-y-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"><Grid className="w-4 h-4" />{tr('Posts')}</h2>
 
-          <TabsContent value="posts" className="space-y-0">
+          <div className="space-y-0">
             {isLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
@@ -248,22 +234,9 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
                 <p className="text-muted-foreground">{tr('No posts yet! Start sharing your academic journey.')}</p>
               </div>
             )}
-          </TabsContent>
+          </div>
 
-          <TabsContent value="liked" className="space-y-4">
-            <div className="text-center py-12">
-              <Heart className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">{tr('Liked posts appear here')}</p>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="saved" className="space-y-4">
-            <div className="text-center py-12">
-              <Bookmark className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">{tr('Saved posts appear here')}</p>
-            </div>
-          </TabsContent>
-        </Tabs>
+        </div>
 
         <LanguageSettings />
 

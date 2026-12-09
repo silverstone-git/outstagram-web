@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RichCaption } from './RichCaption';
-import { Heart, MessageCircle, Share, Bookmark, Trophy, BookOpen, GraduationCap } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Trophy, BookOpen, GraduationCap } from 'lucide-react';
 import { Card, CardContent, CardHeader } from './ui/card';
 import { Button } from './ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
@@ -159,12 +159,9 @@ const PostActions: React.FC<PostActionsProps> = ({ post, onLike }) => (
       </Button>
       <Button variant="ghost" size="sm" aria-label={tr('Share post')} onClick={() => sharePost(post.post_id, post.author)}
         className="p-2 text-muted-foreground hover:text-primary">
-        <Share className="w-6 h-6" />
+        <Share2 className="w-6 h-6" />
       </Button>
     </div>
-    <Button variant="ghost" size="sm" className="p-2 text-muted-foreground hover:text-accent">
-      <Bookmark className="w-6 h-6" />
-    </Button>
   </div>
 );
 
