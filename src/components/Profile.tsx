@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { EmailNewsSettings } from './EmailNewsSettings';
+import { SetupBanner } from './Onboarding';
 import { Grid, LogOut, GraduationCap, Trophy, Crown, Camera } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
@@ -243,6 +244,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
 
         <ExamSettings />
 
+        <SetupBanner />
         <EmailNewsSettings />
 
         <AccountData username={user.username} onDeleted={onLogout} />

@@ -63,6 +63,26 @@ export function TrackPickerDialog({ open, onOpenChange }: { open: boolean; onOpe
   );
 }
 
+/** Profile → shown while no exam is chosen (accounts from before onboarding, or someone who skipped). */
+export function SetupBanner() {
+  const p = usePrefs();
+  const [open, setOpen] = useState(false);
+  if (!prefsLoaded() || p.exam_track) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} data-testid="setup-banner"
+        className="flex w-full items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 p-3 text-left">
+        <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{tr('What are you preparing for?')}</span>
+          <span className="block text-xs text-muted-foreground">{tr('Pick your exam so practice and mock tests fit you.')}</span>
+        </span>
+      </button>
+      <TrackPickerDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
 /** Mounted once in the signed-in app shell. */
 export function Onboarding() {
   const p = usePrefs();
@@ -87,6 +107,14 @@ export function Onboarding() {
     catch (e) { toast.error(e instanceof Error ? e.message : tr('Could not save')); }
     finally { setBusy(false); }
   };
+  // Every step can be skipped (user decision 2026-12-14): the language stays, no exam means Exams asks later.
+  const skip = async () => {
+    if (step === 0) { setStep(1); return; }
+    setBusy(true);
+    try { await savePrefs({ onboarded: true }); setDone(true); }
+    catch (e) { toast.error(e instanceof Error ? e.message : tr('Could not save')); }
+    finally { setBusy(false); }
+  };
   const finish = async () => {
     setBusy(true);
     try { await savePrefs({ exam_track: track, onboarded: true }); setDone(true); toast.success(tr("You're all set. Happy studying!")); }
@@ -98,7 +126,10 @@ export function Onboarding() {
     <Dialog open onOpenChange={() => { /* the two steps can't be dismissed */ }}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto [&>button]:hidden" data-testid="onboarding"
         onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{tr('Step {p0} of 2', { p0: step + 1 })}</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{tr('Step {p0} of 2', { p0: step + 1 })}</p>
+          <Button variant="ghost" size="sm" onClick={skip} disabled={busy} data-testid="onboarding-skip">{tr('Skip')}</Button>
+        </div>
         {step === 0 ? <>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Languages className="h-5 w-5 text-primary" /> {tr('Which language do you want to study in?')}</DialogTitle>
