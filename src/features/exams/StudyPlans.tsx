@@ -3,7 +3,7 @@ import { CalendarClock, Loader2, Pause, Play, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { StartRequest } from './ExamsHome';
 import { tr, uiLang } from '../../lib/tr';
-import { PlanAPI, planStart, type PlanDay, type StudyPlan, type PurpleStatus } from './planApi';
+import { PlanAPI, planStart, planExams, isToday, type PlanDay, type StudyPlan, type PurpleStatus } from './planApi';
 
 const DOT: Record<string, string> = {
   purple: 'bg-purple-500', done: 'bg-primary', frozen: 'bg-sky-400', delayed: 'bg-destructive/70',
@@ -40,6 +40,8 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
     setWorking(id);
     try { await f(); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : tr('Something went wrong')); } finally { setWorking(null); }
   };
+  // 0 = Monday (server); 2024-01-01 was a Monday
+  const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6].map((d) => new Date(2024, 0, 1 + d).toLocaleDateString(uiLang(), { weekday: 'short' }));
   const nextDay = (s: string | null) => s ? new Date(`${s}T00:00:00`).toLocaleDateString(uiLang(), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 
   return (
@@ -58,15 +60,14 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
       )}
       <div className="space-y-2">
         {data.schedules.map((s) => {
-          const start = planStart(s.exam);
-          const key = `plan-${s.id}`;
+          const exams = planExams(s);
           return (
             <div key={s.id} className={`rounded-xl bg-card px-4 py-3 space-y-2 ${s.active ? '' : 'opacity-60'}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium truncate">{s.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {s.summary}{s.exam.count ? ` · ${s.exam.count} Qs` : ''}
+                    {s.summary}{exams.length === 1 && s.exam.count ? ` · ${s.exam.count} Qs` : ''}
                     {s.active && s.next_day && !s.today_scheduled ? ` · ${tr('next {date}', { date: nextDay(s.next_day) })}` : ''}
                     {s.active && s.today_scheduled ? ` · ${s.today ? LABEL(s.today.status) : tr('due today')}` : ''}
                     {!s.active ? ` · ${tr('Paused')}` : ''}
@@ -84,15 +85,30 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
                   </button>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-3">
-                <History14 history={s.history} />
-                {start ? (
-                  <button type="button" disabled={!!busy} onClick={() => onStart(start, key)}
-                    className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-60">
-                    {busy === key && <Loader2 className="w-3 h-3 animate-spin" />}{tr('Start')}
-                  </button>
-                ) : <span className="text-[11px] text-muted-foreground">{tr('Start it in the app')}</span>}
-              </div>
+              <History14 history={s.history} />
+              <ul className="space-y-1">
+                {exams.map((e, i) => {
+                  const start = planStart(e);
+                  const key = `plan-${s.id}-${i}`;
+                  const today = s.active && isToday(s, e);
+                  const days = e.days && s.weekdays && e.days.length < s.weekdays.length
+                    ? e.days.map((d) => WEEKDAYS[d]).join(', ') : '';
+                  return (
+                    <li key={key} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="min-w-0 truncate">
+                        {e.title ?? e.ref ?? e.kind}{e.count ? ` · ${e.count} Qs` : ''}
+                        {days && <span className="text-xs text-muted-foreground"> · {days}</span>}
+                      </span>
+                      {start ? (
+                        <button type="button" disabled={!!busy} onClick={() => onStart(start, key)}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-medium disabled:opacity-60 ${today ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
+                          {busy === key && <Loader2 className="w-3 h-3 animate-spin" />}{tr('Start')}
+                        </button>
+                      ) : <span className="shrink-0 text-[11px] text-muted-foreground">{tr('Start it in the app')}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           );
         })}
