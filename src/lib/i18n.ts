@@ -83,6 +83,9 @@ export function loadPrefs(force = false): void {
     .catch(() => { loaded = 'no'; });
 }
 
+/** True once GET /me answered for this session (so a missing key really means "never chose"). */
+export const prefsLoaded = (): boolean => loaded === 'yes';
+
 /** Forget preferences (sign-out). */
 export function resetPrefs(): void { prefs = {}; loaded = 'no'; emit(); }
 

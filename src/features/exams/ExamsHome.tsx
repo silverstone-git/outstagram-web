@@ -6,13 +6,18 @@ import { SavedEquations, TutorHistory } from './TutorLibrary';
 import { StudyPlans } from './StudyPlans';
 import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
-import { ExamAPI, quotaOut, quotaShort, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
+import { ExamAPI, quotaOut, quotaShort, type ServerPreset, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
 import type { ServerExam } from './types';
 import { t_, tr, uiLang } from '../../lib/tr';
+import { usePrefs } from '../../lib/i18n';
+import { paperFitsTrack, subjectName, trackById, trackOfGroup, trackTitle, type ExamTrack } from './tracks';
+import { TrackPickerDialog } from '../../components/Onboarding';
 
 export type StartRequest =
   | { kind: 'preset'; id: (typeof PRESETS)[number]['id'] }
   | { kind: 'practice'; subject: string }
+  | { kind: 'group'; group: string; title: string }
+  | { kind: 'server-preset'; preset: ServerPreset }
   | { kind: 'community'; examId: string }
   | { kind: 'pyq'; paperId: string }
   | { kind: 'review' };
@@ -35,6 +40,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
     ExamAPI.communityExams().then(setCommunity).catch(() => setCommunity([]));
   }, []);
   const morePages = useMorePages();
+  const track = trackById(usePrefs().exam_track);
+  const [picking, setPicking] = useState(false);
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-8 space-y-6">
@@ -52,6 +59,13 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         )}
       </header>
 
+      <button type="button" onClick={() => setPicking(true)} data-testid="track-chip"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:border-primary">
+        <Crosshair className="w-3.5 h-3.5 text-primary" />{tr('Preparing for {p0}', { p0: trackTitle(track) })}
+        <span className="text-primary font-medium">· {tr('Change')}</span>
+      </button>
+      <TrackPickerDialog open={picking} onOpenChange={setPicking} />
+
       <div role="tablist" aria-label={tr('Question source')} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
         {([['ai', tr('AI practice'), 'Fresh questions every time'], ['pyq', tr('Past papers'), 'Real PYQs, as set']] as const).map(([m, label, sub]) => (
           <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => setMode(m)}
@@ -64,9 +78,14 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
 
       <StudyPlans busy={busy} onStart={onStart} />
 
-      {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} />}
+      {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} track={track} onPractice={() => setMode('ai')} />}
 
-      {mode === 'ai' && <>
+      {mode === 'ai' && track.school && <>
+      <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
+      <SchoolPractice track={track} busy={busy} onStart={onStart} />
+      </>}
+
+      {mode === 'ai' && !track.school && <>
       <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
 
       <Section icon={<BookOpenCheck className="w-4 h-4" />} title={tr('Quick practice')} hint={tr('10 questions · 30 min')}>
@@ -211,11 +230,64 @@ const KEY_LABEL: Record<PyqPaper['key_source'], string> = {
   official: t_('official key'), unofficial: t_('unofficial key'), mixed: t_('partly official key'), none: t_('no key'),
 };
 
-function PastPapers({ busy, onStart }: { busy: string | null; onStart: (r: StartRequest, key: string) => void }) {
-  const [papers, setPapers] = useState<PyqPaper[] | null>(null);
+/** School tracks: whole-subject practice plus the admin-made full and mini mocks for this exam. */
+function SchoolPractice({ track, busy, onStart }: { track: ExamTrack; busy: string | null; onStart: (r: StartRequest, key: string) => void }) {
+  const [presets, setPresets] = useState<ServerPreset[] | null>(null);
+  useEffect(() => { ExamAPI.serverPresets().then(setPresets).catch(() => setPresets([])); }, []);
+  const mine = (presets ?? []).filter((p) => trackOfGroup(p.group)?.id === track.id);
+  return <>
+    <Section icon={<BookOpenCheck className="w-4 h-4" />} title={tr('Practise a subject')} hint={tr('10 questions · 15 min')}>
+      <div className="flex flex-wrap gap-2">
+        {track.subjects.map((g) => {
+          const key = `group:${g}`; const name = subjectName(track, g);
+          return (
+            <button key={g} type="button" disabled={!!busy} onClick={() => onStart({ kind: 'group', group: g, title: name }, key)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm hover:border-primary disabled:opacity-60">
+              {busy === key && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{name}
+            </button>
+          );
+        })}
+      </div>
+    </Section>
+    <Section icon={<Clock className="w-4 h-4" />} title={tr('Full mock tests')}>
+      {presets === null ? <Skeleton /> : mine.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{tr('Mock tests for {p0} are on their way. Practise subjects meanwhile!', { p0: trackTitle(track) })}</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {mine.map((p) => {
+            const key = `server-preset:${p.preset_id}`;
+            return (
+              <button key={p.preset_id} type="button" disabled={!!busy} onClick={() => onStart({ kind: 'server-preset', preset: p }, key)}
+                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-left hover:border-primary disabled:opacity-60">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">{p.description ? `${p.description} · ` : ''}{tr('{p0} min', { p0: p.duration_minutes ?? 60 })}</p>
+                </div>
+                {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </Section>
+  </>;
+}
+
+function PastPapers({ busy, onStart, track, onPractice }: { busy: string | null; onStart: (r: StartRequest, key: string) => void; track: ExamTrack; onPractice: () => void }) {
+  const [all, setPapers] = useState<PyqPaper[] | null>(null);
   const [exam, setExam] = useState<string>('');
   useEffect(() => { ExamAPI.pyqPapers().then(setPapers).catch(() => setPapers([])); }, []);
-  if (papers === null) return <Skeleton />;
+  if (all === null) return <Skeleton />;
+  const papers = all.filter((p) => paperFitsTrack(track, p.exam));
+  if (papers.length === 0 && track.school) {
+    return (
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3" data-testid="pyq-coming-soon">
+        <p className="text-sm">{tr('Past papers for {p0} are on their way.', { p0: trackTitle(track) })}</p>
+        <p className="text-sm text-muted-foreground">{tr('Until they arrive, practise your subjects and take the mock tests.')}</p>
+        <button type="button" onClick={onPractice} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">{tr('Practise subjects')}</button>
+      </div>
+    );
+  }
   if (papers.length === 0) return <p className="text-sm text-muted-foreground">{tr('Past papers are being added. Check back soon.')}</p>;
   const exams = [...new Map(papers.map((p) => [p.exam, p.exam_name])).entries()];
   const shown = papers.filter((p) => !exam || p.exam === exam);

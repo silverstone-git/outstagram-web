@@ -87,7 +87,7 @@ const searchResults = [
   { user_id: 5, username: 'meghna.s', fullname: 'Meghna Sharma', bio: 'CSIR NET 2026', avatar_url: null },
 ];
 const me = { user_id: 1, username: user.username, fullname: user.fullname, bio: user.bio, email: 'aryan@example.com',
-  email_verified: true, verification_required: true, avatar_url: null };
+  email_verified: true, verification_required: true, avatar_url: null, prefs: { lang: 'en', onboarded: true } };
 
 
 // --- admin panel mocks (/admin/) ---
@@ -242,6 +242,8 @@ export const routes = [
   ['GET', /^\/users\/[^/]+\/posts\/\d+/, posts.filter((p) => p.author_user_id === 1)],
   ['GET', /^\/users\/search\?/, searchResults],
   ['GET', /^\/me$/, me],
+  ['GET', /^\/me\/email-news$/, { subscribed: true }],
+  ['GET', /^\/api\/exam_presets$/, []],
   ['PUT', /^\/me$/, me],
   ['GET', /^\/users\/[^/]+$/, profile],
   ['GET', /^\/follow-requests/, followRequests],

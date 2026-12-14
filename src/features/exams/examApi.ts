@@ -85,6 +85,8 @@ export class QuotaError extends Error {
 
 const auth = () => OutstagramAPI.getAuthHeaders();
 
+export interface ServerPreset { preset_id: string; name: string; description?: string; group: string; duration_minutes?: number }
+
 export const ExamAPI = {
   async communityExams(page = 1): Promise<ServerExam[]> {
     const r = await fetchWithHandling(`${API_BASE_URL}/pariksha?page=${page}`);
@@ -137,6 +139,37 @@ export const ExamAPI = {
       await new Promise((ok) => setTimeout(ok, 2000));
       return post();
     }
+  },
+
+  /** Quick practice from a whole topic group (`neet_ug_biology`): no negative marking. */
+  async groupPractice(group: string, title: string, count = 10, minutes = 15): Promise<ExamConfig> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/api/question_bank/group_sample?group=${encodeURIComponent(group)}&count=${count}`);
+    const qs = (await handleResponse<ExamConfig['questions']>(r)) ?? [];
+    if (!qs.length) throw new Error(tr('Questions for {p0} are still being added. Check back soon!', { p0: title }));
+    return normalizeExamConfig({
+      name: tr('{p0} practice', { p0: title }),
+      sections: [{ id: `practice-${group}`, name: title, questions: qs, marking: { positive: 1, negative: 0 } }],
+      settings: { timerHours: 0, timerMinutes: minutes, shuffleQuestions: true, shuffleOptions: true },
+    });
+  },
+
+  /** Published admin presets: JEE / NEET / CUET / CBSE full papers and mini mocks. */
+  async serverPresets(): Promise<ServerPreset[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/api/exam_presets`);
+    return (await handleResponse<ServerPreset[]>(r)) ?? [];
+  },
+
+  /** A preset's paper, sampled by the server (sections may span several subject groups). */
+  async buildPreset(p: ServerPreset): Promise<ExamConfig> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/api/exam_presets/${encodeURIComponent(p.preset_id)}/build`);
+    const d = await handleResponse<{ sections?: ExamConfig['sections'] }>(r);
+    const sections = d?.sections ?? [];
+    if (!sections.reduce((k, s) => k + (s.questions?.length ?? 0), 0)) {
+      throw new Error(tr('Questions for this test are still being added. Try a subject practice instead.'));
+    }
+    const mins = p.duration_minutes ?? 60;
+    return normalizeExamConfig({ name: p.name, sections,
+      settings: { timerHours: Math.floor(mins / 60), timerMinutes: mins % 60, shuffleQuestions: true, shuffleOptions: true } });
   },
 
   async reviewStatus(): Promise<ReviewStatus | null> {

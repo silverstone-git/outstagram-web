@@ -3,6 +3,7 @@ import { Home, User, Plus, Search, GraduationCap, Crown } from 'lucide-react';
 import Cookies from 'js-cookie';
 import { Login } from './components/Login';
 import { VerifyEmailBanner } from './components/VerifyEmailBanner';
+import { Onboarding } from './components/Onboarding';
 import { Dashboard } from './components/Dashboard';
 import { Feed } from './components/Feed';
 import { Profile } from './components/Profile';
@@ -266,6 +267,7 @@ export default function App() {
         {/* Main Content */}
         <div className={immersive ? '' : 'pb-20 md:pb-0 md:pl-20 lg:pl-60'}>
           {!immersive && <VerifyEmailBanner />}
+          <Onboarding />
           {renderScreen()}
         </div>
 

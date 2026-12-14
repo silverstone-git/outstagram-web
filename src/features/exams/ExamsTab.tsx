@@ -37,6 +37,8 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     try {
       const config = r.kind === 'preset' ? await generatePresetExam(r.id)
         : r.kind === 'practice' ? await generatePracticeExam(r.subject)
+          : r.kind === 'group' ? await ExamAPI.groupPractice(r.group, r.title)
+          : r.kind === 'server-preset' ? await ExamAPI.buildPreset(r.preset)
           : r.kind === 'pyq' ? await ExamAPI.pyqPaper(r.paperId)
           : r.kind === 'review' ? await ExamAPI.reviewSession()
             : await ExamAPI.communityExam(r.examId);
