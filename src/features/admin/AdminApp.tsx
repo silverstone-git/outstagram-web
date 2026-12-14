@@ -675,31 +675,135 @@ function PlanEditor({ u, onSave }: { u: UserDetail; onSave: (plan: string, days:
   );
 }
 
+type Tpl = 'custom' | 'welcome' | 'trial';
+const MARKUP_HELP = 'Blank line = new paragraph · "## " heading · "- " bullet · **bold** · [label](https://…) link; a paragraph that is only a link becomes a button.';
+const selectCls = 'h-9 rounded-md border bg-background px-2 text-sm';
+
 function EmailDialog({ open, onClose, u, mail, onSent }: { open: boolean; onClose: () => void; u: UserDetail; mail: boolean; onSent: () => void }) {
+  const [tpl, setTpl] = useState<Tpl>('custom');
+  const [plan, setPlan] = useState<'pro' | 'contributor'>('pro');
+  const [days, setDays] = useState(30);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [promo, setPromo] = useState(false);
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setSubject(''); setBody(`Hi ${u.fullname || u.username},\n\n`); } }, [open, u]);
+  useEffect(() => { if (open) { setTpl('custom'); setSubject(''); setBody(`Hi ${u.fullname || u.username},\n\n`); setPromo(false); setNote(''); } }, [open, u]);
+  useEffect(() => {
+    if (!open || tpl === 'custom') return;
+    let gone = false;
+    call<{ welcome: { subject: string; body: string; already_sent: boolean }; trial: { subject: string; body: string; already_sent: boolean }; unsubscribed: boolean }>(
+      `/admin/users/${u.user_id}/email/templates?plan=${plan}&days=${days}`)
+      .then((r) => {
+        if (gone) return;
+        const t = r[tpl]; setSubject(t.subject); setBody(t.body);
+        setNote([t.already_sent ? `Already sent this ${tpl === 'trial' ? `${plan} trial` : 'welcome'} to this user.` : '',
+          tpl === 'trial' && r.unsubscribed ? 'This user unsubscribed from news and offers.' : ''].filter(Boolean).join(' '));
+      }).catch((e) => toast.error(errMsg(e)));
+    return () => { gone = true; };
+  }, [open, tpl, plan, days, u.user_id]);
   const send = async () => {
     setBusy(true);
     try {
-      await call(`/admin/users/${u.user_id}/email`, { method: 'POST', json: { subject, body } });
-      toast.success(`Email sent to ${u.email}`); onSent(); onClose();
+      if (tpl === 'custom') {
+        await call(`/admin/users/${u.user_id}/email`, { method: 'POST', json: { subject, body, promotional: promo } });
+      } else {
+        const r = await call<{ sent: boolean; error?: string }>(`/admin/users/${u.user_id}/email/template`,
+          { method: 'POST', json: { template: tpl, plan, days, subject, body } });
+        if (!r.sent) throw new Error(r.error || 'not sent');
+      }
+      toast.success(tpl === 'trial' ? `${plan} for ${days} days granted · email sent to ${u.email}` : `Email sent to ${u.email}`);
+      onSent(); onClose();
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader><DialogTitle>Email @{u.username}</DialogTitle><DialogDescription>To {u.email}. Signed “— the Outstagram team”.</DialogDescription></DialogHeader>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader><DialogTitle>Email @{u.username}</DialogTitle><DialogDescription>To {u.email}. From “Outstagram”, replies go to support.</DialogDescription></DialogHeader>
         {!mail && <p className="text-sm text-orange-600">Email isn't configured on the server yet.</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Template" className={selectCls} value={tpl} onChange={(e) => setTpl(e.target.value as Tpl)}>
+            <option value="custom">Custom message</option>
+            <option value="welcome">Welcome to Outstagram</option>
+            <option value="trial">Free trial + ask for feedback</option>
+          </select>
+          {tpl === 'trial' && <>
+            <select aria-label="Plan" className={selectCls} value={plan} onChange={(e) => setPlan(e.target.value as 'pro' | 'contributor')}>
+              <option value="pro">Pro</option><option value="contributor">Contributor</option>
+            </select>
+            <Input aria-label="Days" type="number" min={1} max={365} className="w-20" value={days} onChange={(e) => setDays(Math.max(1, Math.min(365, +e.target.value || 30)))} />
+            <span className="text-xs text-muted-foreground">days, granted when you press Send</span>
+          </>}
+          {tpl === 'custom' && <Label htmlFor="promo" className="flex items-center gap-2 text-sm"><Checkbox id="promo" checked={promo} onCheckedChange={(v) => setPromo(v === true)} /> News or offer (adds an unsubscribe link)</Label>}
+        </div>
+        {note && <p className="text-sm text-orange-600">{note}</p>}
         <Input placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} />
-        <Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} />
+        <Textarea rows={14} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} className="font-mono text-xs" />
+        <p className="text-xs text-muted-foreground">{MARKUP_HELP}</p>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={send} disabled={busy || !subject.trim() || !body.trim()}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Send</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type Draft = { subject: string; body: string; since: string; ref: string; audience: number; commits: { repo: string; title: string; date: string }[] };
+
+function MailTab({ mail }: { mail: boolean }) {
+  const [since, setSince] = useState('');
+  const [d, setD] = useState<Draft | null>(null);
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const draft = async () => {
+    setBusy(true); setConfirm(false);
+    try {
+      const r = await call<Draft>('/admin/mail/whats-new/draft', { method: 'POST', json: since ? { since } : {} });
+      setD(r); setSubject(r.subject); setBody(r.body); if (!since) setSince(r.since);
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  const send = async () => {
+    if (!d) return;
+    if (!confirm) { setConfirm(true); return; }
+    setBusy(true);
+    try {
+      const r = await call<{ audience: number; sending: boolean }>('/admin/mail/whats-new/send', { method: 'POST', json: { subject, body, ref: d.ref, dry_run: false } });
+      toast.success(`Sending to ${r.audience} people, one per second`); setConfirm(false);
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-3">
+        <h2 className="text-lg font-semibold">What's new email</h2>
+        <p className="text-sm text-muted-foreground">Drafted from the commit messages on main of outstagram-web and outstagram-mobile, rewritten into plain bullets. Edit it, then send. It goes to confirmed accounts that haven't unsubscribed, once per person per draft. Write {'{name}'} for the first name.</p>
+        {!mail && <p className="text-sm text-orange-600">Email isn't configured on the server yet.</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="since" className="text-sm">Changes since</Label>
+          <Input id="since" type="date" className="w-44" value={since} onChange={(e) => setSince(e.target.value)} />
+          <Button onClick={draft} disabled={busy} variant="outline">{busy && <Loader2 className="h-4 w-4 animate-spin" />} Draft from commits</Button>
+        </div>
+        {d && <>
+          <Input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} aria-label="Subject" />
+          <Textarea rows={16} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} className="font-mono text-xs" aria-label="Body" />
+          <p className="text-xs text-muted-foreground">{MARKUP_HELP}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={send} disabled={busy || !mail || !subject.trim() || !body.trim()} variant={confirm ? 'destructive' : 'default'}>
+              <Mail className="h-4 w-4" /> {confirm ? `Really send to ${d.audience} people?` : `Send to ${d.audience} people`}
+            </Button>
+            {confirm && <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>}
+          </div>
+        </>}
+      </div>
+      {d && <aside className="rounded-md border p-3 text-sm">
+        <h3 className="mb-2 font-medium">{d.commits.length} commits since {d.since}</h3>
+        <ul className="grid max-h-[60vh] gap-1 overflow-auto text-xs">
+          {d.commits.map((c, i) => <li key={i}><span className="text-muted-foreground">{c.date} · {c.repo}</span><br />{c.title}</li>)}
+        </ul>
+      </aside>}
+    </div>
   );
 }
 
@@ -898,6 +1002,7 @@ function Panel({ me, onSignOut }: { me: Session; onSignOut: () => void }) {
     { id: 'queue', label: 'Review queue', icon: <FlagIcon className="h-4 w-4" />, count: queueCount },
     { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" />, count: ov.data?.suspicious },
     { id: 'posts', label: 'Posts', icon: <FileText className="h-4 w-4" /> },
+    { id: 'mail', label: 'Email', icon: <Mail className="h-4 w-4" /> },
     { id: 'audit', label: 'Audit log', icon: <FileText className="h-4 w-4" /> },
   ], [queueCount, ov.data?.suspicious]);
   return (
@@ -933,6 +1038,7 @@ function Panel({ me, onSignOut }: { me: Session; onSignOut: () => void }) {
           <TabsContent value="queue"><QueueTab mail={mail} onUser={setUserId} refreshOverview={bump} /></TabsContent>
           <TabsContent value="users"><UsersTab mail={mail} onUser={setUserId} initialFilter={userFilter} version={version} /></TabsContent>
           <TabsContent value="posts"><PostsTab mail={mail} onUser={setUserId} version={version} /></TabsContent>
+          <TabsContent value="mail"><MailTab mail={mail} /></TabsContent>
           <TabsContent value="audit"><AuditTab onUser={setUserId} version={version} /></TabsContent>
         </Tabs>
       </main>
