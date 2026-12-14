@@ -8,8 +8,16 @@ export interface PlanDay { day: string; status: 'purple' | 'done' | 'frozen' | '
 export interface StudyPlan {
   id: number; title: string; active: boolean; summary: string; next_day: string | null; today_scheduled: boolean;
   today: { status: string; questions: number } | null; history: PlanDay[];
-  exam: { kind: string; ref?: string; title?: string; count?: number; minutes?: number };
+  exam: PlanExam;
+  /** Several exams per plan (server 2026-12-14); `days` = the weekdays (0 = Mon) that exam runs on. */
+  exams?: PlanExam[]; today_exams?: PlanExam[]; weekdays?: number[];
 }
+export interface PlanExam { kind: string; ref?: string; title?: string; count?: number; minutes?: number; days?: number[] }
+
+/** Every exam of a plan (older servers only send `exam`). */
+export const planExams = (s: StudyPlan): PlanExam[] => (s.exams?.length ? s.exams : [s.exam]);
+export const isToday = (s: StudyPlan, e: PlanExam): boolean =>
+  s.today_exams ? s.today_exams.some((t) => t.kind === e.kind && (t.ref ?? '') === (e.ref ?? '')) : s.today_scheduled;
 export interface PurpleStatus { current: number; longest: number; min_questions: number; scheduled_today: boolean; today_questions: number; today_purple: boolean; has_schedules: boolean }
 
 const auth = () => OutstagramAPI.getAuthHeaders();
@@ -32,7 +40,7 @@ export const PlanAPI = {
 };
 
 /** What a plan starts on the web; null = only the app can run it (school groups, admin mocks, saved papers). */
-export function planStart(e: StudyPlan['exam']): StartRequest | null {
+export function planStart(e: PlanExam): StartRequest | null {
   const ref = e.ref ?? '';
   switch (e.kind) {
     case 'subject': return { kind: 'practice', subject: ref };
