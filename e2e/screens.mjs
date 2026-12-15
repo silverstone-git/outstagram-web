@@ -174,6 +174,48 @@ const screens = [
     await p.getByText('ignores the zero-point energy', { exact: false }).waitFor();
     await p.waitForTimeout(400);
   }],
+  ['exam-chat-stream', true, async (p) => {
+    await answerAndSubmit(p);
+    await p.locator('article button[aria-expanded]').first().click();
+    await p.getByRole('button', { name: 'Ask the AI tutor' }).click();
+    // a slow stream (the fixture route answers at once): long reply, one paragraph every 120 ms
+    await p.evaluate(() => {
+      const orig = window.fetch;
+      window.fetch = (url, init) => {
+        if (!String(url).includes('/chat/stream')) return orig(url, init);
+        const enc = new TextEncoder();
+        const ev = (e, d) => enc.encode(`event: ${e}\ndata: ${JSON.stringify(d)}\n\n`);
+        const body = new ReadableStream({ async start(c) {
+          c.enqueue(ev('meta', { citations: [], skills: ['physics'] }));
+          for (let i = 1; i <= 60; i++) {
+            await new Promise((r) => setTimeout(r, 120));
+            c.enqueue(ev('delta', { text: `Paragraph ${i}: the oscillator keeps a zero-point energy.\n\n` }));
+          }
+          window.__streamDone = true; // leave the stream open: the screen shows it mid-answer
+        } });
+        return Promise.resolve(new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
+      };
+    });
+    await p.getByRole('button', { name: 'Why is my answer wrong?' }).click();
+    await p.getByText('Paragraph 25:', { exact: false }).waitFor();
+    const pos = () => p.evaluate(() => {
+      const box = document.querySelector('[data-turn="last-user"]').closest('.overflow-y-auto');
+      const u = document.querySelector('[data-turn="last-user"]').getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      return { userTop: u.top - b.top, gap: box.scrollHeight - box.scrollTop - box.clientHeight };
+    });
+    let q = await pos();
+    if (q.userTop < -2 || q.userTop > 60) throw new Error(`question not kept at the top while streaming: ${JSON.stringify(q)}`);
+    if (q.gap < 100) throw new Error(`view followed the stream: ${JSON.stringify(q)}`);
+    if (!(await p.locator('.stream-dot').count())) throw new Error('no streaming dot');
+    await p.getByTestId('chat-jump').click();
+    await p.waitForTimeout(1500);
+    q = await pos();
+    if (q.gap > 40) throw new Error(`jump to bottom did not follow the stream: ${JSON.stringify(q)}`);
+    await p.getByText('Paragraph 45:', { exact: false }).waitFor();
+    q = await pos();
+    if (q.gap > 40) throw new Error(`stopped following: ${JSON.stringify(q)}`);
+  }],
   ['exam-chat-favourite', true, async (p) => {
     await answerAndSubmit(p);
     await p.locator('article button[aria-expanded]').first().click();
