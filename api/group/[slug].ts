@@ -1,4 +1,4 @@
-// Vercel Edge Function behind study-group links. vercel.json rewrites /g/<slug> here; it fetches the
+// Vercel Edge Function behind study-group links (api/group/[slug].ts, rewritten from /g/<slug> by vercel.json). It fetches the
 // app shell and injects Open Graph / Twitter tags from outsie's public group API, so WhatsApp,
 // Instagram and Telegram previews show the group's name, description and 1080×1920 card. The React
 // app boots from the same HTML and renders GroupPage from the browser's pathname
@@ -70,7 +70,13 @@ function htmlResponse(html: string, status: number, cacheControl: string): Respo
 
 export default async function handler(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const rawSlug = url.searchParams.get('slug') || '';
+  // vercel.json rewrites /g/:slug (and /g/:slug/) to /api/group/:slug. The dynamic segment is the
+  // last pathname segment (also in the slug query param); ?code=…&ref=… are forwarded unchanged.
+  let rawSlug = url.searchParams.get('slug') || '';
+  if (!rawSlug) {
+    const seg = url.pathname.split('/').filter(Boolean).pop() || '';
+    try { rawSlug = decodeURIComponent(seg); } catch { rawSlug = ''; }
+  }
   const slug = /^[A-Za-z0-9-]{1,64}$/.test(rawSlug) ? rawSlug : '';
   const code = url.searchParams.get('code') || '';
   const api = (process.env.OUTSIE_API_BASE || process.env.VITE_API_BASE_URL || DEFAULT_API).replace(/\/+$/, '');
