@@ -19,11 +19,21 @@ function resetIn(q: Quota | null): string {
   return tr(' Next prompt in ~{mins} min.', { mins });
 }
 
-// Skill list is the same for every question: fetch once per page load.
-let skillsCache: Promise<{ skills: Skill[]; default: string }> | null = null;
-const loadSkills = () => (skillsCache ??= ExamAPI.skills().catch(() => { skillsCache = null; return { skills: [], default: 'physics' }; }));
+// Skills + the defaults for a topic (the server maps topic groups to books, e.g. NEET biology -> NCERT biology),
+// fetched once per topic per page load.
+type SkillInfo = { skills: Skill[]; default: string; defaults?: string[] };
+const skillsCache = new Map<string, Promise<SkillInfo>>();
+const loadSkills = (topic?: string) => {
+  const k = topic ?? '';
+  let p = skillsCache.get(k);
+  if (!p) {
+    p = ExamAPI.skills(topic).catch(() => { skillsCache.delete(k); return { skills: [], default: 'physics' }; });
+    skillsCache.set(k, p);
+  }
+  return p;
+};
 
-/** Guess the skill from the question's topic ("Quantum Mechanics" -> physics needs a hint, so fall back to default). */
+/** Older servers (no `defaults`): guess the skill from the topic name, else the default. */
 function guessSkill(skills: Skill[], fallback: string, topic?: string): string {
   const t = (topic || '').toLowerCase();
   return skills.find((s) => t.includes(s.skill.replace(/-/g, ' ')))?.skill ?? fallback;
@@ -72,10 +82,10 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   }, [attemptId, questionId]);
   useEffect(() => {
     let live = true;
-    loadSkills().then((d) => {
+    loadSkills(topic).then((d) => {
       if (!live) return;
       setSkills(d.skills);
-      setChosen([guessSkill(d.skills, d.default, topic)]);
+      setChosen(d.defaults?.length ? d.defaults : [guessSkill(d.skills, d.default, topic)]);
     });
     return () => { live = false; };
   }, [topic]);

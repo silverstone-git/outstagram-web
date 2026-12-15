@@ -283,9 +283,11 @@ export const ExamAPI = {
     return done;
   },
 
-  async skills(): Promise<{ skills: Skill[]; default: string }> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/ai/skills`, { headers: auth() });
-    return (await handleResponse<{ skills: Skill[]; default: string }>(r)) ?? { skills: [], default: 'physics' };
+  /** With `topic`, `defaults` are the skills the tutor uses for that question (its topic group's mapping). */
+  async skills(topic?: string): Promise<{ skills: Skill[]; default: string; defaults?: string[] }> {
+    const q = topic ? `?topic=${encodeURIComponent(topic.slice(0, 300))}` : '';
+    const r = await fetchWithHandling(`${API_BASE_URL}/ai/skills${q}`, { headers: auth() });
+    return (await handleResponse<{ skills: Skill[]; default: string; defaults?: string[] }>(r)) ?? { skills: [], default: 'physics' };
   },
 
   async threads(): Promise<{ threads: ChatThread[]; usage: ThreadUsage }> {
