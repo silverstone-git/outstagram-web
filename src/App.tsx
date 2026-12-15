@@ -17,7 +17,8 @@ import { Paywall } from './features/billing/Paywall';
 import { Landing } from './features/public/Landing';
 import { PolicyPage } from './features/public/PolicyPages';
 import { PublicLayout } from './features/public/PublicLayout';
-import { currentPublicPage, emailLink, pageHref, sharedPostId, sharedProfileName } from './features/public/routes';
+import { currentGroupLink, currentPublicPage, emailLink, herePath, pageHref, sharedPostId, sharedProfileName } from './features/public/routes';
+import { GroupPage } from './features/public/GroupPage';
 import { EmailLinkPage } from './components/EmailLinkPage';
 import { UserProfileView } from './components/UserProfile';
 import { onOpenPost, onOpenProfile } from './lib/nav';
@@ -96,10 +97,14 @@ export default function App() {
   }, [isAuthenticated]);
 
   const handleLoginSuccess = (user: ApiUser) => {
-    if (new URLSearchParams(window.location.search).has('login')) window.history.replaceState(null, '', pageHref(''));
+    const params = new URLSearchParams(window.location.search);
+    // Signing in from a study-group invite comes back to that group (survives the Google redirect too).
+    const next = params.get('next') || OutstagramAPI.takeLoginNext();
+    if (params.has('login')) window.history.replaceState(null, '', pageHref(''));
     setIsAuthenticated(true);
     setCurrentUser(user);
     localStorage.setItem('outstagram_user', JSON.stringify(user));
+    if (next && next.startsWith('/') && !next.startsWith('//')) window.location.href = next;
   };
 
   const handleLogout = () => {
@@ -197,6 +202,22 @@ export default function App() {
     // Public pages (/pricing, /terms, /privacy, /refunds, /contact) work signed in or out.
     const publicPage = currentPublicPage();
     const toApp = () => { window.location.href = pageHref(''); };
+
+    // Study-group invite links (/g/<slug>?ref=…[&code=…]): work signed in or out. On Vercel the edge
+    // function api/group.ts serves this shell with Open Graph tags; the page itself renders here.
+    const groupLink = currentGroupLink();
+    if (groupLink) {
+      return (
+        <>
+          <PublicLayout loggedIn={isAuthenticated} onLogin={toApp}>
+            <GroupPage link={groupLink} isAuthenticated={isAuthenticated} username={currentUser?.username ?? null}
+              onLoginToJoin={() => navigate(`${pageHref('')}?login&next=${encodeURIComponent(herePath())}`)}
+              onOpenApp={toApp} />
+          </PublicLayout>
+          <Toaster />
+        </>
+      );
+    }
     if (publicPage) {
       return (
         <PublicLayout loggedIn={isAuthenticated} onLogin={toApp}>

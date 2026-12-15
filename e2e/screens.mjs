@@ -81,6 +81,15 @@ const screens = [
     if (new URL(p.url()).search) throw new Error('link params left in the URL: ' + p.url());
   }],
   ['contact', false, async (p) => { await p.goto(ORIGIN + BASE + 'contact/', { waitUntil: 'networkidle' }); }],
+  // Study-group invite page beforehand: signed out ("Log in to join") and as a member ("You're in!")
+  ['group', false, async (p) => {
+    await p.goto(ORIGIN + BASE + 'g/neet-warriors-abc123?ref=riya', { waitUntil: 'networkidle' });
+    await p.getByText('Meera Nair').waitFor();
+  }],
+  ['group-joined', true, async (p) => {
+    await p.goto(ORIGIN + BASE + 'g/neet-warriors-abc123?ref=riya', { waitUntil: 'networkidle' });
+    await p.getByText("You're in!").waitFor();
+  }],
   ['home', true, nav('Home')],
   ['home-light', true, async (p) => { await nav('Home')(p); await p.getByRole('switch', { name: /light mode/i }).first().click(); await p.waitForTimeout(300); }],
   ['explore', true, nav('Explore')],

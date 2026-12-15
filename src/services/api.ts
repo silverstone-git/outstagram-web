@@ -208,7 +208,21 @@ export class OutstagramAPI {
   // Sessions: a 30-minute access token (cookie) + a rotating 60-day refresh token (localStorage).
   // fetchWithHandling refreshes shortly before expiry and once more after a 401, so the user stays signed in.
   private static REFRESH_KEY = 'outstagram_refresh';
+  private static NEXT_KEY = 'outstagram_login_next';
   private static refreshing: Promise<boolean> | null = null;
+
+  /** Where to go after signing in (e.g. back to a study-group invite); survives the Google redirect. */
+  static rememberLoginNext(): void {
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next && next.startsWith('/') && !next.startsWith('//')) sessionStorage.setItem(this.NEXT_KEY, next);
+    else sessionStorage.removeItem(this.NEXT_KEY);
+  }
+
+  static takeLoginNext(): string | null {
+    const next = sessionStorage.getItem(this.NEXT_KEY);
+    sessionStorage.removeItem(this.NEXT_KEY);
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+  }
 
   /** Accepts a token string or a sign-in response (which also carries the refresh token). */
   private static setAuthToken(tokenOrSession: string | Partial<AuthResponse>): void {
@@ -428,6 +442,7 @@ export class OutstagramAPI {
   }
 
   static async startSocialLogin(supabaseUrl: string, provider: string): Promise<void> {
+    this.rememberLoginNext();
     const b64url = (bytes: Uint8Array) =>
       btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -987,4 +1002,88 @@ export class OutstagramAPI {
     });
     return (await handleResponse<UserSearchResult[]>(r)) ?? [];
   }
+
+  // ---- Study groups G1 (outstagram_mobile/docs/study-groups.md; server: src/repository/groups.py) ----
+
+  /** A group's public page data. No auth needed; `code` unlocks a private group's description. */
+  static async getPublicGroup(slug: string, code?: string | null): Promise<PublicGroup> {
+    const q = code ? `?code=${encodeURIComponent(code)}` : '';
+    const r = await fetchWithHandling(`${API_BASE_URL}/public/groups/${encodeURIComponent(slug)}${q}`);
+    const g = await handleResponse<PublicGroup>(r);
+    if (!g) throw new Error(tr('Group not found'));
+    return g;
+  }
+
+  /** Join a group (POST /groups/{slug}/join). `ref` is the member whose invite link brought them in. */
+  static async joinGroup(slug: string, opts?: { code?: string | null; ref?: string | null }): Promise<GroupDetail> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}/join`, {
+      method: 'POST', headers: this.getAuthHeaders(),
+      body: JSON.stringify({ code: opts?.code ?? null, ref: opts?.ref ?? null }),
+    });
+    const d = await handleResponse<GroupDetail>(r);
+    if (!d) throw new Error(tr('Could not join the group'));
+    return d;
+  }
+
+  /** The group's member view (roster with purple streaks, invite code) if you are in it, else null
+   *  (GET /groups/{slug}: 200 member, 403 not a member). */
+  static async getMyGroup(slug: string): Promise<GroupDetail | null> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}`, { headers: this.getAuthHeaders() });
+    if (r.status === 403 || r.status === 404) return null;
+    return handleResponse<GroupDetail>(r);
+  }
+}
+
+// --- study groups (G1) ---------------------------------------------------------------------------------
+
+export interface GroupPurple {
+  current: number;
+  longest: number;
+  scheduled_today: boolean;
+  today_questions: number;
+  min_questions?: number;
+  today_purple: boolean;
+  today_status: 'done' | 'pending' | 'rest';
+  has_schedules: boolean;
+}
+
+export interface GroupMember {
+  username: string;
+  fullname: string;
+  avatar_url?: string | null;
+  role: string;
+  purple: GroupPurple;
+  joined_at?: string;
+}
+
+export interface PublicGroup {
+  slug: string;
+  name: string;
+  visibility: string;
+  track?: string | null;
+  member_count: number;
+  max_members: number;
+  creator: { username: string; fullname: string; avatar_url?: string | null };
+  created_at: string;
+  card_url: string;
+  private: boolean;
+  invite_valid: boolean;
+  description: string;
+  members: GroupMember[];
+  combined_purple_days?: number;
+}
+
+export interface GroupDetail {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  visibility: string;
+  track?: string | null;
+  member_count: number;
+  max_members: number;
+  invite_code?: string | null;
+  creator: { username: string; fullname: string; avatar_url?: string | null };
+  members: GroupMember[];
+  me: { role: string; joined_at: string };
 }

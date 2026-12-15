@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/g/:slug", "destination": "/api/group?slug=:slug" },
+    { "source": "/g/:slug/", "destination": "/api/group?slug=:slug" }
+  ]
+}
