@@ -18,7 +18,12 @@ Last updated: 2026-12-01 (user QA passed on web + app; Razorpay live; languages 
    - [x] Phase 3 (2026-12-01): app + site text in 10 languages (`tr('English')`, `public/i18n/<code>.json`), the
          app's first-run language picker, Profile → Languages "Site text". Left: text mixed with {expressions}
          in one JSX node, server error messages
-2. [ ] **Pariksha admin: a real LaTeX render check before publishing.** Today it's partial: forge drafts get
+2. [x] **Pariksha admin: a real LaTeX render check before publishing.** (DONE 2026-12-15, pariksha #13: shared
+   `src/latexCheck.ts` — `cleanLatex` extracted from `Latex.tsx`, then KaTeX `renderToString` with
+   `throwOnError: true` per math segment plus unbalanced delimiters; stem/options+feedback/explanation/hints.
+   Shown on forge drafts, past-paper questions, bank cards, community exam cards and the translation editor;
+   confirm required before forge approve, past-paper publish, exam-type publish, JSON upload, question save
+   and translation save. Cloud generation logs warnings. `bun test` in CI.) Was partial: forge drafts get
    regex checks (unbalanced `$`, leftover `{p.*}` placeholders, glued numbers, garbled units) and past papers
    only check `$` balance in the stem. Manual add/edit, Cloud generation and JSON upload get nothing, and
    nothing runs KaTeX: the admin preview shows a broken formula in red (`throwOnError: false`) but publishing
