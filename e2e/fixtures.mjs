@@ -181,7 +181,25 @@ $$
 const note = (url) => { const id = Number(new URL(url).pathname.split('/').pop()); const n = notesList.find((x) => x.topic_id === id) ?? notesList[0];
   return { ...n, topic: 'kinematics', markdown: noteBody, updated_at: ago(30) }; };
 
+// Study group G1 public page (/g/<slug>) and the member view of the same group.
+const groupMembers = [
+  { username: 'aryan', fullname: 'Aryan Demo', avatar_url: null, role: 'owner', purple: { current: 12, longest: 21, scheduled_today: true, today_questions: 20, min_questions: 20, today_purple: true, today_status: 'done', has_schedules: true } },
+  { username: 'meera', fullname: 'Meera Nair', avatar_url: null, role: 'member', purple: { current: 8, longest: 9, scheduled_today: true, today_questions: 11, min_questions: 20, today_purple: false, today_status: 'pending', has_schedules: true } },
+  { username: 'riya', fullname: 'Riya Kapoor', avatar_url: null, role: 'member', purple: { current: 0, longest: 4, scheduled_today: false, today_questions: 0, min_questions: 20, today_purple: false, today_status: 'rest', has_schedules: true } },
+];
+export const publicGroup = {
+  slug: 'neet-warriors-abc123', name: 'NEET Warriors', description: 'Daily 20 questions together before the boards. Physics, Chemistry, Biology.',
+  visibility: 'public', track: 'neet_ug', member_count: 3, max_members: 20,
+  creator: { username: 'aryan', fullname: 'Aryan Demo', avatar_url: null }, created_at: ago(20),
+  card_url: '/public/groups/neet-warriors-abc123/card.png', private: false, invite_valid: true,
+  members: groupMembers, combined_purple_days: 20,
+};
+export const myGroup = { ...publicGroup, id: 1, invite_code: null, me: { role: 'member', joined_at: ago(2) },
+  members: groupMembers.map((m, i) => ({ ...m, joined_at: ago(3 - i) })) };
+
 export const routes = [
+  ['GET', /^\/public\/groups\/[^/?]+$/, publicGroup],
+  ['GET', /^\/groups\/neet-warriors-abc123$/, myGroup],
   ['GET', /^\/notes\?/, notesList],
   ['GET', /^\/notes\/\d+/, note],
   ['GET', /^\/languages$/, languages],

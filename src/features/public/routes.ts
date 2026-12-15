@@ -40,6 +40,27 @@ export function emailLink(): EmailLink | null {
 export const profileHref = (name: string) => `${window.location.origin}${base}/u/?name=${encodeURIComponent(name)}`;
 export const postHref = (id: string) => `${window.location.origin}${base}/p/?id=${encodeURIComponent(id)}`;
 
+// Study groups: <base>/g/<slug>?ref=<username>[&code=<invite code>] (docs/study-groups.md). On Vercel the
+// path is rewritten to the edge function api/group.ts (vercel.json), which injects Open Graph tags into
+// the app shell; the app then renders GroupPage from the pathname. Static hosts fall back to the SPA.
+export type GroupLink = { slug: string; code: string | null; ref: string | null };
+export function currentGroupLink(): GroupLink | null {
+  const rest = window.location.pathname.slice(base.length).replace(/^\/+|\/+$/g, '');
+  const m = /^g\/([A-Za-z0-9-]{1,64})$/.exec(rest);
+  if (!m) return null;
+  const q = new URLSearchParams(window.location.search);
+  return { slug: m[1], code: q.get('code') || null, ref: q.get('ref') || null };
+}
+export function groupHref(slug: string, opts?: { code?: string | null; ref?: string | null }): string {
+  const q = new URLSearchParams();
+  if (opts?.ref) q.set('ref', opts.ref);
+  if (opts?.code) q.set('code', opts.code);
+  const s = q.toString();
+  return `${window.location.origin}${base}/g/${encodeURIComponent(slug)}${s ? `?${s}` : ''}`;
+}
+/** The path+query to return to after signing in (used by the group page's "Log in to join"). */
+export const herePath = () => window.location.pathname + window.location.search;
+
 // Business contact details shown on the policy pages and footer.
 export const CONTACT = {
   brand: 'Outstagram',
