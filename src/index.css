@@ -227,3 +227,14 @@ html {
 .eq-highlight { animation: eq-highlight 3s ease-in-out; border-radius: 0.4em; }
 
 @keyframes adminbar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+/* Tutor streaming indicator: a soft white (dark theme) / black (light) dot that breathes. */
+.stream-dot {
+  display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 9999px; flex-shrink: 0;
+  background: var(--foreground); animation: stream-breathe 1.4s ease-in-out infinite;
+}
+@keyframes stream-breathe {
+  0%, 100% { opacity: 0.22; transform: scale(0.78); }
+  50% { opacity: 0.85; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .stream-dot { animation: none; opacity: 0.6; } }

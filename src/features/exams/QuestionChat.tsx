@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Library, Loader2, SendHorizonal, Settings2, Sparkles } from 'lucide-react';
+import { ArrowDown, BookOpen, Library, SendHorizonal, Settings2, Sparkles } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Textarea } from '../../components/ui/textarea';
 import { TutorMarkdown } from './TutorMarkdown';
@@ -63,6 +63,25 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const [skills, setSkills] = useState<Skill[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Scrolling: a new question scrolls to the top of the answer and stays there while it streams (read from the
+  // start). Only when the student goes to the very bottom (scroll or the arrow button) does the view follow the
+  // stream; scrolling up again stops following.
+  const follow = useRef(true);
+  const ignoreUntil = useRef(0); // our own scrolls don't count as the student's
+  const [showJump, setShowJump] = useState(false);
+  const atBottom = () => { const el = scrollRef.current; return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 32; };
+  const toBottom = (smooth = false) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    ignoreUntil.current = Date.now() + (smooth ? 700 : 120);
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const onScroll = () => {
+    const b = atBottom();
+    setShowJump(!b);
+    if (Date.now() > ignoreUntil.current) follow.current = b;
+  };
   const [prefs] = useTutorPrefs();
   const [options, setOptions] = useState<AIOptions | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -92,11 +111,13 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const focused = useRef(false);
   useEffect(() => {
     if (focus && !focused.current) return; // wait for the jump to the saved equation
-    endRef.current?.scrollIntoView({ block: 'end' });
+    if (follow.current) toBottom();
+    setShowJump(!atBottom());
   }, [messages, busy, focus]);
   useEffect(() => {
     if (!focus || loading || focused.current) return;
     focused.current = true;
+    follow.current = false; // stay on the saved equation
     focusEquation(focus.latex, focus.messageId ? `[data-msg-id="${focus.messageId}"]` : undefined);
   }, [focus, loading]);
 
@@ -114,6 +135,11 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
     setBusy(true); setError(null); setDraft(''); setStatus(null);
     const now = new Date().toISOString();
     setMessages((m) => [...m, { role: 'user', content: msg, datetime_sent: now }, { role: 'assistant', content: '', datetime_sent: now }]);
+    follow.current = false;
+    requestAnimationFrame(() => {
+      ignoreUntil.current = Date.now() + 150;
+      scrollRef.current?.querySelector('[data-turn="last-user"]')?.scrollIntoView({ block: 'start' });
+    });
     const patchLast = (f: (m: ChatMessage) => ChatMessage) => setMessages((ms) => [...ms.slice(0, -1), f(ms[ms.length - 1])]);
     try {
       const r = await ExamAPI.askStream(attemptId, questionId, msg, chosen.length ? chosen : undefined, {
@@ -163,7 +189,8 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
           })}
       </div>
       {showSettings && <div className="shrink-0 max-h-[55%] overflow-y-auto"><TutorSettings options={options} onClose={() => setShowSettings(false)} /></div>}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3 border-t border-border" aria-live="polite">
+      <div className="relative flex-1 min-h-0 flex flex-col border-t border-border">
+      <div ref={scrollRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3" aria-live="polite">
         {loading ? (
           <p className="text-sm text-muted-foreground">{tr('Loading conversation…')}</p>
         ) : messages.length === 0 && (
@@ -179,12 +206,16 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
         )}
         {messages.map((m, i) => {
           if (m.role === 'assistant' && !m.content && busy && m === last) return null;
+          const lastUser = m.role === 'user' && i >= messages.length - 2;
+          const streaming = busy && m === last && m.role === 'assistant';
           return (
-            <div key={m.id ?? `i${i}`} data-msg-id={m.id ?? undefined} className={m.role === 'user' ? 'flex justify-end' : ''}>
+            <div key={m.id ?? `i${i}`} data-msg-id={m.id ?? undefined} data-turn={lastUser ? 'last-user' : undefined}
+              className={m.role === 'user' ? 'flex justify-end scroll-mt-3' : ''}>
               <div className={m.role === 'user'
                 ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-primary text-primary-foreground px-3 py-2 text-sm whitespace-pre-wrap break-words'
                 : 'max-w-full rounded-2xl rounded-bl-sm bg-secondary px-3 py-2 text-sm leading-relaxed break-words'}>
                 {m.role === 'user' ? m.content : <TutorMarkdown text={m.content} equations={() => eqMeta(m)} />}
+                {streaming && <span className="stream-dot mt-1" aria-hidden />}
                 {m.role === 'assistant' && m.model && <p className="mt-1 text-[10px] text-muted-foreground">{m.model}</p>}
                 {!!m.citations?.length && (
                   <div className="mt-2 pt-2 border-t border-border space-y-1">
@@ -200,8 +231,16 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
             </div>
           );
         })}
-        {busy && !last?.content && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{status || tr('Thinking…')}</p>}
+        {busy && !last?.content && <p className="text-sm text-muted-foreground flex items-center gap-2.5"><span className="stream-dot" aria-hidden />{status || tr('Thinking…')}</p>}
         <div ref={endRef} />
+      </div>
+      {showJump && (
+        <button type="button" aria-label={tr('Scroll to the bottom')} data-testid="chat-jump"
+          onClick={() => { follow.current = true; setShowJump(false); toBottom(true); }}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/85 shadow-md backdrop-blur hover:bg-secondary">
+          <ArrowDown className="w-4 h-4" />
+        </button>
+      )}
       </div>
 
       <div className="shrink-0 border-t border-border bg-background p-3 space-y-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
