@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { routes, user } from './fixtures.mjs';
+import { notesMe, routes, user } from './fixtures.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '../dist');
@@ -90,6 +90,22 @@ const screens = [
   ['landing-hindi', false, async (p) => { await p.evaluate(() => localStorage.setItem('ui_lang', 'hi')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(300); }],
   ['profile-tamil', true, async (p) => { await nav('Profile')(p); await p.evaluate(() => localStorage.setItem('ui_lang', 'ta')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(500); }],
   ['exams', true, nav('Exams')],
+  // NCERT chapter notes on a school track (NEET UG): subject list, then a chapter with maths and a table
+  ['notes', true, async (p) => {
+    await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(notesMe) }));
+    await p.reload({ waitUntil: 'networkidle' });
+    await nav('Exams')(p);
+    await p.getByTestId('notes-neet_ug_physics').click();
+    await p.getByTestId('notes-list').waitFor();
+  }],
+  ['note', true, async (p) => {
+    await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(notesMe) }));
+    await p.reload({ waitUntil: 'networkidle' });
+    await nav('Exams')(p);
+    await p.getByTestId('notes-neet_ug_physics').click();
+    await p.getByTestId('note-502').click();
+    await p.getByTestId('note-view').getByText('Key ideas').waitFor();
+  }],
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],

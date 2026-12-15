@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
+import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
@@ -20,7 +20,8 @@ export type StartRequest =
   | { kind: 'server-preset'; preset: ServerPreset }
   | { kind: 'community'; examId: string }
   | { kind: 'pyq'; paperId: string }
-  | { kind: 'review' };
+  | { kind: 'review' }
+  | { kind: 'notes'; group: string; title: string };
 
 type Mode = 'ai' | 'pyq';
 const MODE_KEY = 'exams_mode';
@@ -244,6 +245,19 @@ function SchoolPractice({ track, busy, onStart }: { track: ExamTrack; busy: stri
             <button key={g} type="button" disabled={!!busy} onClick={() => onStart({ kind: 'group', group: g, title: name }, key)}
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm hover:border-primary disabled:opacity-60">
               {busy === key && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{name}
+            </button>
+          );
+        })}
+      </div>
+    </Section>
+    <Section icon={<BookOpen className="w-4 h-4" />} title={tr('Chapter notes')} hint={tr('NCERT revision')}>
+      <div className="flex flex-wrap gap-2">
+        {track.subjects.map((g) => {
+          const name = subjectName(track, g);
+          return (
+            <button key={g} type="button" data-testid={`notes-${g}`} onClick={() => onStart({ kind: 'notes', group: g, title: name }, `notes:${g}`)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm hover:border-primary">
+              {name}
             </button>
           );
         })}

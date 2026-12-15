@@ -154,7 +154,36 @@ const questionTexts = (_url, req) => {
       hints: ['Pehle quantum number socho.'] } }])) };
 };
 
+// NCERT chapter notes (outsie GET /notes?group=, GET /notes/{id})
+export const notesMe = { ...me, prefs: { ...me.prefs, exam_track: 'neet_ug' } };
+const notesList = [
+  { topic_id: 501, title: 'Units and Measurement', book: 'NCERT Physics, Class 11 (Part 1)', lang: 'en', langs: ['en', 'hi-Latn'] },
+  { topic_id: 502, title: 'Motion in a Straight Line', book: 'NCERT Physics, Class 11 (Part 1)', lang: 'en', langs: ['en'] },
+  { topic_id: 503, title: 'Laws of Motion', book: 'NCERT Physics, Class 11 (Part 1)', lang: 'en', langs: ['en'] },
+];
+const noteBody = String.raw`## Key ideas
+
+- A body moves with **uniform acceleration** when $a$ is constant.
+- The three equations of motion:
+
+$$
+v = u + at, \qquad s = ut + \tfrac{1}{2}at^2, \qquad v^2 = u^2 + 2as
+$$
+
+| Quantity | Symbol | SI unit |
+|---|---|---|
+| Displacement | $s$ | m |
+| Velocity | $v$ | m s$^{-1}$ |
+| Acceleration | $a$ | m s$^{-2}$ |
+
+> **Exam tip:** the area under a $v$–$t$ graph is the displacement.
+`;
+const note = (url) => { const id = Number(new URL(url).pathname.split('/').pop()); const n = notesList.find((x) => x.topic_id === id) ?? notesList[0];
+  return { ...n, topic: 'kinematics', markdown: noteBody, updated_at: ago(30) }; };
+
 export const routes = [
+  ['GET', /^\/notes\?/, notesList],
+  ['GET', /^\/notes\/\d+/, note],
   ['GET', /^\/languages$/, languages],
   ['POST', /^\/i18n\/questions$/, questionTexts],
   ['PATCH', /^\/me\/preferences$/, (_url, req) => ({ prefs: { lang: 'en', ...JSON.parse(req?.postData() || '{}') } })],
