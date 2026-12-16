@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { Button } from '../../components/ui/button';
 import { PostCard } from '../../components/Feed';
-import { API_BASE_URL, OutstagramAPI, type GroupAppeal, type GroupBoard, type GroupBoardMember, type GroupDetail, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
+import { API_BASE_URL, OutstagramAPI, type GroupAppeal, type GroupBoard, type GroupBoardMember, type GroupDetail, type GroupGrowth, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
 import { composeToGroup } from '../../lib/nav';
 import { APPS, groupHref, type GroupLink } from './routes';
 import { shareLink } from '../../lib/share';
@@ -58,6 +58,8 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
   // G4: "Ask why" appeals — a missed purple day, the member's explanation, the group's vote.
   const [appeals, setAppeals] = useState<GroupAppeal[] | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  // G5: invite-link growth (owner/admins only) — brought counts and link-open conversion per member.
+  const [growth, setGrowth] = useState<GroupGrowth | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -67,7 +69,7 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
     (async () => {
       try {
         const [pub, mine] = await Promise.all([
-          OutstagramAPI.getPublicGroup(slug, code),
+          OutstagramAPI.getPublicGroup(slug, code, link.ref),
           isAuthenticated ? OutstagramAPI.getMyGroup(slug).catch(() => null) : Promise.resolve(null),
         ]);
         if (!alive) return;
@@ -80,7 +82,7 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
       }
     })();
     return () => { alive = false; };
-  }, [slug, code, isAuthenticated]);
+  }, [slug, code, isAuthenticated, link.ref]);
 
   const groupName = group?.name;
   useEffect(() => {
@@ -119,6 +121,17 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
   }, [detail, slug]);
 
   useEffect(() => { reloadAppeals(); }, [reloadAppeals]);
+
+  // G5: invite stats are only for the group's owner/admins.
+  const isAdmin = !!detail && (detail.me.role === 'owner' || detail.me.role === 'admin');
+  useEffect(() => {
+    if (!isAdmin) { setGrowth(null); return; }
+    let alive = true;
+    OutstagramAPI.groupGrowth(slug)
+      .then((g) => { if (alive) setGrowth(g); })
+      .catch(() => { /* keep the earlier stats */ });
+    return () => { alive = false; };
+  }, [isAdmin, slug]);
 
   const askWhy = useCallback(async (m: GroupBoardMember) => {
     const day = m.appealable_days?.[0];
@@ -276,6 +289,11 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
               <p className="mt-1 text-sm text-muted-foreground">
                 {tr('Open the app to see the group, invite friends and keep your purple streak going together.')}
               </p>
+              {(detail?.me.brought ?? 0) > 0 && (
+                <p className="mt-2 text-sm font-semibold text-primary">
+                  {(detail?.me.brought ?? 0) === 1 ? tr('You brought 1 friend') : tr('You brought {n} friends', { n: detail?.me.brought ?? 0 })}
+                </p>
+              )}
             </div>
           ) : isPrivate && !group.invite_valid ? (
             <div className="rounded-2xl border border-border bg-background/50 p-4">
@@ -447,6 +465,44 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
                     <Sparkles className="h-3.5 w-3.5" />{m.purple.current}
                   </div>
                   <div className="text-[11px] text-muted-foreground">{todayLabel(m.purple)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* G5: invite-link growth for the owner/admins (who brought members, link opens, conversion) */}
+      {joined && growth && (
+        <section className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">{tr('Invite stats')}</h2>
+            <span className="text-sm text-muted-foreground">{tr("Link opens from each member's invite link, and how many joined.")}</span>
+          </div>
+          <p className="mt-2 text-sm font-medium tabular-nums">
+            {tr('{brought} joined from links · {opens} link opens · {conversion} conversion', {
+              brought: growth.total_brought,
+              opens: growth.total_opens,
+              conversion: growth.conversion === null ? '—' : `${Math.round(growth.conversion * 100)}%`,
+            })}
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {growth.members.map((m) => (
+              <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
+                <Avatar className="h-9 w-9 shrink-0">
+                  <AvatarImage src={face(m.username, m.avatar_url)} />
+                  <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{m.fullname}</div>
+                  <div className="truncate text-xs text-muted-foreground">@{m.username}</div>
+                </div>
+                <div className="shrink-0 text-right text-xs tabular-nums">
+                  <div className="font-semibold">{m.brought === 1 ? tr('Brought 1') : tr('Brought {n}', { n: m.brought })}</div>
+                  <div className="text-muted-foreground">
+                    {m.opens === 1 ? tr('1 link open') : tr('{n} link opens', { n: m.opens })}
+                    {m.conversion !== null ? ` · ${Math.round(m.conversion * 100)}%` : ''}
+                  </div>
                 </div>
               </div>
             ))}

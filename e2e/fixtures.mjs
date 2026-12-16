@@ -194,8 +194,30 @@ export const publicGroup = {
   card_url: '/public/groups/neet-warriors-abc123/card.png', private: false, invite_valid: true,
   members: groupMembers, combined_purple_days: 20,
 };
-export const myGroup = { ...publicGroup, id: 1, invite_code: null, me: { role: 'member', joined_at: ago(2) },
-  members: groupMembers.map((m, i) => ({ ...m, joined_at: ago(3 - i) })) };
+export const myGroup = { ...publicGroup, id: 1, invite_code: null, me: { role: 'owner', joined_at: ago(2), brought: 2 },
+  members: groupMembers.map((m, i) => ({ ...m, joined_at: ago(3 - i), brought: [2, 1, 0][i] ?? 0 })) };
+
+// G5: invite-link growth for the owner (brought = members joined via the link, opens = link opens, conversion)
+export const groupGrowth = {
+  slug: 'neet-warriors-abc123', name: 'NEET Warriors', total_brought: 3, total_opens: 7, conversion: 0.429,
+  members: [
+    { username: 'aryan', fullname: 'Aryan Demo', avatar_url: null, role: 'owner', brought: 2, opens: 5, conversion: 0.4 },
+    { username: 'meera', fullname: 'Meera Nair', avatar_url: null, role: 'member', brought: 1, opens: 2, conversion: 0.5 },
+    { username: 'riya', fullname: 'Riya Kapoor', avatar_url: null, role: 'member', brought: 0, opens: 0, conversion: null },
+  ],
+};
+
+// G5: best public groups on Explore
+export const discoverGroups = [
+  { slug: 'physics-posse-abc123', name: 'Physics Posse', description: 'Daily NEET physics drills and Sunday mocks.',
+    track: 'neet_ug', member_count: 12, max_members: 20, combined_purple_days: 34,
+    creator: { username: 'ishita', fullname: 'Ishita Rao', avatar_url: null },
+    member_previews: [{ username: 'ishita', fullname: 'Ishita Rao', avatar_url: null }], created_at: ago(48) },
+  { slug: 'jee-night-owls-def456', name: 'JEE Night Owls', description: 'Late-night problem solving for JEE Main.',
+    track: 'jee_main', member_count: 5, max_members: 20, combined_purple_days: 9,
+    creator: { username: 'kabir', fullname: 'Kabir Shah', avatar_url: null },
+    member_previews: [{ username: 'kabir', fullname: 'Kabir Shah', avatar_url: null }], created_at: ago(30) },
+];
 
 // G2: posts written in the group (the group page feed; group-only and public) and the composer's picker.
 export const groupPosts = [
@@ -234,9 +256,11 @@ export const groupAppeals = [
 export const myAppeals = [];
 
 export const routes = [
-  ['GET', /^\/public\/groups\/[^/?]+$/, publicGroup],
+  ['GET', /^\/public\/groups\/[^/?]+(\?.*)?$/, publicGroup],
   ['GET', /^\/groups\/neet-warriors-abc123\/posts/, groupPosts],
   ['GET', /^\/groups\/neet-warriors-abc123\/board$/, groupBoard],
+  ['GET', /^\/groups\/neet-warriors-abc123\/growth$/, groupGrowth],
+  ['GET', /^\/explore\/groups/, discoverGroups],
   ['POST', /^\/groups\/neet-warriors-abc123\/nudge\/[^/]+$/, { ok: true, duplicate: false, recipient: 'meera' }],
   ['GET', /^\/groups\/neet-warriors-abc123\/appeals$/, groupAppeals],
   ['POST', /^\/groups\/neet-warriors-abc123\/appeals$/, groupAppeals[0]],

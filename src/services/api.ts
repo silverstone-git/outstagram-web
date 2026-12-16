@@ -1013,13 +1013,33 @@ export class OutstagramAPI {
 
   // ---- Study groups G1 (outstagram_mobile/docs/study-groups.md; server: src/repository/groups.py) ----
 
-  /** A group's public page data. No auth needed; `code` unlocks a private group's description. */
-  static async getPublicGroup(slug: string, code?: string | null): Promise<PublicGroup> {
-    const q = code ? `?code=${encodeURIComponent(code)}` : '';
+  /** A group's public page data. No auth needed; `code` unlocks a private group's description;
+   *  `ref` (a member's username from the invite link) counts one invite-link open per visitor per day. */
+  static async getPublicGroup(slug: string, code?: string | null, ref?: string | null): Promise<PublicGroup> {
+    const params = new URLSearchParams();
+    if (code) params.set('code', code);
+    if (ref) params.set('ref', ref);
+    const q = params.toString() ? `?${params.toString()}` : '';
     const r = await fetchWithHandling(`${API_BASE_URL}/public/groups/${encodeURIComponent(slug)}${q}`);
     const g = await handleResponse<PublicGroup>(r);
     if (!g) throw new Error(tr('Group not found'));
     return g;
+  }
+
+  /** G5: invite-link growth for the group's owner/admins (brought, link opens, conversion per member). */
+  static async groupGrowth(slug: string): Promise<GroupGrowth> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}/growth`, {
+      headers: this.getAuthHeaders(),
+    });
+    const g = await handleResponse<GroupGrowth>(r);
+    if (!g) throw new Error(tr('Could not load invite stats'));
+    return g;
+  }
+
+  /** G5: best public groups for Explore (public, 2+ members, not ones I'm in), best first. */
+  static async discoverGroups(limit = 6): Promise<DiscoverGroup[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/explore/groups?limit=${limit}`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<DiscoverGroup[]>(r)) ?? [];
   }
 
   /** Join a group (POST /groups/{slug}/join). `ref` is the member whose invite link brought them in. */
@@ -1146,6 +1166,42 @@ export interface GroupMember {
   role: string;
   purple: GroupPurple;
   joined_at?: string;
+  /** G5: current members who joined via this member's invite link (members' view only). */
+  brought?: number;
+}
+
+/** G5: invite-link growth for one group (owner/admins). */
+export interface GroupGrowthMember {
+  username: string;
+  fullname: string;
+  avatar_url?: string | null;
+  role: string;
+  brought: number;
+  opens: number;
+  conversion: number | null;
+}
+
+export interface GroupGrowth {
+  slug: string;
+  name: string;
+  total_brought: number;
+  total_opens: number;
+  conversion: number | null;
+  members: GroupGrowthMember[];
+}
+
+/** G5: a "best group" card on Explore (public groups only). */
+export interface DiscoverGroup {
+  slug: string;
+  name: string;
+  description: string;
+  track?: string | null;
+  member_count: number;
+  max_members: number;
+  combined_purple_days: number;
+  creator: { username: string; fullname: string; avatar_url?: string | null };
+  member_previews: { username: string; fullname: string; avatar_url?: string | null }[];
+  created_at: string;
 }
 
 export interface PublicGroup {
@@ -1177,7 +1233,7 @@ export interface GroupDetail {
   invite_code?: string | null;
   creator: { username: string; fullname: string; avatar_url?: string | null };
   members: GroupMember[];
-  me: { role: string; joined_at: string };
+  me: { role: string; joined_at: string; brought?: number };
 }
 
 /** A row of the G3 accountability board (GET /groups/{slug}/board). */
@@ -1244,4 +1300,6 @@ export interface GroupSummary {
   creator: { username: string; fullname: string; avatar_url?: string | null };
   joined_at?: string;
   created_at?: string;
+  /** G5: members I brought into this group via my invite link. */
+  brought?: number;
 }

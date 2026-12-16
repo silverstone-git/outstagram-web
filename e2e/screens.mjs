@@ -92,13 +92,19 @@ const screens = [
     await p.getByText('Today: 20 questions before 9pm. Who is in?').waitFor(); // G2 group feed
     await p.getByText("Today's board").waitFor(); // G3 board + Nudge for pending Meera
     await p.getByRole('button', { name: 'Nudge' }).waitFor();
-    await p.getByRole('heading', { name: 'Appeals' }).waitFor(); // G4 appeal card: explanation + vote buttons
+    await p.getByRole('heading', { name: 'Appeals', exact: true }).waitFor(); // G4 appeal card: explanation + vote buttons
     await p.getByRole('button', { name: /Reinstate/ }).waitFor();
     await p.getByRole('button', { name: 'Ask why' }).waitFor(); // Riya's missed day, still inside 48 h
+    await p.getByText('You brought 2 friends').waitFor(); // G5: the join box counts the friends I brought
+    await p.getByRole('heading', { name: 'Invite stats', exact: true }).waitFor(); // G5: owner-only growth panel
   }],
   ['home', true, nav('Home')],
   ['home-light', true, async (p) => { await nav('Home')(p); await p.getByRole('switch', { name: /light mode/i }).first().click(); await p.waitForTimeout(300); }],
-  ['explore', true, nav('Explore')],
+  ['explore', true, async (p) => {
+    await nav('Explore')(p);
+    await p.getByRole('heading', { name: 'Best study groups' }).waitFor(); // G5: best public groups
+    await p.getByText('Physics Posse').waitFor();
+  }],
   ['new-post', true, nav('New post')],
   ['profile', true, nav('Profile')],
   // Languages Phase 3: site text in another language (longer words / other scripts must still fit)
