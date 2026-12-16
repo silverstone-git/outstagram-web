@@ -197,9 +197,24 @@ export const publicGroup = {
 export const myGroup = { ...publicGroup, id: 1, invite_code: null, me: { role: 'member', joined_at: ago(2) },
   members: groupMembers.map((m, i) => ({ ...m, joined_at: ago(3 - i) })) };
 
+// G2: posts written in the group (the group page feed; group-only and public) and the composer's picker.
+export const groupPosts = [
+  { post_id: 'gp-1', caption: 'Today: 20 questions before 9pm. Who is in?', post_category: 'Study Group',
+    datetime_posted: ago(3), author_user_id: 2, author: 'meera', highlighted_by_author: false, is_liked: false,
+    media_urls: [], audience: 'group', group_slug: 'neet-warriors-abc123', group_name: 'NEET Warriors' },
+  { post_id: 'gp-2', caption: 'Biology doubts at 7pm today — bring your NCERT.', post_category: 'Study Group',
+    datetime_posted: ago(26), author_user_id: 3, author: 'riya', highlighted_by_author: false, is_liked: true,
+    media_urls: [], audience: 'public', group_slug: 'neet-warriors-abc123', group_name: 'NEET Warriors' },
+];
+export const myGroups = [{ slug: 'neet-warriors-abc123', name: 'NEET Warriors', description: publicGroup.description,
+  visibility: 'public', track: 'neet_ug', member_count: 3, max_members: 20, role: 'member',
+  creator: publicGroup.creator, joined_at: ago(2), created_at: ago(20) }];
+
 export const routes = [
   ['GET', /^\/public\/groups\/[^/?]+$/, publicGroup],
+  ['GET', /^\/groups\/neet-warriors-abc123\/posts/, groupPosts],
   ['GET', /^\/groups\/neet-warriors-abc123$/, myGroup],
+  ['GET', /^\/groups\/mine$/, myGroups],
   ['GET', /^\/notes\?/, notesList],
   ['GET', /^\/notes\/\d+/, note],
   ['GET', /^\/languages$/, languages],

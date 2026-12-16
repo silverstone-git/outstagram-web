@@ -89,6 +89,7 @@ const screens = [
   ['group-joined', true, async (p) => {
     await p.goto(ORIGIN + BASE + 'g/neet-warriors-abc123?ref=riya', { waitUntil: 'networkidle' });
     await p.getByText("You're in!").waitFor();
+    await p.getByText('Today: 20 questions before 9pm. Who is in?').waitFor(); // G2 group feed
   }],
   ['home', true, nav('Home')],
   ['home-light', true, async (p) => { await nav('Home')(p); await p.getByRole('switch', { name: /light mode/i }).first().click(); await p.waitForTimeout(300); }],

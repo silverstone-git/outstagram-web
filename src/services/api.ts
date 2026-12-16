@@ -72,6 +72,10 @@ export interface CreatePostData {
   highlighted_by_author: boolean;
   caption: string;
   post_category: string;
+  /** G2: the study group this post was written in (a slug). Members only. */
+  group_slug?: string;
+  /** G2: "group" = members only, "public" = everyone (with an "in {group}" chip). Default "public". */
+  audience?: 'public' | 'group';
 }
 
 export interface Post {
@@ -85,6 +89,10 @@ export interface Post {
   media_urls: PostMediaUrl[];
   author: string;
   author_avatar_url?: string | null;
+  /** G2: "group" means members of `group_slug` only; public posts written in a group carry the chip. */
+  audience?: 'public' | 'group';
+  group_slug?: string | null;
+  group_name?: string | null;
 }
 
 // Exam types
@@ -1032,6 +1040,20 @@ export class OutstagramAPI {
     if (r.status === 403 || r.status === 404) return null;
     return handleResponse<GroupDetail>(r);
   }
+
+  /** The groups you are in (GET /groups/mine): the composer's "post to" picker. */
+  static async myGroups(): Promise<GroupSummary[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/mine`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<GroupSummary[]>(r)) ?? [];
+  }
+
+  /** A group's feed: every post written in it, newest first, members only (GET /groups/{slug}/posts). */
+  static async groupPosts(slug: string, page = 1): Promise<Post[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}/posts?page=${page}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return (await handleResponse<Post[]>(r)) ?? [];
+  }
 }
 
 // --- study groups (G1) ---------------------------------------------------------------------------------
@@ -1086,4 +1108,19 @@ export interface GroupDetail {
   creator: { username: string; fullname: string; avatar_url?: string | null };
   members: GroupMember[];
   me: { role: string; joined_at: string };
+}
+
+/** A row of GET /groups/mine (the composer's group picker). */
+export interface GroupSummary {
+  slug: string;
+  name: string;
+  description: string;
+  visibility: string;
+  track?: string | null;
+  member_count: number;
+  max_members: number;
+  role: string;
+  creator: { username: string; fullname: string; avatar_url?: string | null };
+  joined_at?: string;
+  created_at?: string;
 }

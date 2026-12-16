@@ -20,3 +20,14 @@ export function onOpenPost(cb: (postId: string) => void): () => void {
   window.addEventListener('openpost', on);
   return () => window.removeEventListener('openpost', on);
 }
+
+/** Open the composer with a study group already chosen (the group page's "Post to this group"). */
+export function composeToGroup(slug: string) {
+  window.dispatchEvent(new CustomEvent<string>('composegroup', { detail: slug }));
+}
+
+export function onComposeToGroup(cb: (slug: string) => void): () => void {
+  const on = (e: Event) => cb((e as CustomEvent<string>).detail);
+  window.addEventListener('composegroup', on);
+  return () => window.removeEventListener('composegroup', on);
+}

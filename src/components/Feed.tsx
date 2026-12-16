@@ -10,6 +10,7 @@ import { OutstagramAPI } from '../services/api';
 import type { Post } from '../services/api';
 import { categoryKey } from '../types/post';
 import { openPost, openProfile } from '../lib/nav';
+import { groupHref } from '../features/public/routes';
 import { UserSearch } from './UserSearch';
 import { sharePost } from '../lib/share';
 import { ReportMenu } from './ReportMenu';
@@ -125,6 +126,18 @@ const PostHeader: React.FC<PostHeaderProps> = ({ post }) => (
               <div className="px-2 py-1 bg-accent/20 text-accent text-xs rounded-full">
                 {tr('⭐ Featured')}
               </div>
+            )}
+            {/* G2: written in a study group (the chip opens the group's page) */}
+            {post.group_slug && post.group_name && (
+              <a href={groupHref(post.group_slug)}
+                className="max-w-[10rem] truncate rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:underline">
+                {tr('in {name}', { name: post.group_name })}
+              </a>
+            )}
+            {post.audience === 'group' && (
+              <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+                {tr('Group only')}
+              </span>
             )}
           </div>
           <div className="text-sm text-muted-foreground">
@@ -410,4 +423,4 @@ function Feed() {
   );
 }
 
-export { Feed };
+export { Feed, PostCard };
