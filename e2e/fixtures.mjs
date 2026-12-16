@@ -211,21 +211,38 @@ export const myGroups = [{ slug: 'neet-warriors-abc123', name: 'NEET Warriors', 
   creator: publicGroup.creator, joined_at: ago(2), created_at: ago(20) }];
 
 // G3: the accountability board (members) — Meera is pending and can be nudged; Aryan and Riya cannot.
+const dayAgo = (n) => new Date(Date.now() - n * 86400e3).toISOString().slice(0, 10);
 export const groupBoard = {
   today: '2026-12-16', member_count: 3, max_members: 20,
   members: [
-    { ...groupMembers[1], is_me: false, muted: false, nudgeable: true, nudged_today: false },
-    { ...groupMembers[0], is_me: true, muted: false, nudgeable: false, nudged_today: false },
-    { ...groupMembers[2], is_me: false, muted: false, nudgeable: false, nudged_today: false },
+    { ...groupMembers[1], is_me: false, muted: false, nudgeable: true, nudged_today: false }, // Meera
+    { ...groupMembers[0], is_me: true, muted: false, nudgeable: false, nudged_today: false, appealable_days: [] }, // Aryan (me)
+    { ...groupMembers[2], is_me: false, muted: false, nudgeable: false, nudged_today: false, appealable_days: [dayAgo(1)] }, // Riya missed yesterday -> Ask why
   ],
 };
 export const myNudges = [];
+
+// G4: Riya missed her purple day, the group asked why, she explained and the vote is open (Aryan can vote).
+export const groupAppeals = [
+  { id: 7, group_slug: 'neet-warriors-abc123', group_name: 'NEET Warriors', username: 'riya', fullname: 'Riya Kapoor',
+    avatar_url: null, day: dayAgo(2), weekday: 'Tue', text: 'Fever, slept early. Back on the plan today.',
+    status: 'open', reason: null, created_at: ago(26), opened_at: ago(20), decided_at: null,
+    deadline: new Date(Date.now() + 30 * 3600e3).toISOString(),
+    asked_by: { username: 'meera', fullname: 'Meera Nair', avatar_url: null }, is_mine: false, my_vote: null,
+    can_explain: false, can_vote: true, tally: { yes: 1, no: 0, counted: 2, needed: 2, group_size: 3 } },
+];
+export const myAppeals = [];
 
 export const routes = [
   ['GET', /^\/public\/groups\/[^/?]+$/, publicGroup],
   ['GET', /^\/groups\/neet-warriors-abc123\/posts/, groupPosts],
   ['GET', /^\/groups\/neet-warriors-abc123\/board$/, groupBoard],
   ['POST', /^\/groups\/neet-warriors-abc123\/nudge\/[^/]+$/, { ok: true, duplicate: false, recipient: 'meera' }],
+  ['GET', /^\/groups\/neet-warriors-abc123\/appeals$/, groupAppeals],
+  ['POST', /^\/groups\/neet-warriors-abc123\/appeals$/, groupAppeals[0]],
+  ['POST', /^\/appeals\/\d+\/explain$/, (url, req) => ({ ...groupAppeals[0], text: JSON.parse(req?.postData() || '{}').text, my_vote: null })],
+  ['POST', /^\/appeals\/\d+\/vote$/, (_url, req) => ({ ...groupAppeals[0], my_vote: JSON.parse(req?.postData() || '{}').vote })],
+  ['GET', /^\/me\/appeals$/, myAppeals],
   ['GET', /^\/groups\/neet-warriors-abc123$/, myGroup],
   ['GET', /^\/groups\/mine$/, myGroups],
   ['GET', /^\/me\/nudges$/, myNudges],

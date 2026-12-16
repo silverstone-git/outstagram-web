@@ -92,6 +92,9 @@ const screens = [
     await p.getByText('Today: 20 questions before 9pm. Who is in?').waitFor(); // G2 group feed
     await p.getByText("Today's board").waitFor(); // G3 board + Nudge for pending Meera
     await p.getByRole('button', { name: 'Nudge' }).waitFor();
+    await p.getByRole('heading', { name: 'Appeals' }).waitFor(); // G4 appeal card: explanation + vote buttons
+    await p.getByRole('button', { name: /Reinstate/ }).waitFor();
+    await p.getByRole('button', { name: 'Ask why' }).waitFor(); // Riya's missed day, still inside 48 h
   }],
   ['home', true, nav('Home')],
   ['home-light', true, async (p) => { await nav('Home')(p); await p.getByRole('switch', { name: /light mode/i }).first().click(); await p.waitForTimeout(300); }],
