@@ -46,8 +46,11 @@ const CATEGORY_STYLES = {
 } as const;
 
 // Utility Functions
+// Server timestamps are naive UTC (no "Z"), so a browser in IST would read a fresh post as hours old.
+const serverDate = (s: string) => new Date(/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s) ? s : `${s}Z`);
+
 const formatTimeAgo = (dateString: string): string => {
-  const date = new Date(dateString);
+  const date = serverDate(dateString);
   const now = new Date();
   const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
   
