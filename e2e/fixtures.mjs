@@ -210,11 +210,25 @@ export const myGroups = [{ slug: 'neet-warriors-abc123', name: 'NEET Warriors', 
   visibility: 'public', track: 'neet_ug', member_count: 3, max_members: 20, role: 'member',
   creator: publicGroup.creator, joined_at: ago(2), created_at: ago(20) }];
 
+// G3: the accountability board (members) — Meera is pending and can be nudged; Aryan and Riya cannot.
+export const groupBoard = {
+  today: '2026-12-16', member_count: 3, max_members: 20,
+  members: [
+    { ...groupMembers[1], is_me: false, muted: false, nudgeable: true, nudged_today: false },
+    { ...groupMembers[0], is_me: true, muted: false, nudgeable: false, nudged_today: false },
+    { ...groupMembers[2], is_me: false, muted: false, nudgeable: false, nudged_today: false },
+  ],
+};
+export const myNudges = [];
+
 export const routes = [
   ['GET', /^\/public\/groups\/[^/?]+$/, publicGroup],
   ['GET', /^\/groups\/neet-warriors-abc123\/posts/, groupPosts],
+  ['GET', /^\/groups\/neet-warriors-abc123\/board$/, groupBoard],
+  ['POST', /^\/groups\/neet-warriors-abc123\/nudge\/[^/]+$/, { ok: true, duplicate: false, recipient: 'meera' }],
   ['GET', /^\/groups\/neet-warriors-abc123$/, myGroup],
   ['GET', /^\/groups\/mine$/, myGroups],
+  ['GET', /^\/me\/nudges$/, myNudges],
   ['GET', /^\/notes\?/, notesList],
   ['GET', /^\/notes\/\d+/, note],
   ['GET', /^\/languages$/, languages],
