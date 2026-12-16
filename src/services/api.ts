@@ -1054,6 +1054,32 @@ export class OutstagramAPI {
     });
     return (await handleResponse<Post[]>(r)) ?? [];
   }
+
+  /** G3: the accountability board — every member with today's status and purple streak (members only). */
+  static async groupBoard(slug: string): Promise<GroupBoard> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}/board`, {
+      headers: this.getAuthHeaders(),
+    });
+    const b = await handleResponse<GroupBoard>(r);
+    if (!b) throw new Error(tr('Could not load the board'));
+    return b;
+  }
+
+  /** G3: nudge a member whose practice is still pending. True when it had already been sent today. */
+  static async nudgeMember(slug: string, username: string): Promise<boolean> {
+    const r = await fetchWithHandling(
+      `${API_BASE_URL}/groups/${encodeURIComponent(slug)}/nudge/${encodeURIComponent(username)}`,
+      { method: 'POST', headers: this.getAuthHeaders() },
+    );
+    const d = await handleResponse<{ ok: boolean; duplicate: boolean; recipient: string }>(r);
+    return d?.duplicate === true;
+  }
+
+  /** G3: nudges sent to me in the last two days (the bell inbox). */
+  static async myNudges(): Promise<GroupNudge[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/nudges`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<GroupNudge[]>(r)) ?? [];
+  }
 }
 
 // --- study groups (G1) ---------------------------------------------------------------------------------
@@ -1108,6 +1134,30 @@ export interface GroupDetail {
   creator: { username: string; fullname: string; avatar_url?: string | null };
   members: GroupMember[];
   me: { role: string; joined_at: string };
+}
+
+/** A row of the G3 accountability board (GET /groups/{slug}/board). */
+export interface GroupBoardMember extends GroupMember {
+  is_me: boolean;
+  muted: boolean;
+  nudgeable: boolean;
+  nudged_today: boolean;
+}
+
+export interface GroupBoard {
+  today: string;
+  member_count: number;
+  max_members: number;
+  members: GroupBoardMember[];
+}
+
+/** A nudge sent to me by a group mate (GET /me/nudges). */
+export interface GroupNudge {
+  id: number;
+  group_slug: string;
+  group_name: string;
+  from: { username: string; fullname: string; avatar_url?: string | null };
+  created_at: string;
 }
 
 /** A row of GET /groups/mine (the composer's group picker). */
