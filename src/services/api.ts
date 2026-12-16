@@ -1080,6 +1080,50 @@ export class OutstagramAPI {
     const r = await fetchWithHandling(`${API_BASE_URL}/me/nudges`, { headers: this.getAuthHeaders() });
     return (await handleResponse<GroupNudge[]>(r)) ?? [];
   }
+
+  /** G4: ask why about a member's missed purple day (creates an `asking` appeal). */
+  static async askAppeal(slug: string, username: string, day: string): Promise<GroupAppeal> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}/appeals`, {
+      method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify({ username, day }),
+    });
+    const a = await handleResponse<GroupAppeal>(r);
+    if (!a) throw new Error(tr('Could not ask why'));
+    return a;
+  }
+
+  /** G4: the group's appeals (members only): active ones to explain / vote on, then recent outcomes. */
+  static async groupAppeals(slug: string): Promise<GroupAppeal[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups/${encodeURIComponent(slug)}/appeals`, {
+      headers: this.getAuthHeaders(),
+    });
+    return (await handleResponse<GroupAppeal[]>(r)) ?? [];
+  }
+
+  /** G4: the appellant explains what happened (within 48 h of being asked). */
+  static async explainAppeal(id: number, text: string): Promise<GroupAppeal> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/appeals/${id}/explain`, {
+      method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify({ text }),
+    });
+    const a = await handleResponse<GroupAppeal>(r);
+    if (!a) throw new Error(tr('Could not send the explanation'));
+    return a;
+  }
+
+  /** G4: a counted other votes yes (reinstate) or no (not this time). */
+  static async voteAppeal(id: number, vote: 'yes' | 'no'): Promise<GroupAppeal> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/appeals/${id}/vote`, {
+      method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify({ vote }),
+    });
+    const a = await handleResponse<GroupAppeal>(r);
+    if (!a) throw new Error(tr('Could not send the vote'));
+    return a;
+  }
+
+  /** G4: appeals about me (asks, open votes on my explanation, recent outcomes) for the bell inbox. */
+  static async myAppeals(): Promise<GroupAppeal[]> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/appeals`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<GroupAppeal[]>(r)) ?? [];
+  }
 }
 
 // --- study groups (G1) ---------------------------------------------------------------------------------
@@ -1142,6 +1186,33 @@ export interface GroupBoardMember extends GroupMember {
   muted: boolean;
   nudgeable: boolean;
   nudged_today: boolean;
+  /** G4: missed days the viewer can still "Ask why" about (empty for oneself or a muted viewer). */
+  appealable_days?: string[];
+}
+
+/** G4: "Ask why" appeal for a missed purple day (explanation -> vote -> streak freeze). */
+export interface GroupAppeal {
+  id: number;
+  group_slug: string;
+  group_name: string;
+  username: string;
+  fullname: string;
+  avatar_url?: string | null;
+  day: string;
+  weekday: string;
+  text?: string | null;
+  status: 'asking' | 'open' | 'reinstated' | 'denied' | 'expired';
+  reason?: string | null;
+  created_at: string;
+  opened_at?: string | null;
+  decided_at?: string | null;
+  deadline?: string | null;
+  asked_by?: { username: string; fullname: string; avatar_url?: string | null } | null;
+  is_mine: boolean;
+  my_vote?: 'yes' | 'no' | null;
+  can_explain: boolean;
+  can_vote: boolean;
+  tally: { yes: number; no: number; counted: number; needed: number; group_size: number };
 }
 
 export interface GroupBoard {

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Check, X } from 'lucide-react';
+import { Bell, Check, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { OutstagramAPI } from '../services/api';
-import type { FollowRequest, GroupNudge } from '../services/api';
+import type { FollowRequest, GroupAppeal, GroupNudge } from '../services/api';
 import { openProfile } from '../lib/nav';
 import { groupHref } from '../features/public/routes';
 import { tr } from '../lib/tr';
@@ -20,6 +20,16 @@ const timeAgo = (iso: string) => {
   return `${Math.floor(s / 86400)}d`;
 };
 
+/** G4: one line for an appeal about me in the inbox. */
+function appealLine(a: GroupAppeal): string {
+  switch (a.status) {
+    case 'asking': return tr('Your group asked what happened on {day}', { day: a.weekday });
+    case 'open': return tr('Voting is open on your {day} explanation', { day: a.weekday });
+    case 'reinstated': return tr('Your {day} was reinstated ❄️', { day: a.weekday });
+    default: return tr('Your {day} was not reinstated this time', { day: a.weekday });
+  }
+}
+
 /**
  * Bell with a count of pending follow requests; opens the inbox (approve / decline).
  * No push on the web: the count refreshes on mount and whenever the tab regains focus.
@@ -27,6 +37,7 @@ const timeAgo = (iso: string) => {
 export function RequestsButton() {
   const [requests, setRequests] = useState<FollowRequest[] | null>(null);
   const [nudges, setNudges] = useState<GroupNudge[]>([]);
+  const [appeals, setAppeals] = useState<GroupAppeal[]>([]);
   const [done, setDone] = useState<Record<number, Outcome>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -34,6 +45,7 @@ export function RequestsButton() {
   const load = useCallback(() => {
     OutstagramAPI.getFollowRequests().then((r) => setRequests(r ?? [])).catch(() => setRequests((p) => p ?? []));
     OutstagramAPI.myNudges().then(setNudges).catch(() => { /* keep the earlier nudges */ });
+    OutstagramAPI.myAppeals().then(setAppeals).catch(() => { /* keep the earlier appeals */ });
   }, []);
 
   useEffect(() => {
@@ -86,12 +98,12 @@ export function RequestsButton() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{tr('Follow requests')}</DialogTitle>
-            <DialogDescription>{tr('People who asked to follow you, and nudges from your study groups.')}</DialogDescription>
+            <DialogDescription>{tr('People who asked to follow you, and nudges or appeals from your study groups.')}</DialogDescription>
           </DialogHeader>
-          {nudges.length > 0 && (
+          {(nudges.length > 0 || appeals.length > 0) && (
             <div>
               <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('From your study groups')}</p>
-              <ul className="max-h-48 space-y-1 overflow-y-auto">
+              <ul className="max-h-56 space-y-1 overflow-y-auto">
                 {nudges.map((n) => (
                   <li key={`nudge-${n.id}`}>
                     <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/40"
@@ -107,6 +119,22 @@ export function RequestsButton() {
                     </button>
                   </li>
                 ))}
+                {appeals.slice(0, 5).map((a) => (
+                  <li key={`appeal-${a.id}`}>
+                    <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/40"
+                      onClick={() => { setOpen(false); window.location.assign(groupHref(a.group_slug)); }}>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <Sparkles className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{appealLine(a)}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {a.group_name} · {timeAgo(a.decided_at || a.created_at)}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -116,7 +144,7 @@ export function RequestsButton() {
             <p className="py-4 text-center text-sm text-muted-foreground">{tr('No requests right now.')}</p>
           ) : (
             <>
-            {nudges.length > 0 && (
+            {(nudges.length > 0 || appeals.length > 0) && (
               <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Follow requests')}</p>
             )}
             <ul className="max-h-[60vh] space-y-1 overflow-y-auto">

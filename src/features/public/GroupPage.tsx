@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, BellRing, CalendarOff, CheckCircle2, Clock, Download, Globe2, Loader2, Lock, MessageSquarePlus, Moon, Share2, Smartphone, Sparkles, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, BellRing, CalendarOff, CheckCircle2, Clock, Download, Globe2, HelpCircle, Loader2, Lock, MessageSquarePlus, Moon, Share2, Smartphone, Sparkles, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { Button } from '../../components/ui/button';
 import { PostCard } from '../../components/Feed';
-import { API_BASE_URL, OutstagramAPI, type GroupBoard, type GroupBoardMember, type GroupDetail, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
+import { API_BASE_URL, OutstagramAPI, type GroupAppeal, type GroupBoard, type GroupBoardMember, type GroupDetail, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
 import { composeToGroup } from '../../lib/nav';
 import { APPS, groupHref, type GroupLink } from './routes';
 import { shareLink } from '../../lib/share';
@@ -55,6 +55,9 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
   // G3: the accountability board (members only) — today's status per member, and who can be nudged.
   const [board, setBoard] = useState<GroupBoard | null>(null);
   const [nudging, setNudging] = useState<string | null>(null);
+  // G4: "Ask why" appeals — a missed purple day, the member's explanation, the group's vote.
+  const [appeals, setAppeals] = useState<GroupAppeal[] | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -103,6 +106,36 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
       .catch(() => { if (alive) setBoard(null); });
     return () => { alive = false; };
   }, [detail, slug]);
+
+  // G4: the group's appeals + refresh helpers shared by the Ask why button and the appeal cards.
+  const reloadAppeals = useCallback(() => {
+    if (!detail) { setAppeals(null); return; }
+    OutstagramAPI.groupAppeals(slug).then(setAppeals).catch(() => setAppeals((p) => p ?? []));
+  }, [detail, slug]);
+
+  const refreshBoard = useCallback(() => {
+    if (!detail) return;
+    OutstagramAPI.groupBoard(slug).then(setBoard).catch(() => { /* keep the board we have */ });
+  }, [detail, slug]);
+
+  useEffect(() => { reloadAppeals(); }, [reloadAppeals]);
+
+  const askWhy = useCallback(async (m: GroupBoardMember) => {
+    const day = m.appealable_days?.[0];
+    if (!day || asking) return;
+    setAsking(m.username);
+    try {
+      await OutstagramAPI.askAppeal(slug, m.username, day);
+      const first = (m.fullname || m.username).split(' ')[0];
+      toast.success(tr('Asked {name} what happened', { name: first }));
+      refreshBoard();
+      reloadAppeals();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tr('Could not ask why'));
+    } finally {
+      setAsking(null);
+    }
+  }, [asking, slug, refreshBoard, reloadAppeals]);
 
   const nudge = useCallback(async (m: GroupBoardMember) => {
     if (nudging) return;
@@ -314,6 +347,25 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
         </section>
       )}
 
+      {/* G4: "Ask why" appeals — the appellant explains, counted others vote, enough yes -> streak freeze */}
+      {joined && appeals && appeals.length > 0 && (
+        <section className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">{tr('Appeals')}</h2>
+            <span className="text-sm text-muted-foreground">
+              {tr('A missed purple day: the member explains, the group votes. At most 3 reinstated days a week.')}
+            </span>
+          </div>
+          <div className="mt-3 space-y-3">
+            {appeals.map((a) => (
+              <AppealCard key={a.id} appeal={a}
+                onUpdate={(next) => setAppeals((list) => (list ?? []).map((x) => (x.id === next.id ? next : x)))}
+                onDecided={refreshBoard} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* G3: members get today's board (status + Nudge); visitors see the plain roster */}
       {joined && board ? (
         <section className="mt-8">
@@ -358,6 +410,13 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
                   ) : m.muted ? (
                     <span className="text-[11px] text-muted-foreground">{tr('Muted')}</span>
                   ) : null}
+                  {(m.appealable_days?.length ?? 0) > 0 && (
+                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={asking === m.username}
+                      onClick={() => { void askWhy(m); }}>
+                      {asking === m.username ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <HelpCircle className="mr-1 h-3.5 w-3.5" />}
+                      {tr('Ask why')}
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}
@@ -393,6 +452,168 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
             ))}
           </div>
         </section>
+      )}
+    </div>
+  );
+}
+
+function hoursLeft(iso?: string | null): string {
+  if (!iso) return '';
+  const ms = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const h = Math.max(1, Math.ceil(ms / 3600000));
+  return tr('{n}h left', { n: h });
+}
+
+function appealReasonText(reason?: string | null): string {
+  switch (reason) {
+    case 'limit': return tr('The 3 reinstatements a week limit was already used for that week.');
+    case 'no_active': return tr('No other member was active in the last 14 days to vote.');
+    case 'threshold': return tr('Not enough yes votes.');
+    case 'timeout': return tr('The 48-hour vote window ended without enough yes votes.');
+    case 'no_explanation': return tr('No explanation came within 48 hours.');
+    case 'left': return tr('The member left the group.');
+    default: return '';
+  }
+}
+
+function appealBadge(status: GroupAppeal['status']): { label: string; cls: string } {
+  switch (status) {
+    case 'asking': return { label: tr('Waiting for explanation'), cls: 'bg-amber-500/15 text-amber-600' };
+    case 'open': return { label: tr('Vote open'), cls: 'bg-primary/10 text-primary' };
+    case 'reinstated': return { label: tr('Reinstated ❄️'), cls: 'bg-primary/10 text-primary' };
+    case 'denied': return { label: tr('Not reinstated'), cls: 'bg-muted text-muted-foreground' };
+    default: return { label: tr('Expired'), cls: 'bg-muted text-muted-foreground' };
+  }
+}
+
+/** G4: one "Ask why" appeal — the appellant explains, counted others vote, enough yes reinstates the day. */
+function AppealCard({ appeal: a, onUpdate, onDecided }: {
+  appeal: GroupAppeal;
+  onUpdate: (next: GroupAppeal) => void;
+  onDecided: () => void;
+}) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const first = (a.fullname || a.username).split(' ')[0];
+  const left = hoursLeft(a.deadline);
+  const badge = appealBadge(a.status);
+
+  const act = async (key: string, fn: () => Promise<GroupAppeal>) => {
+    if (busy) return;
+    setBusy(key);
+    try {
+      const next = await fn();
+      onUpdate(next);
+      if (a.status === 'open' && next.status !== 'open') onDecided();
+      if (key === 'explain') {
+        setText('');
+        if (next.status === 'denied' && next.reason === 'no_active') toast.info(tr('Explanation sent. No other member is active to vote.'));
+        else toast.success(tr('Explanation sent to the group'));
+      } else if (next.status === 'reinstated') {
+        toast.success(tr("{name}'s {day} was reinstated ❄️", { name: first, day: a.weekday }));
+      } else if (next.status === 'denied' || next.status === 'expired') {
+        toast.info(tr("The group didn't reinstate {name}'s {day} this time", { name: first, day: a.weekday }));
+      } else {
+        toast.success(tr('Vote saved'));
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tr('Something went wrong'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const reason = appealReasonText(a.reason);
+
+  return (
+    <div className="rounded-2xl border border-border bg-card/60 p-4">
+      <div className="flex items-center gap-3">
+        <Avatar className="h-9 w-9 shrink-0">
+          <AvatarImage src={face(a.username, a.avatar_url)} />
+          <AvatarFallback>{a.username.charAt(0).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold">{a.fullname} <span className="font-normal text-muted-foreground">· {a.weekday}</span></div>
+          <div className="truncate text-xs text-muted-foreground">
+            {a.asked_by && !a.is_mine
+              ? tr('Asked by {name}', { name: a.asked_by.fullname || a.asked_by.username })
+              : tr('Missed purple day')}{left && (a.status === 'asking' || a.status === 'open') ? ` · ${left}` : ''}
+          </div>
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>{badge.label}</span>
+      </div>
+
+      {a.status === 'asking' && (
+        a.can_explain ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm">
+              {tr('Your group asked what happened on {day}. Explain within 48 hours.', { day: a.weekday })}
+            </p>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder={tr("What happened? Keep it short and honest.")}
+              className="w-full resize-none rounded-xl border border-border bg-background/60 p-3 text-sm outline-none focus:border-primary"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground tabular-nums">{text.length}/500</span>
+              <Button size="sm" disabled={busy !== null || !text.trim()} onClick={() => { void act('explain', () => OutstagramAPI.explainAppeal(a.id, text.trim())); }}>
+                {busy === 'explain' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+                {tr('Send explanation')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tr('{name} was asked what happened on {day}. Waiting for their explanation.', { name: first, day: a.weekday })}
+          </p>
+        )
+      )}
+
+      {a.status === 'open' && (
+        <div className="mt-3 space-y-3">
+          {a.text && <blockquote className="border-l-2 border-primary/50 pl-3 text-sm italic text-muted-foreground">“{a.text}”</blockquote>}
+          <p className="text-xs font-medium text-muted-foreground tabular-nums">
+            {tr('{yes} yes · {no} no · needs {needed} of {counted} active members', {
+              yes: a.tally.yes, no: a.tally.no, needed: a.tally.needed, counted: a.tally.counted,
+            })}
+          </p>
+          {a.can_vote ? (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant={a.my_vote === 'yes' ? 'default' : 'outline'} disabled={busy !== null}
+                onClick={() => { void act('yes', () => OutstagramAPI.voteAppeal(a.id, 'yes')); }}>
+                {busy === 'yes' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+                {tr('Reinstate ❄️')}
+              </Button>
+              <Button size="sm" variant={a.my_vote === 'no' ? 'default' : 'outline'} disabled={busy !== null}
+                onClick={() => { void act('no', () => OutstagramAPI.voteAppeal(a.id, 'no')); }}>
+                {busy === 'no' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+                {tr('Not this time')}
+              </Button>
+              {a.my_vote && <span className="self-center text-xs text-muted-foreground">{tr('Your vote is saved. You can change it until the vote closes.')}</span>}
+            </div>
+          ) : a.is_mine ? (
+            <p className="text-xs text-muted-foreground">{tr('Your explanation is with the group. The vote closes in 48 hours.')}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">{tr('Only members active in the last 14 days can vote.')}</p>
+          )}
+        </div>
+      )}
+
+      {a.status === 'reinstated' && (
+        <p className="mt-2 text-sm text-primary">
+          {tr("The group reinstated {name}'s {day} ❄️ — it counts as a streak freeze.", { name: first, day: a.weekday })}
+        </p>
+      )}
+
+      {(a.status === 'denied' || a.status === 'expired') && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {tr("The group didn't reinstate {name}'s {day} this time.", { name: first, day: a.weekday })}
+          {reason ? ` ${reason}` : ''}
+        </p>
       )}
     </div>
   );
