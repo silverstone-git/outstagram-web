@@ -64,6 +64,9 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const [chosen, setChosen] = useState<string[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // ChatGPT-style trailing space: a just-sent question can scroll to the top of the view instead of
+  // sitting low in a short chat.
+  const [bottomPad, setBottomPad] = useState(16);
   // Scrolling: a new question scrolls to the top of the answer and stays there while it streams (read from the
   // start). Only when the student goes to the very bottom (scroll or the arrow button) does the view follow the
   // stream; scrolling up again stops following.
@@ -85,6 +88,15 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const [prefs] = useTutorPrefs();
   const [options, setOptions] = useState<AIOptions | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const measure = () => setBottomPad(Math.max(16, el.clientHeight - 96));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loading]);
   useEffect(() => {
     let live = true;
     loadOptions().then((o) => live && setOptions(o));
@@ -190,7 +202,8 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       </div>
       {showSettings && <div className="shrink-0 max-h-[55%] overflow-y-auto"><TutorSettings options={options} onClose={() => setShowSettings(false)} /></div>}
       <div className="relative flex-1 min-h-0 flex flex-col border-t border-border">
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3" aria-live="polite">
+      <div ref={scrollRef} onScroll={onScroll} style={{ paddingBottom: bottomPad }}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-3 space-y-3" aria-live="polite">
         {loading ? (
           <p className="text-sm text-muted-foreground">{tr('Loading conversation…')}</p>
         ) : messages.length === 0 && (
