@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RichCaption } from './RichCaption';
-import { Heart, MessageCircle, Share2, Trophy, BookOpen, GraduationCap } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Trophy, BookOpen, GraduationCap, Users, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardHeader } from './ui/card';
 import { Button } from './ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { OutstagramAPI } from '../services/api';
-import type { Post } from '../services/api';
+import type { DiscoverGroup, Post } from '../services/api';
 import { categoryKey } from '../types/post';
 import { openPost, openProfile } from '../lib/nav';
 import { groupHref } from '../features/public/routes';
@@ -297,10 +297,16 @@ function Feed() {
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [discover, setDiscover] = useState<DiscoverGroup[]>([]);
   useEffect(() => {
     const gone = (e: Event) => setPosts((ps) => ps.filter((p) => p.post_id !== (e as CustomEvent<string>).detail));
     window.addEventListener('postdeleted', gone);
     return () => window.removeEventListener('postdeleted', gone);
+  }, []);
+
+  // G5: best public study groups (Explore shows the ones the viewer isn't in, best first).
+  useEffect(() => {
+    OutstagramAPI.discoverGroups().then(setDiscover).catch(() => { /* no groups section */ });
   }, []);
 
   const loadFeed = useCallback(async (page: number = 1) => {
@@ -392,6 +398,45 @@ function Feed() {
 
       {/* Main Content */}
       <main className="max-w-md md:max-w-xl mx-auto space-y-4 p-4 md:py-8">
+        {selectedCategory === '' && discover.length > 0 && (
+          <section aria-label={tr('Best study groups')} className="mb-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-card-foreground">
+                <Users className="h-4 w-4 text-primary" />{tr('Best study groups')}
+              </h2>
+              <span className="text-xs text-muted-foreground">{tr('Public groups you can join')}</span>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+              {discover.map((g) => (
+                <a key={g.slug} href={groupHref(g.slug)}
+                  className="block w-60 shrink-0 rounded-2xl border border-border bg-card/60 p-3 transition-colors hover:border-primary/50">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8 shrink-0">
+                      <AvatarImage src={g.creator.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${g.creator.username}`} />
+                      <AvatarFallback>{g.creator.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{g.name}</div>
+                      <div className="truncate text-[11px] text-muted-foreground">{tr('by @{username}', { username: g.creator.username })}</div>
+                    </div>
+                  </div>
+                  {g.description && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{g.description}</p>}
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                      {g.member_count === 1 ? tr('1 member') : tr('{n} members', { n: g.member_count })}
+                    </span>
+                    {g.combined_purple_days > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">
+                        <Sparkles className="h-3 w-3" />{tr('{n} purple days', { n: g.combined_purple_days })}
+                      </span>
+                    )}
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
         {isInitialLoading && <LoadingState />}
 
         {posts.map((post) => (
