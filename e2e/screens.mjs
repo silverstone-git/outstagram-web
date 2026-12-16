@@ -223,7 +223,9 @@ const screens = [
       const box = document.querySelector('[data-turn="last-user"]').closest('.overflow-y-auto');
       const u = document.querySelector('[data-turn="last-user"]').getBoundingClientRect();
       const b = box.getBoundingClientRect();
-      return { userTop: u.top - b.top, gap: box.scrollHeight - box.scrollTop - box.clientHeight };
+      const end = box.querySelector('[data-chat-end]').getBoundingClientRect();
+      // gap below the messages (not the ChatGPT-style trailing padding)
+      return { userTop: u.top - b.top, gap: end.bottom - b.bottom };
     });
     let q = await pos();
     if (q.userTop < -2 || q.userTop > 60) throw new Error(`question not kept at the top while streaming: ${JSON.stringify(q)}`);

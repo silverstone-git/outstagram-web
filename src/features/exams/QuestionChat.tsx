@@ -73,12 +73,20 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const follow = useRef(true);
   const ignoreUntil = useRef(0); // our own scrolls don't count as the student's
   const [showJump, setShowJump] = useState(false);
-  const atBottom = () => { const el = scrollRef.current; return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 32; };
+  // "Bottom" is the end of the messages, not the bottom of the trailing padding: following a stream keeps the
+  // latest line at the bottom edge of the view instead of scrolling into blank space.
+  const atBottom = () => {
+    const el = scrollRef.current, e = endRef.current;
+    if (!el || !e) return true;
+    return e.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom < 32;
+  };
   const toBottom = (smooth = false) => {
     const el = scrollRef.current;
     if (!el) return;
     ignoreUntil.current = Date.now() + (smooth ? 700 : 120);
-    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    const e = endRef.current;
+    const top = e ? el.scrollTop + e.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom : el.scrollHeight;
+    el.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   };
   const onScroll = () => {
     const b = atBottom();
@@ -245,7 +253,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
           );
         })}
         {busy && !last?.content && <p className="text-sm text-muted-foreground flex items-center gap-2.5"><span className="stream-dot" aria-hidden />{status || tr('Thinking…')}</p>}
-        <div ref={endRef} />
+        <div ref={endRef} data-chat-end />
       </div>
       {showJump && (
         <button type="button" aria-label={tr('Scroll to the bottom')} data-testid="chat-jump"
