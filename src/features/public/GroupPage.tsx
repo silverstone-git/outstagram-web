@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Download, Globe2, Loader2, Lock, MessageSquarePlus, Share2, Smartphone, Sparkles, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, BellRing, CalendarOff, CheckCircle2, Clock, Download, Globe2, Loader2, Lock, MessageSquarePlus, Moon, Share2, Smartphone, Sparkles, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { Button } from '../../components/ui/button';
 import { PostCard } from '../../components/Feed';
-import { API_BASE_URL, OutstagramAPI, type GroupDetail, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
+import { API_BASE_URL, OutstagramAPI, type GroupBoard, type GroupBoardMember, type GroupDetail, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
 import { composeToGroup } from '../../lib/nav';
 import { APPS, groupHref, type GroupLink } from './routes';
 import { shareLink } from '../../lib/share';
@@ -52,6 +52,9 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
   const [joinError, setJoinError] = useState<string | null>(null);
   // G2: the group feed (members only) — both group-only and public posts written in this group.
   const [posts, setPosts] = useState<Post[] | null>(null);
+  // G3: the accountability board (members only) — today's status per member, and who can be nudged.
+  const [board, setBoard] = useState<GroupBoard | null>(null);
+  const [nudging, setNudging] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -90,6 +93,31 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
       .catch(() => { if (alive) setPosts([]); });
     return () => { alive = false; };
   }, [detail, slug]);
+
+  // G3: the board for members (a fresh join or a reload of the detail refetches it).
+  useEffect(() => {
+    if (!detail) { setBoard(null); return; }
+    let alive = true;
+    OutstagramAPI.groupBoard(slug)
+      .then((b) => { if (alive) setBoard(b); })
+      .catch(() => { if (alive) setBoard(null); });
+    return () => { alive = false; };
+  }, [detail, slug]);
+
+  const nudge = useCallback(async (m: GroupBoardMember) => {
+    if (nudging) return;
+    setNudging(m.username);
+    try {
+      const duplicate = await OutstagramAPI.nudgeMember(slug, m.username);
+      setBoard((b) => (b ? { ...b, members: b.members.map((x) => (x.username === m.username ? { ...x, nudged_today: true } : x)) } : b));
+      if (duplicate) toast.info(tr('You already nudged {name} today', { name: m.fullname }));
+      else toast.success(tr('Nudge sent to {name}', { name: m.fullname }));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tr('Could not send the nudge'));
+    } finally {
+      setNudging(null);
+    }
+  }, [nudging, slug]);
 
   useEffect(() => {
     const gone = (e: Event) => setPosts((ps) => (ps ?? []).filter((p) => p.post_id !== (e as CustomEvent<string>).detail));
@@ -286,7 +314,56 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
         </section>
       )}
 
-      {members.length > 0 && (
+      {/* G3: members get today's board (status + Nudge); visitors see the plain roster */}
+      {joined && board ? (
+        <section className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">{tr("Today's board")}</h2>
+            <span className="text-sm text-muted-foreground">{tr('Purple days are days members finish their scheduled exam practice.')}</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{tr("Nudge a friend who still has today's practice pending.")}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {board.members.map((m) => (
+              <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src={face(m.username, m.avatar_url)} />
+                  <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-sm font-medium">
+                    <span className="truncate">{m.fullname}</span>
+                    {m.is_me && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{tr('You')}</span>}
+                    {m.role === 'owner' && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{tr('Owner')}</span>}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">@{m.username}</div>
+                  <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                    {m.purple.today_status === 'done' ? <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                      : m.purple.today_status === 'pending' ? <Clock className="h-3.5 w-3.5 text-amber-500" />
+                      : m.purple.today_status === 'rest' ? <Moon className="h-3.5 w-3.5" />
+                      : <CalendarOff className="h-3.5 w-3.5" />}
+                    <span>{todayLabel(m.purple)}</span>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <div className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-primary">
+                    <Sparkles className="h-3.5 w-3.5" />{m.purple.current}
+                  </div>
+                  {m.nudged_today ? (
+                    <span className="text-[11px] font-medium text-muted-foreground">{tr('Nudged today')}</span>
+                  ) : m.nudgeable ? (
+                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={nudging === m.username} onClick={() => { void nudge(m); }}>
+                      {nudging === m.username ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <BellRing className="mr-1 h-3.5 w-3.5" />}
+                      {tr('Nudge')}
+                    </Button>
+                  ) : m.muted ? (
+                    <span className="text-[11px] text-muted-foreground">{tr('Muted')}</span>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : members.length > 0 && (
         <section className="mt-8">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-bold">{tr('Members')}</h2>

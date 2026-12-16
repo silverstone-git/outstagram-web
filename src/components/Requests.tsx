@@ -5,8 +5,9 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { OutstagramAPI } from '../services/api';
-import type { FollowRequest } from '../services/api';
+import type { FollowRequest, GroupNudge } from '../services/api';
 import { openProfile } from '../lib/nav';
+import { groupHref } from '../features/public/routes';
 import { tr } from '../lib/tr';
 
 type Outcome = 'approved' | 'declined';
@@ -25,12 +26,14 @@ const timeAgo = (iso: string) => {
  */
 export function RequestsButton() {
   const [requests, setRequests] = useState<FollowRequest[] | null>(null);
+  const [nudges, setNudges] = useState<GroupNudge[]>([]);
   const [done, setDone] = useState<Record<number, Outcome>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
 
   const load = useCallback(() => {
     OutstagramAPI.getFollowRequests().then((r) => setRequests(r ?? [])).catch(() => setRequests((p) => p ?? []));
+    OutstagramAPI.myNudges().then(setNudges).catch(() => { /* keep the earlier nudges */ });
   }, []);
 
   useEffect(() => {
@@ -83,13 +86,39 @@ export function RequestsButton() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{tr('Follow requests')}</DialogTitle>
-            <DialogDescription>{tr('People who asked to follow you.')}</DialogDescription>
+            <DialogDescription>{tr('People who asked to follow you, and nudges from your study groups.')}</DialogDescription>
           </DialogHeader>
+          {nudges.length > 0 && (
+            <div>
+              <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('From your study groups')}</p>
+              <ul className="max-h-48 space-y-1 overflow-y-auto">
+                {nudges.map((n) => (
+                  <li key={`nudge-${n.id}`}>
+                    <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/40"
+                      onClick={() => { setOpen(false); window.location.assign(groupHref(n.group_slug)); }}>
+                      <Avatar className="h-9 w-9 shrink-0">
+                        <AvatarImage src={n.from.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${n.from.username}`} />
+                        <AvatarFallback>{n.from.username.charAt(0).toUpperCase() || '?'}</AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{tr('{name} is waiting for you', { name: n.from.fullname || `@${n.from.username}` })}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{n.group_name} · {timeAgo(n.created_at)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {requests === null ? (
             <div className="h-16 animate-pulse rounded-lg bg-secondary/40" />
           ) : requests.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{tr('No requests right now.')}</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">{tr('No requests right now.')}</p>
           ) : (
+            <>
+            {nudges.length > 0 && (
+              <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Follow requests')}</p>
+            )}
             <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
               {requests.map((r) => {
                 const outcome = done[r.request_id];
@@ -123,6 +152,7 @@ export function RequestsButton() {
                 );
               })}
             </ul>
+            </>
           )}
         </DialogContent>
       </Dialog>
