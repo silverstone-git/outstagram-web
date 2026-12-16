@@ -588,7 +588,7 @@ function AppealCard({ appeal: a, onUpdate, onDecided }: {
                 {busy === 'yes' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
                 {tr('Reinstate ❄️')}
               </Button>
-              <Button size="sm" variant={a.my_vote === 'no' ? 'default' : 'outline'} disabled={busy !== null}
+              <Button size="sm" variant={a.my_vote === 'no' ? 'secondary' : 'outline'} disabled={busy !== null}
                 onClick={() => { void act('no', () => OutstagramAPI.voteAppeal(a.id, 'no')); }}>
                 {busy === 'no' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
                 {tr('Not this time')}
