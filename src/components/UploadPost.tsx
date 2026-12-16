@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { OutstagramAPI, UploadTooLargeError } from '../services/api';
 import { compressImage, formatBytes } from '../lib/compress';
 import { BillingAPI, openPaywall } from '../features/billing/billing';
-import type { User as ApiUser, CreatePostData } from '../services/api';
+import type { User as ApiUser, CreatePostData, GroupSummary } from '../services/api';
 import type { PostCategory } from '../types/post';
 import { tr } from '../lib/tr';
 
@@ -22,6 +22,8 @@ interface UploadPostProps {
   initialCategory?: PostCategory;
   /** Prefilled post (the exam result card's "Post to feed"). */
   draft?: { files: File[]; caption: string };
+  /** G2: opened for one study group (slug), from the group page or a post's group chip. */
+  initialGroup?: string;
 }
 
 interface FilePreview {
@@ -34,7 +36,7 @@ const MAX_MEDIA = 4;
 /** Videos pass through the API here, and Cloud Run caps a request at 32 MB (the app uploads straight to storage). */
 const WEB_VIDEO_MAX = 30_000_000;
 
-function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
+function UploadPost({ user, initialCategory, draft, initialGroup }: UploadPostProps) {
   const [caption, setCaption] = useState(draft?.caption ?? '');
   const [previews, setPreviews] = useState<FilePreview[]>(() =>
     (draft?.files ?? []).map((f) => ({ url: URL.createObjectURL(f), type: f.type.startsWith('video/') ? 'video' : 'image' })));
@@ -42,6 +44,10 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
   const [hashtags, setHashtags] = useState('');
   const [location, setLocation] = useState('');
   const [postCategory, setPostCategory] = useState<PostCategory>(initialCategory ?? "academic");
+  // G2: post into a study group (members only), either group-only or visible to everyone with the chip.
+  const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [groupSlug, setGroupSlug] = useState<string>(initialGroup ?? '');
+  const [groupOnly, setGroupOnly] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
   const [isHighlighted, setIsHighlighted] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -58,6 +64,18 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       previews.forEach(preview => URL.revokeObjectURL(preview.url));
     };
   }, [previews]);
+
+  // G2: the groups you can post to. Quiet on failure (the composer still works as a normal post).
+  useEffect(() => {
+    let alive = true;
+    OutstagramAPI.myGroups().then((gs) => {
+      if (!alive) return;
+      setGroups(gs);
+      // opened from a group the user has left since: fall back to a normal post
+      setGroupSlug((s) => (s && !gs.some((g) => g.slug === s) ? '' : s));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -98,7 +116,8 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
   };
 
   const handleShare = async () => {
-    if (selectedFiles.length === 0 || !caption.trim()) return;
+    // A post needs media, unless it is written into a group (accountability updates are often text-only).
+    if ((selectedFiles.length === 0 && !groupSlug) || !caption.trim()) return;
 
     setIsUploading(true);
     try {
@@ -154,9 +173,13 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       const postData: CreatePostData = {
         media_urls: mediaUrls,
         highlighted_by_author: isHighlighted,
-        caption: `${enhancedCaption} ${hashtags}`,
+        caption: `${enhancedCaption} ${hashtags}`.trim(),
         post_category: postCategoryLabel,
       };
+      if (groupSlug) {
+        postData.group_slug = groupSlug;
+        postData.audience = groupOnly ? 'group' : 'public';
+      }
 
       await OutstagramAPI.createPost(postData);
       
@@ -169,8 +192,14 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
       setPostCategory(initialCategory ?? "academic");
       setIsHighlighted(false);
       setExamData({ subject: '', score: '', totalMarks: '', grade: '' });
+      setGroupSlug(initialGroup ?? '');
 
-      toast.success(tr('Post shared successfully! 🎉'));
+      const groupName = groups.find((g) => g.slug === groupSlug)?.name;
+      toast.success(groupName
+        ? (groupOnly
+            ? tr('Posted to {name} — only members can see it.', { name: groupName })
+            : tr('Posted to {name} and your followers.', { name: groupName }))
+        : tr('Post shared successfully! 🎉'));
     } catch (e) {
       if (!(e instanceof UploadTooLargeError)) toast.error(tr('Failed to share post. Please try again.'));
     } finally {
@@ -210,7 +239,7 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
           <Button 
             onClick={handleShare}
             className="bg-accent hover:bg-accent/90 text-accent-foreground"
-            disabled={previews.length === 0 || !caption.trim() || isUploading}
+            disabled={(previews.length === 0 && !groupSlug) || !caption.trim() || isUploading}
           >
             {isUploading ? (status ? tr('Working…') : tr('Sharing...')) : tr('Share')}
           </Button>
@@ -285,6 +314,46 @@ function UploadPost({ user, initialCategory, draft }: UploadPostProps) {
         </Card>
 
         {/* Post Category, Exam Result, Caption, etc. remain the same */}
+        {/* G2: post into one of your study groups (members only), group-only or with the public chip */}
+        {groups.length > 0 && (
+          <Card className="bg-card border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-card-foreground">
+                <Users className="w-5 h-5 text-primary" />
+                {tr('Post to')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Select value={groupSlug || '__public'} onValueChange={(value) => setGroupSlug(value === '__public' ? '' : value)}>
+                <SelectTrigger className="border-border bg-input-background text-foreground" aria-label={tr('Post to')}>
+                  <SelectValue placeholder={tr('Everyone')} />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border">
+                  <SelectItem value="__public" className="text-card-foreground">{tr('Everyone (public post)')}</SelectItem>
+                  {groups.map((g) => (
+                    <SelectItem key={g.slug} value={g.slug} className="text-card-foreground">
+                      {tr('Study group: {name}', { name: g.name })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {groupSlug && (
+                <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background/50 p-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">{tr('Only group members can see this')}</div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {groupOnly
+                        ? tr('Your group sees it on the group page; it shows in no feed, profile or search.')
+                        : tr('Everyone sees it, tagged with the group name, so classmates can find you.')}
+                    </p>
+                  </div>
+                  <Switch checked={groupOnly} onCheckedChange={setGroupOnly} aria-label={tr('Only group members can see this')} />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Post Category */}
         <Card className="bg-card border-border">
           <CardHeader>

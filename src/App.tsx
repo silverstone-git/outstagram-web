@@ -21,7 +21,7 @@ import { currentGroupLink, currentPublicPage, emailLink, herePath, pageHref, sha
 import { GroupPage } from './features/public/GroupPage';
 import { EmailLinkPage } from './components/EmailLinkPage';
 import { UserProfileView } from './components/UserProfile';
-import { onOpenPost, onOpenProfile } from './lib/nav';
+import { onComposeToGroup, onOpenPost, onOpenProfile } from './lib/nav';
 import type { PostCategory } from './types/post';
 import { OutstagramAPI } from './services/api';
 import { BrandLogo, BrandMark } from './components/Brand';
@@ -54,7 +54,9 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<ApiUser | null>(null);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(() => sharedPostId());
   const [composeCategory, setComposeCategory] = useState<PostCategory | undefined>(undefined);
-  const compose = (c: PostCategory) => { setComposeDraft(undefined); setComposeCategory(c); setCurrentScreen('upload'); };
+  const compose = (c: PostCategory) => { setComposeDraft(undefined); setComposeCategory(c); setComposeGroup(undefined); setCurrentScreen('upload'); };
+  /** G2: the composer opened for one study group (from the group page or a post's group chip). */
+  const [composeGroup, setComposeGroup] = useState<string | undefined>(undefined);
   const manageTutorHistory = () => {
     setCurrentScreen('exams');
     window.setTimeout(() => document.getElementById('tutor-history')?.scrollIntoView({ behavior: 'smooth' }), 400);
@@ -132,6 +134,15 @@ export default function App() {
     setCurrentScreen('user');
   }), [currentUser, currentScreen]);
 
+  // "Post to this group" on a group page (G2): back to the app path, composer with that group chosen.
+  useEffect(() => onComposeToGroup((slug) => {
+    if (window.location.pathname !== pageHref('')) window.history.replaceState(null, '', pageHref(''));
+    setComposeDraft(undefined);
+    setComposeCategory('study_group');
+    setComposeGroup(slug);
+    setCurrentScreen('upload');
+  }), []);
+
   const leaveSharedLink = () => {
     if (sharedPostId() || sharedProfileName()) window.history.replaceState(null, '', pageHref(''));
   };
@@ -169,7 +180,7 @@ export default function App() {
           return <Profile user={currentUser} onLogout={handleLogout} onNavigateToPost={handleNavigateToPost}
             onUserUpdated={(u) => { setCurrentUser(u); localStorage.setItem('outstagram_user', JSON.stringify(u)); }} />;
         case 'upload':
-          return <UploadPost key={`${composeCategory ?? 'default'}:${composeDraft?.caption ?? ''}`} user={currentUser} initialCategory={composeCategory} draft={composeDraft} />;
+          return <UploadPost key={`${composeCategory ?? 'default'}:${composeGroup ?? ''}:${composeDraft?.caption ?? ''}`} user={currentUser} initialCategory={composeCategory} initialGroup={composeGroup} draft={composeDraft} />;
         case 'postView':
           return <PostView postId={selectedPostId!} onBack={() => {
             leaveSharedLink();
@@ -242,7 +253,7 @@ export default function App() {
       );
     }
 
-    const newPost = () => { setComposeDraft(undefined); setComposeCategory(undefined); setCurrentScreen('upload'); };
+    const newPost = () => { setComposeDraft(undefined); setComposeCategory(undefined); setComposeGroup(undefined); setCurrentScreen('upload'); };
     const nav: { key: Screen; label: string; icon: typeof Home; go: () => void; accent?: boolean }[] = [
       { key: 'dashboard', label: tr('Home'), icon: Home, go: () => setCurrentScreen('dashboard') },
       { key: 'feed', label: tr('Explore'), icon: Search, go: () => setCurrentScreen('feed') },

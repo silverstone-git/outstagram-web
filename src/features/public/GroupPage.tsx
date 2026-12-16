@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Download, Globe2, Loader2, Lock, Share2, Smartphone, Sparkles, UserPlus, Users } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Download, Globe2, Loader2, Lock, MessageSquarePlus, Share2, Smartphone, Sparkles, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { Button } from '../../components/ui/button';
-import { API_BASE_URL, OutstagramAPI, type GroupDetail, type GroupMember, type GroupPurple, type PublicGroup } from '../../services/api';
+import { PostCard } from '../../components/Feed';
+import { API_BASE_URL, OutstagramAPI, type GroupDetail, type GroupMember, type GroupPurple, type Post, type PublicGroup } from '../../services/api';
+import { composeToGroup } from '../../lib/nav';
 import { APPS, groupHref, type GroupLink } from './routes';
 import { shareLink } from '../../lib/share';
 import { tr } from '../../lib/tr';
@@ -48,6 +50,8 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  // G2: the group feed (members only) — both group-only and public posts written in this group.
+  const [posts, setPosts] = useState<Post[] | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -76,6 +80,34 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
   useEffect(() => {
     if (groupName) document.title = `${groupName} · ${tr('Study group on Outstagram')}`;
   }, [groupName]);
+
+  // G2: members see the group's posts. A member who just joined gets them from the effect (detail changed).
+  useEffect(() => {
+    if (!detail) { setPosts(null); return; }
+    let alive = true;
+    OutstagramAPI.groupPosts(slug)
+      .then((p) => { if (alive) setPosts(p); })
+      .catch(() => { if (alive) setPosts([]); });
+    return () => { alive = false; };
+  }, [detail, slug]);
+
+  useEffect(() => {
+    const gone = (e: Event) => setPosts((ps) => (ps ?? []).filter((p) => p.post_id !== (e as CustomEvent<string>).detail));
+    window.addEventListener('postdeleted', gone);
+    return () => window.removeEventListener('postdeleted', gone);
+  }, []);
+
+  const likeGroupPost = useCallback(async (postId: string) => {
+    const wasLiked = !!posts?.find((p) => p.post_id === postId)?.is_liked;
+    setPosts((ps) => (ps ?? []).map((p) => (p.post_id === postId ? { ...p, is_liked: !p.is_liked } : p)));
+    try {
+      if (wasLiked) await OutstagramAPI.unlikePost(postId);
+      else await OutstagramAPI.likePost(postId);
+    } catch {
+      setPosts((ps) => (ps ?? []).map((p) => (p.post_id === postId ? { ...p, is_liked: !p.is_liked } : p)));
+      toast.error(tr('Could not update the like'));
+    }
+  }, [posts]);
 
   const join = useCallback(async () => {
     if (!group) return;
@@ -225,6 +257,34 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
           </div>
         </div>
       </section>
+
+      {/* G2: the group's posts, visible to members only (the server answers 403 to everyone else) */}
+      {joined && (
+        <section className="mt-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">{tr('Group posts')}</h2>
+            <Button size="sm" onClick={() => composeToGroup(group.slug)}>
+              <MessageSquarePlus className="h-4 w-4" />{tr('Post to this group')}
+            </Button>
+          </div>
+          {posts === null ? (
+            <div className="mt-3 text-sm text-muted-foreground">
+              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />{tr('Loading posts…')}
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+              {tr('No posts yet. Be the first: share today’s plan, a doubt or a win.')}
+            </div>
+          ) : (
+            <div className="mt-3 space-y-4">
+              {posts.map((p) => <PostCard key={p.post_id} post={p} onLike={likeGroupPost} />)}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            {tr('“Group only” posts never leave this page; public ones also reach followers’ feeds with the group tag.')}
+          </p>
+        </section>
+      )}
 
       {members.length > 0 && (
         <section className="mt-8">
