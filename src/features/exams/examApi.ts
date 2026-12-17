@@ -4,6 +4,7 @@ import type { ExamConfig, ExamResult, ServerExam } from './types';
 import { normalizeExamConfig } from './engine';
 import { paywallFrom } from '../billing/billing';
 import { tr } from '../../lib/tr';
+import { toast } from 'sonner';
 
 export interface AttemptSummary {
   attempt_id: string;
@@ -269,6 +270,7 @@ export const ExamAPI = {
         const data = JSON.parse(raw);
         if (ev === 'delta') h.onDelta(data.text);
         else if (ev === 'status') h.onStatus?.(data.text);
+        else if (ev === 'notice') toast(tr("Couldn't draw that figure. The answer explains it in words."));
         else if (ev === 'meta') h.onMeta?.(data);
         else if (ev === 'done') done = data;
         else if (ev === 'error') {
