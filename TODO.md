@@ -41,8 +41,8 @@ Last updated: 2026-12-01 (user QA passed on web + app; Razorpay live; languages 
 
 ## Next
 
-- [ ] **School subjects (NCERT)** in agentcyto: PDFs are downloaded per book into `../ncert/pdfs/<skill>/`
-      (`../ncert/README.md`); convert with Chandra OCR, upload each folder as a skill (`ncert-science`,
+- [ ] **School subjects (NCERT)** in agentcyto: PDFs are downloaded per book into `../data/ncert/pdfs/<skill>/`
+      (`../data/ncert/README.md`); convert with Chandra OCR, upload each folder as a skill (`ncert-science`,
       `ncert-maths`, …) in the agentcyto KB admin, ingest. Then question-bank groups for those subjects so Quick
       practice and the tutor's skill chips offer them.
 - [ ] **Past-paper import, Chandra first:** `forge/pyq/segment.py` already prefers Chandra page Markdown when it
