@@ -472,40 +472,37 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
         </section>
       )}
 
-      {/* G5: invite-link growth for the owner/admins (who brought members, link opens, conversion) */}
+      {/* G5: who brought friends in with their invite link (owner/admins). Students care about friends,
+          not funnels: no link-open counts or percentages here. */}
       {joined && growth && (
         <section className="mt-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold">{tr('Invite stats')}</h2>
-            <span className="text-sm text-muted-foreground">{tr("Link opens from each member's invite link, and how many joined.")}</span>
-          </div>
-          <p className="mt-2 text-sm font-medium tabular-nums">
-            {tr('{brought} joined from links · {opens} link opens · {conversion} conversion', {
-              brought: growth.total_brought,
-              opens: growth.total_opens,
-              conversion: growth.conversion === null ? '—' : `${Math.round(growth.conversion * 100)}%`,
-            })}
+          <h2 className="text-lg font-bold">{tr('Friends brought in')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {growth.total_brought === 0
+              ? tr('No one has joined with an invite link yet. Share yours!')
+              : growth.total_brought === 1
+                ? tr('1 friend joined with an invite link')
+                : tr('{n} friends joined with an invite link', { n: growth.total_brought })}
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {growth.members.map((m) => (
-              <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
-                <Avatar className="h-9 w-9 shrink-0">
-                  <AvatarImage src={face(m.username, m.avatar_url)} />
-                  <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{m.fullname}</div>
-                  <div className="truncate text-xs text-muted-foreground">@{m.username}</div>
-                </div>
-                <div className="shrink-0 text-right text-xs tabular-nums">
-                  <div className="font-semibold">{m.brought === 1 ? tr('Brought 1') : tr('Brought {n}', { n: m.brought })}</div>
-                  <div className="text-muted-foreground">
-                    {m.opens === 1 ? tr('1 link open') : tr('{n} link opens', { n: m.opens })}
-                    {m.conversion !== null ? ` · ${Math.round(m.conversion * 100)}%` : ''}
+            {growth.members
+              .filter((m) => m.brought > 0)
+              .sort((a, b) => b.brought - a.brought)
+              .map((m) => (
+                <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
+                  <Avatar className="h-9 w-9 shrink-0">
+                    <AvatarImage src={face(m.username, m.avatar_url)} />
+                    <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">{m.fullname}</div>
+                    <div className="truncate text-xs text-muted-foreground">@{m.username}</div>
+                  </div>
+                  <div className="shrink-0 text-sm font-semibold text-purple-700 dark:text-purple-300">
+                    {m.brought === 1 ? tr('Brought 1 friend') : tr('Brought {n} friends', { n: m.brought })}
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
         </section>
       )}
