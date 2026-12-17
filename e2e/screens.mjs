@@ -96,7 +96,7 @@ const screens = [
     await p.getByRole('button', { name: /Reinstate/ }).waitFor();
     await p.getByRole('button', { name: 'Ask why' }).waitFor(); // Riya's missed day, still inside 48 h
     await p.getByText('You brought 2 friends').waitFor(); // G5: the join box counts the friends I brought
-    await p.getByRole('heading', { name: 'Invite stats', exact: true }).waitFor(); // G5: owner-only growth panel
+    await p.getByRole('heading', { name: 'Friends brought in', exact: true }).waitFor(); // G5: owner-only panel (no funnel metrics)
   }],
   ['home', true, nav('Home')],
   ['home-light', true, async (p) => { await nav('Home')(p); await p.getByRole('switch', { name: /light mode/i }).first().click(); await p.waitForTimeout(300); }],
