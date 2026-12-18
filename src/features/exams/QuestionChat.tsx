@@ -88,10 +88,19 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
     const top = e ? el.scrollTop + e.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom : el.scrollHeight;
     el.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   };
+  // Only the student scrolling UP stops following. Content growing below the view isn't a reason: on a slow
+  // phone the scroll event of our own jump can arrive after the next chunk was added (and after ignoreUntil),
+  // and then the view looked "not at the bottom" and stopped following the stream.
+  const lastTop = useRef(0);
   const onScroll = () => {
     const b = atBottom();
     setShowJump(!b);
-    if (Date.now() > ignoreUntil.current) follow.current = b;
+    const top = scrollRef.current?.scrollTop ?? 0;
+    const up = top < lastTop.current - 2;
+    lastTop.current = top;
+    if (Date.now() <= ignoreUntil.current) return;
+    if (b) follow.current = true;
+    else if (up) follow.current = false;
   };
   const [prefs] = useTutorPrefs();
   const [options, setOptions] = useState<AIOptions | null>(null);
