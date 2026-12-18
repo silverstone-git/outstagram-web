@@ -256,10 +256,17 @@ const screens = [
     await p.locator('article button[aria-expanded]').first().click();
     const eq = p.locator('article .katex').first();
     const menu = p.getByRole('button', { name: 'Copy LaTeX' });
+    // Phones open the menu with a long-press. Touch emulation (phone viewport) turns a mouse right-click into
+    // touch input, so a right-click often never fires contextmenu there: press and hold via pointer events.
     for (let i = 0; i < 3 && !(await menu.isVisible()); i++) { // the expanded card can still be animating on CI
       await eq.scrollIntoViewIfNeeded();
       await p.waitForTimeout(400);
-      await eq.click({ button: 'right' });
+      const b = await eq.boundingBox();
+      const at = { button: 0, pointerType: 'touch', isPrimary: true, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 };
+      await eq.dispatchEvent('pointerdown', at);
+      await p.waitForTimeout(700); // HOLD_MS is 420
+      await eq.dispatchEvent('pointerup', at);
+      if (!(await menu.isVisible())) await eq.click({ button: 'right' });
       await menu.waitFor({ timeout: 8000 }).catch(() => {});
     }
     await menu.waitFor();
