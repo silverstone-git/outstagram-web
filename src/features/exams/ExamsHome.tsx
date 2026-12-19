@@ -340,10 +340,13 @@ function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onSta
   const [st, setSt] = useState<ReviewStatus | null>(null);
   useEffect(() => { ExamAPI.reviewStatus().then(setSt).catch(() => setSt(null)); }, [refreshKey]);
   const key = 'review';
-  const due = st?.due ?? 0;
-  const sub = !st || st.tracked === 0 ? 'Verified questions, spaced by what you get wrong'
-    : due === 1 ? tr('1 concept due now · 10 questions')
-      : due > 1 ? tr('{n} concepts due now · 10 questions', { n: due })
+  const mistakes = st?.mistakes_due ?? 0;
+  const due = mistakes > 0 ? mistakes : st?.due ?? 0;
+  const sub = !st || (st.tracked === 0 && mistakes === 0) ? tr('Verified questions, spaced by what you get wrong')
+    : mistakes === 1 ? tr('1 mistake to fix · 20 questions')
+      : mistakes > 1 ? tr('{n} mistakes to fix · 20 questions', { n: mistakes })
+      : due === 1 ? tr('1 concept due now · 20 questions')
+      : due > 1 ? tr('{n} concepts due now · 20 questions', { n: due })
       : st.next_due_at ? tr('All caught up · next due {date}', { date: new Date(st.next_due_at + (st.next_due_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString(uiLang()) })
         : tr('All caught up · practise new verified questions');
   return (

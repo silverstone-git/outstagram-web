@@ -24,7 +24,8 @@ export interface PyqPaper {
   publisher: 'official' | 'coaching'; key_source: 'official' | 'unofficial' | 'mixed' | 'none';
   n_questions: number; duration_minutes: number;
 }
-export interface ReviewStatus { tracked: number; due: number; next_due_at: string | null }
+/** mistakes_due: due recall cards (Daily Review 2.0, GET /me/recall?due=true), 0 when that call failed. */
+export interface ReviewStatus { tracked: number; due: number; next_due_at: string | null; mistakes_due?: number }
 export interface MisconceptionReport {
   days: number;
   answered: number;
@@ -174,13 +175,18 @@ export const ExamAPI = {
   },
 
   async reviewStatus(): Promise<ReviewStatus | null> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/me/review/status`, { headers: auth() });
-    return handleResponse<ReviewStatus>(r);
+    const [r, recall] = await Promise.all([
+      fetchWithHandling(`${API_BASE_URL}/me/review/status`, { headers: auth() }),
+      fetchWithHandling(`${API_BASE_URL}/me/recall?due=true&limit=1`, { headers: auth() })
+        .then(x => handleResponse<{ due: number }>(x)).catch(() => null),
+    ]);
+    const st = await handleResponse<ReviewStatus>(r);
+    return st && { ...st, mistakes_due: recall?.due ?? 0 };
   },
 
-  /** Phase 5: verified questions for due concepts first, then weak ones, then new material. */
-  async reviewSession(n = 10): Promise<ExamConfig> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/me/review?n=${n}`, { headers: auth() });
+  /** Daily Review 2.0 (mix=v2): half your due mistake cards (graded by the attempt), half opportunity questions. */
+  async reviewSession(n = 20): Promise<ExamConfig> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/review?n=${n}&mix=v2`, { headers: auth() });
     const d = await handleResponse<{ due: number; config: ExamConfig }>(r);
     const qs = d?.config.sections?.reduce((k, s) => k + s.questions.length, 0) ?? 0;
     if (!d || qs === 0) throw new Error(tr('No verified questions to review yet'));
