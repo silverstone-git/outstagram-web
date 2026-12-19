@@ -24,8 +24,15 @@ export interface PyqPaper {
   publisher: 'official' | 'coaching'; key_source: 'official' | 'unofficial' | 'mixed' | 'none';
   n_questions: number; duration_minutes: number;
 }
-/** mistakes_due: due recall cards (Daily Review 2.0, GET /me/recall?due=true), 0 when that call failed. */
-export interface ReviewStatus { tracked: number; due: number; next_due_at: string | null; mistakes_due?: number }
+/** mistakes_due: due question recall cards (Daily Review 2.0, GET /me/recall?due=true&kind=question), formulas_due:
+ *  due equation cards (Phase 3); 0 when that call failed. */
+export interface ReviewStatus { tracked: number; due: number; next_due_at: string | null; mistakes_due?: number; formulas_due?: number }
+/** Daily Review 2.0 Phase 3: a formula to recall (from a missed question's key_equations, or a saved equation). */
+export interface EquationCard {
+  id: number; box: number; due_at: string; learnt: boolean; lapses: number; latex: string;
+  data?: { latex: string; name?: string | null; when?: string | null; source?: 'mistake' | 'saved' };
+}
+export interface RecallList<T> { total: number; due: number; learnt: number; cards: T[] }
 export interface MisconceptionReport {
   days: number;
   answered: number;
@@ -175,13 +182,27 @@ export const ExamAPI = {
   },
 
   async reviewStatus(): Promise<ReviewStatus | null> {
-    const [r, recall] = await Promise.all([
-      fetchWithHandling(`${API_BASE_URL}/me/review/status`, { headers: auth() }),
-      fetchWithHandling(`${API_BASE_URL}/me/recall?due=true&limit=1`, { headers: auth() })
-        .then(x => handleResponse<{ due: number }>(x)).catch(() => null),
+    const due = (kind: string) => fetchWithHandling(`${API_BASE_URL}/me/recall?due=true&kind=${kind}&limit=1`, { headers: auth() })
+      .then(x => handleResponse<{ due: number }>(x)).catch(() => null);
+    const [r, recall, eqs] = await Promise.all([
+      fetchWithHandling(`${API_BASE_URL}/me/review/status`, { headers: auth() }), due('question'), due('equation'),
     ]);
     const st = await handleResponse<ReviewStatus>(r);
-    return st && { ...st, mistakes_due: recall?.due ?? 0 };
+    return st && { ...st, mistakes_due: recall?.due ?? 0, formulas_due: eqs?.due ?? 0 };
+  },
+
+  /** Phase 3: your equation cards (all of them; the screen picks the due ones). */
+  async equationCards(): Promise<RecallList<EquationCard>> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/recall?kind=equation&limit=2000`, { headers: auth() });
+    return (await handleResponse<RecallList<EquationCard>>(r)) ?? { total: 0, due: 0, learnt: 0, cards: [] };
+  },
+
+  /** Self-grade a recall card: again -> box 0, hard -> same box at half the gap, good -> next box. */
+  async gradeRecall(cardId: number, grade: 'again' | 'hard' | 'good'): Promise<void> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/recall/grade`, {
+      method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ card_id: cardId, grade }),
+    });
+    await handleResponse(r);
   },
 
   /** Daily Review 2.0 (mix=v2): half your due mistake cards (graded by the attempt), half opportunity questions. */

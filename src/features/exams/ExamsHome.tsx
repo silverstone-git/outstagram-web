@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sparkles, Star, Users } from 'lucide-react';
+import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sigma, Sparkles, Star, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
@@ -21,7 +21,8 @@ export type StartRequest =
   | { kind: 'community'; examId: string }
   | { kind: 'pyq'; paperId: string }
   | { kind: 'review' }
-  | { kind: 'notes'; group: string; title: string };
+  | { kind: 'notes'; group: string; title: string }
+  | { kind: 'formulas' };
 
 type Mode = 'ai' | 'pyq';
 const MODE_KEY = 'exams_mode';
@@ -341,6 +342,7 @@ function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onSta
   useEffect(() => { ExamAPI.reviewStatus().then(setSt).catch(() => setSt(null)); }, [refreshKey]);
   const key = 'review';
   const mistakes = st?.mistakes_due ?? 0;
+  const formulas = st?.formulas_due ?? 0;
   const due = mistakes > 0 ? mistakes : st?.due ?? 0;
   const sub = !st || (st.tracked === 0 && mistakes === 0) ? tr('Verified questions, spaced by what you get wrong')
     : mistakes === 1 ? tr('1 mistake to fix · 20 questions')
@@ -350,6 +352,7 @@ function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onSta
       : st.next_due_at ? tr('All caught up · next due {date}', { date: new Date(st.next_due_at + (st.next_due_at.endsWith('Z') ? '' : 'Z')).toLocaleDateString(uiLang()) })
         : tr('All caught up · practise new verified questions');
   return (
+    <>
     <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'review' }, key)} data-testid="daily-review"
       className={`w-full flex items-center gap-3 rounded-xl border p-3 text-left disabled:opacity-60 ${due > 0 ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary'}`}>
       <CalendarCheck className="w-5 h-5 shrink-0 text-primary" />
@@ -360,6 +363,20 @@ function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onSta
       {due > 0 && <span className="shrink-0 rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-xs font-semibold tabular-nums">{due}</span>}
       {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
     </button>
+    {formulas > 0 && (
+      <button type="button" onClick={() => onStart({ kind: 'formulas' }, 'formulas')} data-testid="formula-cards"
+        className="mt-2 w-full flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-left hover:border-primary">
+        <Sigma className="w-5 h-5 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{tr('Formulas to revise')}</p>
+          <p className="text-xs text-muted-foreground">{formulas === 1 ? tr('1 formula due · from your mistakes and saved equations')
+            : tr('{n} formulas due · from your mistakes and saved equations', { n: formulas })}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-primary/15 text-primary px-2 py-0.5 text-xs font-semibold tabular-nums">{formulas}</span>
+        <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
+      </button>
+    )}
+    </>
   );
 }
 

@@ -307,6 +307,17 @@ export const routes = [
   ['GET', /^\/auth\/providers/, { supabase_url: null, providers: [] }],
   ['GET', /^\/api\/question_bank\/sample/, sample],
   ['GET', /^\/me\/review\/status/, { tracked: 12, due: 3, next_due_at: '2026-12-01T09:00:00' }],
+  // Daily Review 2.0: due counts per kind, the equation cards (Phase 3) and self-grading
+  ['GET', /^\/me\/recall\?due=true&kind=question/, { total: 9, due: 4, learnt: 1, cards: [] }],
+  ['GET', /^\/me\/recall\?due=true&kind=equation/, { total: 3, due: 2, learnt: 0, cards: [] }],
+  ['GET', /^\/me\/recall\?kind=equation/, { total: 3, due: 2, learnt: 0, gaps: [1, 3, 7, 14, 30], cards: [
+    { id: 31, kind: 'equation', box: 0, due_at: '2026-01-01T00:00:00', learnt: false, lapses: 1, latex: 'M\\ddot u_s = K\\,(u_{s+1} + u_{s-1} - 2u_s)',
+      data: { latex: 'M\\ddot u_s = K\\,(u_{s+1} + u_{s-1} - 2u_s)', name: 'Equation of motion of a monatomic chain', when: 'a 1D lattice of identical masses with nearest-neighbour springs', source: 'mistake' } },
+    { id: 32, kind: 'equation', box: 1, due_at: '2026-01-02T00:00:00', learnt: false, lapses: 0, latex: 'E_0 = \\frac{\\hbar\\omega}{2}',
+      data: { latex: 'E_0 = \\frac{\\hbar\\omega}{2}', name: null, when: 'Harmonic oscillator ground state', source: 'saved' } },
+    { id: 33, kind: 'equation', box: 2, due_at: '2099-01-01T00:00:00', learnt: false, lapses: 0, latex: 'F = ma', data: { latex: 'F = ma', name: "Newton's second law", source: 'mistake' } },
+  ] }],
+  ['POST', /^\/me\/recall\/grade/, { id: 31, kind: 'equation', box: 1 }],
   ['GET', /^\/me\/misconceptions/, {
     days: 90, answered: 42,
     misconceptions: [
