@@ -127,6 +127,12 @@ const screens = [
     await p.getByTestId('note-502').click();
     await p.getByTestId('note-view').getByText('Key ideas').waitFor();
   }],
+  // Daily Review 2.0 Phase 3: formula cards (front, then the formula after "Show formula")
+  ['formulas', true, async (p) => { await nav('Exams')(p); await p.getByTestId('formula-cards').click(); await p.getByTestId('formula-card').waitFor(); }],
+  ['formula-back', true, async (p) => {
+    await nav('Exams')(p); await p.getByTestId('formula-cards').click(); await p.getByTestId('formula-show').click();
+    await p.getByTestId('formula-back').locator('.katex').first().waitFor();
+  }],
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],

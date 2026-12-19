@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { ExamsHome, type StartRequest } from './ExamsHome';
 import { ExamRunner } from './ExamRunner';
 import { NotesReader } from './ChapterNotes';
+import { FormulaCards } from './FormulaCards';
 import { ExamResults } from './ExamResults';
 import { ExamAPI, type FavoriteEquation, type Quota } from './examApi';
 import { generatePracticeExam, generatePresetExam } from './engine';
@@ -12,6 +13,7 @@ import { tr } from '../../lib/tr';
 type View =
   | { name: 'home' }
   | { name: 'notes'; group: string; title: string }
+  | { name: 'formulas' }
   | { name: 'running'; config: ExamConfig; examId: string | null; key: number }
   | { name: 'results'; result: ExamResult; maxScore: number; attemptId: string | null; retake?: () => void; chat?: string; focus?: FavoriteEquation };
 
@@ -30,11 +32,12 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     window.addEventListener('planchange', load);
     return () => window.removeEventListener('planchange', load);
   }, []);
-  useEffect(() => { onImmersive(view.name !== 'home' && view.name !== 'notes'); return () => onImmersive(false); }, [view.name, onImmersive]);
+  useEffect(() => { onImmersive(view.name !== 'home' && view.name !== 'notes' && view.name !== 'formulas'); return () => onImmersive(false); }, [view.name, onImmersive]);
 
   const run = (config: ExamConfig, examId: string | null) => setView({ name: 'running', config, examId, key: Date.now() });
 
   const start = async (r: StartRequest, key: string) => {
+    if (r.kind === 'formulas') { setView({ name: 'formulas' }); window.scrollTo({ top: 0 }); return; }
     if (r.kind === 'notes') { setView({ name: 'notes', group: r.group, title: r.title }); window.scrollTo({ top: 0 }); return; }
     setBusy(key);
     try {
@@ -82,6 +85,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     }
   };
 
+  if (view.name === 'formulas') return <FormulaCards onBack={() => setView({ name: 'home' })} />;
   if (view.name === 'notes') {
     return <NotesReader group={view.group} title={view.title} onBack={() => setView({ name: 'home' })} />;
   }
