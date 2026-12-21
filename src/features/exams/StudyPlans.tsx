@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, Loader2, Pause, Play, Trash2 } from 'lucide-react';
+import { CalendarClock, Loader2, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { PlanEditor } from './PlanEditor';
 import { toast } from 'sonner';
 import type { StartRequest } from './ExamsHome';
 import { tr, uiLang } from '../../lib/tr';
@@ -31,10 +32,28 @@ function History14({ history }: { history: PlanDay[] }) {
 export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r: StartRequest, key: string) => void }) {
   const [data, setData] = useState<{ schedules: StudyPlan[]; purple: PurpleStatus | null } | null>(null);
   const [working, setWorking] = useState<number | null>(null);
+  const [editing, setEditing] = useState<StudyPlan | 'new' | null>(null);
   const load = () => PlanAPI.list().then(setData).catch(() => setData({ schedules: [], purple: null }));
   useEffect(() => { load(); }, []);
 
-  if (!data || data.schedules.length === 0) return null; // plans are made in the app
+  if (!data) return null;
+  const editor = <PlanEditor open={editing !== null} plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={load} />;
+  if (data.schedules.length === 0) {
+    return (
+      <section className="space-y-2">
+        <button type="button" onClick={() => setEditing('new')} data-testid="plan-new"
+          className="w-full flex items-center gap-3 rounded-xl border border-dashed border-border bg-card p-3 text-left hover:border-primary">
+          <CalendarClock className="w-5 h-5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{tr('Make a study plan')}</p>
+            <p className="text-xs text-muted-foreground">{tr('Pick exams and days. Planned days you finish turn purple.')}</p>
+          </div>
+          <Plus className="w-4 h-4 shrink-0 text-muted-foreground" />
+        </button>
+        {editor}
+      </section>
+    );
+  }
   const p = data.purple;
   const act = async (id: number, f: () => Promise<void>) => {
     setWorking(id);
@@ -46,10 +65,18 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
 
   return (
     <section className="space-y-2">
-      <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="w-4 h-4" />{tr('Study plans')}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="w-4 h-4" />{tr('Study plans')}</h2>
+        {data.schedules.length < 10 && (
+          <button type="button" onClick={() => setEditing('new')} data-testid="plan-new"
+            className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium hover:border-primary">
+            <Plus className="w-3.5 h-3.5" />{tr('New plan')}
+          </button>
+        )}
+      </div>
       {p && (
         <div className="rounded-xl bg-purple-500/10 border border-purple-500/30 px-4 py-3 text-sm">
-          <p className="font-semibold text-purple-300">{tr('Purple streak: {n} days', { n: p.current })}
+          <p className="font-semibold text-purple-700 dark:text-purple-300">{tr('Purple streak: {n} days', { n: p.current })}
             <span className="font-normal text-muted-foreground"> · {tr('best {n}', { n: p.longest })}</span></p>
           <p className="text-xs text-muted-foreground">
             {!p.scheduled_today ? tr('No plan today. Purple days need {n}+ questions on a planned day.', { n: p.min_questions })
@@ -74,6 +101,10 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" onClick={() => setEditing(s)} data-testid="plan-edit"
+                    className="rounded-full p-2 hover:bg-secondary" title={tr('Edit')} aria-label={tr('Edit')}>
+                    <Pencil className="w-4 h-4" />
+                  </button>
                   <button type="button" disabled={working === s.id} onClick={() => act(s.id, () => PlanAPI.setActive(s.id, !s.active))}
                     className="rounded-full p-2 hover:bg-secondary" title={s.active ? tr('Pause') : tr('Resume')} aria-label={s.active ? tr('Pause') : tr('Resume')}>
                     {s.active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -113,7 +144,7 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
           );
         })}
       </div>
-      <p className="text-[11px] text-muted-foreground">{tr('Create and edit plans in the Outstagram app.')}</p>
+      {editor}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sigma, Star, Users } from 'lucide-react';
+import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, Headphones, History, Layers, Loader2, MessagesSquare, Sigma, Star, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import { StudyPlans } from './StudyPlans';
@@ -11,6 +11,7 @@ import { t_, tr, uiLang } from '../../lib/tr';
 import { usePrefs } from '../../lib/i18n';
 import { paperFitsTrack, subjectName, trackById, trackOfGroup, trackTitle, type ExamTrack } from './tracks';
 import { TrackPickerDialog } from '../../components/Onboarding';
+import { TutorAnswers } from './TutorAnswers';
 
 export type StartRequest =
   | { kind: 'preset'; id: (typeof PRESETS)[number]['id'] }
@@ -21,7 +22,10 @@ export type StartRequest =
   | { kind: 'pyq'; paperId: string }
   | { kind: 'review' }
   | { kind: 'notes'; group: string; title: string }
-  | { kind: 'formulas' };
+  | { kind: 'formulas' }
+  | { kind: 'flashcards' }
+  | { kind: 'recap' }
+  | { kind: 'popquiz'; subject: string };
 
 type Mode = 'ai' | 'pyq';
 const MODE_KEY = 'exams_mode';
@@ -138,7 +142,14 @@ export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }
       </>}
 
       {section === 'review' && <>
+      <TutorAnswers onOpen={(a, q) => onOpenAttempt(a, q)} />
       <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <EntryCard testid="open-flashcards" icon={<Layers className="w-5 h-5 shrink-0 text-primary" />} title={tr('Mistake flashcards')}
+          sub={tr('Your wrong answers, spaced out until they stick')} onClick={() => onStart({ kind: 'flashcards' }, 'flashcards')} />
+        <EntryCard testid="open-recap" icon={<Headphones className="w-5 h-5 shrink-0 text-primary" />} title={tr('Weekly recap')}
+          sub={tr("This week's mistakes, read aloud")} onClick={() => onStart({ kind: 'recap' }, 'recap')} />
+      </div>
 
       <Section icon={<History className="w-4 h-4" />} title={tr('Your attempts')}>
         {attempts === null ? <Skeleton /> : attempts.length === 0 ? (
@@ -414,6 +425,17 @@ function MistakePatterns({ refreshKey }: { refreshKey: number }) {
         )}
       </div>
     </Section>
+  );
+}
+
+function EntryCard({ icon, title, sub, onClick, testid }: { icon: ReactNode; title: string; sub: string; onClick: () => void; testid: string }) {
+  return (
+    <button type="button" onClick={onClick} data-testid={testid}
+      className="w-full flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-left hover:border-primary">
+      {icon}
+      <div className="min-w-0 flex-1"><p className="font-medium">{title}</p><p className="text-xs text-muted-foreground">{sub}</p></div>
+      <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
+    </button>
   );
 }
 
