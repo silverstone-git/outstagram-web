@@ -345,6 +345,8 @@ for (const [vpName, vp] of Object.entries(viewports)) {
       if (body && body.__raw) return route.fulfill({ status: 200, contentType: body.type, body: body.__raw });
       return route.fulfill({ status: route.request().method() === 'POST' ? 201 : 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
+    // THEME=light screenshots the light theme (default: the app's dark default)
+    if (process.env.THEME) await ctx.addInitScript((t) => localStorage.setItem('outstagram_theme', t), process.env.THEME);
     if (signedIn) {
       await ctx.addCookies([{ name: 'outstagram_token', value: 'test-token', url: ORIGIN }]);
       await ctx.addInitScript((u) => localStorage.setItem('outstagram_user', JSON.stringify(u)), user);
