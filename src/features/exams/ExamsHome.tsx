@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sigma, Sparkles, Star, Users } from 'lucide-react';
+import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, History, Loader2, MessagesSquare, Sigma, Star, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { openPaywall } from '../billing/billing';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import { StudyPlans } from './StudyPlans';
 import type { FavoriteEquation } from './examApi';
 import { PRESETS, SUBJECTS } from './engine';
-import { ExamAPI, quotaOut, quotaShort, type ServerPreset, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
+import { ExamAPI, type ServerPreset, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
 import type { ServerExam } from './types';
 import { t_, tr, uiLang } from '../../lib/tr';
 import { usePrefs } from '../../lib/i18n';
@@ -27,9 +26,12 @@ export type StartRequest =
 type Mode = 'ai' | 'pyq';
 const MODE_KEY = 'exams_mode';
 
-export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
+export type HomeSection = 'practice' | 'review';
+
+export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }: {
   busy: string | null;
   quota: Quota | null;
+  section?: HomeSection;
   onStart: (r: StartRequest, key: string) => void;
   onOpenAttempt: (id: string, questionId?: string, focus?: FavoriteEquation) => void;
 }) {
@@ -47,20 +49,8 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-8 space-y-6">
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-primary">{tr('Exams')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('Practice, review, then ask the AI tutor about any question.')}</p>
-        </div>
-        {quota && (
-          <button type="button" onClick={() => openPaywall({ code: quotaOut(quota) ? 'ai_quota' : 'manual' })}
-            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
-            title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : tr('{p0} of {p1} AI prompts left this hour. Upgrade', { p0: quota.remaining, p1: quota.limit })}>
-            <Sparkles className="w-3.5 h-3.5 text-primary" />{quotaShort(quota)}
-          </button>
-        )}
-      </header>
 
+      {section === 'practice' && <>
       <button type="button" onClick={() => setPicking(true)} data-testid="track-chip"
         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm hover:border-primary">
         <Crosshair className="w-3.5 h-3.5 text-primary" />{tr('Preparing for {p0}', { p0: trackTitle(track) })}
@@ -83,12 +73,10 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
       {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} track={track} onPractice={() => setMode('ai')} />}
 
       {mode === 'ai' && track.school && <>
-      <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
       <SchoolPractice track={track} busy={busy} onStart={onStart} />
       </>}
 
       {mode === 'ai' && !track.school && <>
-      <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
 
       <Section icon={<BookOpenCheck className="w-4 h-4" />} title={tr('Quick practice')} hint={tr('10 questions · 30 min')}>
         <div className="flex flex-wrap gap-2">
@@ -123,6 +111,34 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
       </Section>
 
       </>}
+
+      <Section icon={<Users className="w-4 h-4" />} title={tr('Community exams')}>
+        {community === null ? <Skeleton /> : community.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{tr('No community exams yet.')}</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+            {community.map((e) => {
+              const key = `community:${e.exam_id}`;
+              return (
+                <li key={e.exam_id}>
+                  <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'community', examId: e.exam_id }, key)} className="w-full flex items-center gap-3 p-3 text-left disabled:opacity-60">
+                    <p className="min-w-0 flex-1 text-sm truncate">{e.exam_title}</p>
+                    {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
+                  </button>
+                </li>
+              );
+            })}
+            {morePages.canLoad('community', community.length, COMMUNITY_PAGE) && (
+              <li><MoreButton loading={morePages.loading === 'community'} testId="community-more"
+                onClick={() => morePages.load('community', COMMUNITY_PAGE, (p) => ExamAPI.communityExams(p), (e) => e.exam_id, community, setCommunity)} /></li>
+            )}
+          </ul>
+        )}
+      </Section>
+      </>}
+
+      {section === 'review' && <>
+      <DailyReview busy={busy} onStart={onStart} refreshKey={attempts?.length ?? 0} />
 
       <Section icon={<History className="w-4 h-4" />} title={tr('Your attempts')}>
         {attempts === null ? <Skeleton /> : attempts.length === 0 ? (
@@ -161,29 +177,7 @@ export function ExamsHome({ busy, quota, onStart, onOpenAttempt }: {
         <SavedEquations onOpen={(f) => f.attempt_id && onOpenAttempt(f.attempt_id, f.question_id ?? undefined, f)} />
       </Section>
 
-      <Section icon={<Users className="w-4 h-4" />} title={tr('Community exams')}>
-        {community === null ? <Skeleton /> : community.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{tr('No community exams yet.')}</p>
-        ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-            {community.map((e) => {
-              const key = `community:${e.exam_id}`;
-              return (
-                <li key={e.exam_id}>
-                  <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'community', examId: e.exam_id }, key)} className="w-full flex items-center gap-3 p-3 text-left disabled:opacity-60">
-                    <p className="min-w-0 flex-1 text-sm truncate">{e.exam_title}</p>
-                    {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
-                  </button>
-                </li>
-              );
-            })}
-            {morePages.canLoad('community', community.length, COMMUNITY_PAGE) && (
-              <li><MoreButton loading={morePages.loading === 'community'} testId="community-more"
-                onClick={() => morePages.load('community', COMMUNITY_PAGE, (p) => ExamAPI.communityExams(p), (e) => e.exam_id, community, setCommunity)} /></li>
-            )}
-          </ul>
-        )}
-      </Section>
+      </>}
     </div>
   );
 }
@@ -337,7 +331,7 @@ function PastPapers({ busy, onStart, track, onPractice }: { busy: string | null;
 }
 
 /** Phase 5: spaced review. Due concepts come back as fresh variants; with no history it serves new verified questions. */
-function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onStart: (r: StartRequest, key: string) => void; refreshKey: number }) {
+export function DailyReview({ busy, onStart, refreshKey }: { busy: string | null; onStart: (r: StartRequest, key: string) => void; refreshKey: number }) {
   const [st, setSt] = useState<ReviewStatus | null>(null);
   useEffect(() => { ExamAPI.reviewStatus().then(setSt).catch(() => setSt(null)); }, [refreshKey]);
   const key = 'review';

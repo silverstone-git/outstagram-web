@@ -255,7 +255,35 @@ export const groupAppeals = [
 ];
 export const myAppeals = [];
 
+
+// Learning path (GET /me/path, /me/path/lesson)
+const lessonNode = (id, title, stars, answered, state) => ({ kind: 'lesson', topic_id: id, slug: `t${id}`, title, questions: 40,
+  has_notes: id < 13, answered, correct: Math.round(answered * 0.8), accuracy: answered ? 80 : null, stars, state });
+export const learningPath = {
+  track: 'pg_physics',
+  units: [
+    { group: 'Quantum Mechanics', title: 'Quantum Mechanics', stars: 4, max_stars: 15, done: 2, lessons: 5, current: true, nodes: [
+      lessonNode(11, 'Wave functions & operators', 3, 24, 'done'), lessonNode(12, 'Harmonic oscillator', 1, 6, 'done'),
+      lessonNode(13, 'Angular momentum', 0, 0, 'current'), lessonNode(14, 'Hydrogen atom', 0, 0, 'upcoming'),
+      { kind: 'checkpoint', topic_ids: [11, 12, 13, 14], title: 'Checkpoint', covers: ['Wave functions & operators', 'Harmonic oscillator', 'Angular momentum', 'Hydrogen atom'], state: 'upcoming' },
+      lessonNode(15, 'Perturbation theory', 0, 0, 'upcoming')] },
+    { group: 'Classical Mechanics', title: 'Classical Mechanics', stars: 0, max_stars: 9, done: 0, lessons: 3, current: true, nodes: [
+      lessonNode(21, 'Lagrangian mechanics', 0, 0, 'current'), lessonNode(22, 'Central forces', 0, 0, 'upcoming'), lessonNode(23, 'Rigid bodies', 0, 0, 'upcoming')] },
+  ],
+  next: { group: 'Quantum Mechanics', topic_id: 13, title: 'Angular momentum' },
+  today: { answered: 6, lessons: 1 }, totals: { stars: 4, max_stars: 24, done: 2, lessons: 8 }, rules: {},
+};
+const lq = (i, ans) => ({ id: `lq${i}`, type: 'MCQ', topic: 'Angular momentum', difficulty: 'easy',
+  question: i === 0 ? 'What are the eigenvalues of $L^2$?' : `Which commutator is zero? (${i + 1})`,
+  options: i === 0 ? [{ label: 1, value: '$\\hbar^2 l(l+1)$' }, { label: 2, value: '$\\hbar l$' }, { label: 3, value: '$\\hbar^2 l^2$' }, { label: 4, value: '$l(l+1)$' }]
+    : [{ label: 1, value: '$[L^2, L_z]$' }, { label: 2, value: '$[L_x, L_y]$' }, { label: 3, value: '$[x, p_x]$' }, { label: 4, value: '$[L_z, x]$' }],
+  answer_label: ans, explanation: i === 0 ? 'For orbital angular momentum, $L^2 Y_{lm} = \\hbar^2 l(l+1) Y_{lm}$.' : '$L^2$ commutes with every component of $\\mathbf L$.' });
+export const pathLesson = { kind: 'lesson', topic_ids: [13], config: { name: 'Angular momentum', duration_minutes: 15,
+  sections: [{ name: 'Lesson', marking: { positive: 1, negative: 0 }, questions: [0, 1, 2, 3, 4].map((i) => lq(i, 1)) }] } };
+
 export const routes = [
+  ['GET', /^\/me\/path\/lesson/, pathLesson],
+  ['GET', /^\/me\/path(\?.*)?$/, learningPath],
   ['GET', /^\/public\/groups\/[^/?]+(\?.*)?$/, publicGroup],
   ['GET', /^\/groups\/neet-warriors-abc123\/posts/, groupPosts],
   ['GET', /^\/groups\/neet-warriors-abc123\/board$/, groupBoard],

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ExamsHome, type StartRequest } from './ExamsHome';
+import { Sparkles } from 'lucide-react';
+import { DailyReview, ExamsHome, type HomeSection, type StartRequest } from './ExamsHome';
+import { LearningPath, type PathStart } from './LearningPath';
+import { LessonRunner } from './LessonRunner';
+import { openPaywall } from '../billing/billing';
+import { quotaOut, quotaShort } from './examApi';
 import { ExamRunner } from './ExamRunner';
 import { NotesReader } from './ChapterNotes';
 import { FormulaCards } from './FormulaCards';
@@ -12,7 +17,8 @@ import { tr } from '../../lib/tr';
 
 type View =
   | { name: 'home' }
-  | { name: 'notes'; group: string; title: string }
+  | { name: 'notes'; group: string; title: string; topicId?: number }
+  | { name: 'lesson'; config: ExamConfig; title: string; key: number }
   | { name: 'formulas' }
   | { name: 'running'; config: ExamConfig; examId: string | null; key: number }
   | { name: 'results'; result: ExamResult; maxScore: number; attemptId: string | null; retake?: () => void; chat?: string; focus?: FavoriteEquation };
@@ -23,6 +29,9 @@ export function ExamsTab({ onImmersive, onShareResult }: {
   onShareResult?: (card: File, caption: string) => void;
 }) {
   const [view, setView] = useState<View>({ name: 'home' });
+  const [tab, setTabState] = useState<Tab>(() => (TABS.includes(localStorage.getItem(TAB_KEY) as Tab) ? localStorage.getItem(TAB_KEY) as Tab : 'path'));
+  const setTab = (t: Tab) => { setTabState(t); localStorage.setItem(TAB_KEY, t); window.scrollTo({ top: 0 }); };
+  const [pathKey, setPathKey] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
 
@@ -33,6 +42,24 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     return () => window.removeEventListener('planchange', load);
   }, []);
   useEffect(() => { onImmersive(view.name !== 'home' && view.name !== 'notes' && view.name !== 'formulas'); return () => onImmersive(false); }, [view.name, onImmersive]);
+
+  const startPath = async (s: PathStart, key: string) => {
+    if (s.kind === 'notes') { setView({ name: 'notes', group: s.group, title: s.title, topicId: s.topicId }); window.scrollTo({ top: 0 }); return; }
+    setBusy(key);
+    try {
+      const config = await ExamAPI.pathLesson(s.kind === 'lesson' ? [s.topicId] : s.topicIds);
+      setView({ name: 'lesson', config, title: s.kind === 'lesson' ? s.title : tr('Checkpoint'), key: Date.now() });
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : tr('Could not load the lesson'));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const saveLesson = async (result: ExamResult, max: number): Promise<string | null> => {
+    const saved = await ExamAPI.saveAttempt(null, result, max);
+    return saved?.attempt_id ?? null;
+  };
 
   const run = (config: ExamConfig, examId: string | null) => setView({ name: 'running', config, examId, key: Date.now() });
 
@@ -87,7 +114,11 @@ export function ExamsTab({ onImmersive, onShareResult }: {
 
   if (view.name === 'formulas') return <FormulaCards onBack={() => setView({ name: 'home' })} />;
   if (view.name === 'notes') {
-    return <NotesReader group={view.group} title={view.title} onBack={() => setView({ name: 'home' })} />;
+    return <NotesReader group={view.group} title={view.title} initialTopic={view.topicId} onBack={() => setView({ name: 'home' })} />;
+  }
+  if (view.name === 'lesson') {
+    return <LessonRunner key={view.key} config={view.config} title={view.title} onFinish={saveLesson}
+      onQuit={() => { setPathKey((k) => k + 1); setView({ name: 'home' }); }} />;
   }
   if (view.name === 'running') {
     return <ExamRunner key={view.key} config={view.config}
@@ -99,5 +130,49 @@ export function ExamsTab({ onImmersive, onShareResult }: {
       quota={quota} onQuota={setQuota} onBack={() => setView({ name: 'home' })} onRetake={view.retake}
       onPostCard={onShareResult} openChatFor={view.chat} focus={view.focus} />;
   }
-  return <ExamsHome busy={busy} quota={quota} onStart={start} onOpenAttempt={openAttempt} />;
+  return (
+    <div className="max-w-3xl mx-auto">
+      <div className="px-4 pt-6 space-y-4">
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-primary">{tr('Learn')}</h1>
+            <p className="text-sm text-muted-foreground">{TAB_BLURB[tab]()}</p>
+          </div>
+          {quota && (
+            <button type="button" onClick={() => openPaywall({ code: quotaOut(quota) ? 'ai_quota' : 'manual' })}
+              className="shrink-0 inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
+              title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : tr('{p0} of {p1} AI prompts left this hour. Upgrade', { p0: quota.remaining, p1: quota.limit })}>
+              <Sparkles className="w-3.5 h-3.5 text-primary" />{quotaShort(quota)}
+            </button>
+          )}
+        </header>
+        <div role="tablist" aria-label={tr('Learn sections')} className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1 sticky top-2 z-10">
+          {TABS.map((t) => (
+            <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}
+              className={`rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${tab === t ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              {TAB_LABEL[t]()}
+            </button>
+          ))}
+        </div>
+      </div>
+      {tab === 'path' ? (
+        <div className="px-4 pt-4 pb-8 space-y-4">
+          <LearningPath busy={busy} onStart={startPath} refreshKey={pathKey} />
+          <DailyReview busy={busy} onStart={start} refreshKey={pathKey} />
+        </div>
+      ) : (
+        <ExamsHome busy={busy} quota={quota} onStart={start} onOpenAttempt={openAttempt} section={tab as HomeSection} />
+      )}
+    </div>
+  );
 }
+
+type Tab = 'path' | 'practice' | 'review';
+const TABS: Tab[] = ['path', 'practice', 'review'];
+const TAB_KEY = 'learn_tab';
+const TAB_LABEL: Record<Tab, () => string> = { path: () => tr('Path'), practice: () => tr('Practice'), review: () => tr('Review') };
+const TAB_BLURB: Record<Tab, () => string> = {
+  path: () => tr('Short lessons, chapter by chapter. Earn your stars.'),
+  practice: () => tr('Mock tests, past papers and subject practice.'),
+  review: () => tr('Fix your mistakes, revisit attempts, ask the tutor.'),
+};

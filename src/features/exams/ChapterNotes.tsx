@@ -38,11 +38,11 @@ const NotesAPI = {
 };
 
 /** One subject's chapters; picking one opens the reader. Back from a chapter returns to the list. */
-export function NotesReader({ group, title, onBack }: { group: string; title: string; onBack: () => void }) {
+export function NotesReader({ group, title, onBack, initialTopic }: { group: string; title: string; onBack: () => void; initialTopic?: number }) {
   const lang = langFor(usePrefs(), 'explain');
   const [items, setItems] = useState<NoteInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(initialTopic ?? null);
 
   useEffect(() => {
     let live = true;

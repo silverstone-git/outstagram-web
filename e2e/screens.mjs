@@ -111,6 +111,27 @@ const screens = [
   ['landing-hindi', false, async (p) => { await p.evaluate(() => localStorage.setItem('ui_lang', 'hi')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(300); }],
   ['profile-tamil', true, async (p) => { await nav('Profile')(p); await p.evaluate(() => localStorage.setItem('ui_lang', 'ta')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(500); }],
   ['exams', true, nav('Exams')],
+  // Learning path (2026-12-21): units of chapter nodes, a chapter sheet, then a 5-question lesson
+  ['exams-path', true, async (p) => { await nav('Exams')(p); await p.getByTestId('learning-path').getByTestId('unit-0').waitFor(); }],
+  ['exams-review', true, nav('Exams')],
+  ['path-node', true, async (p) => { await nav('Exams')(p); await p.getByTestId('node-12').click(); await p.getByRole('dialog').waitFor(); }],
+  ['lesson-question', true, async (p) => {
+    await nav('Exams')(p); await p.getByTestId('path-continue').click(); await p.getByTestId('lesson-runner').waitFor();
+    await p.getByRole('radio').first().click();
+  }],
+  ['lesson-feedback', true, async (p) => {
+    await nav('Exams')(p); await p.getByTestId('path-continue').click(); await p.getByTestId('lesson-runner').waitFor();
+    await p.getByRole('radio').nth(1).click(); await p.getByTestId('lesson-check').click(); await p.getByTestId('lesson-continue').waitFor();
+  }],
+  ['lesson-done', true, async (p) => {
+    await nav('Exams')(p); await p.getByTestId('path-continue').click(); await p.getByTestId('lesson-runner').waitFor();
+    for (let i = 0; i < 12; i++) {
+      if (await p.getByTestId('lesson-done').count()) break;
+      if (await p.getByRole('button', { name: 'Skip' }).count()) { await p.getByRole('button', { name: 'Skip' }).click(); continue; }
+      await p.getByRole('radio').first().click(); await p.getByTestId('lesson-check').click(); await p.getByTestId('lesson-continue').click();
+    }
+    await p.getByTestId('lesson-done').waitFor(); await p.waitForTimeout(2500); // let the confetti fall
+  }],
   // NCERT chapter notes on a school track (NEET UG): subject list, then a chapter with maths and a table
   ['notes', true, async (p) => {
     await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(notesMe) }));
@@ -330,6 +351,8 @@ const screens = [
   ['paywall', true, async (p) => { await nav('Exams')(p); await p.getByRole('button', { name: /AI prompts left this hour/ }).click(); await p.getByText('Get Pro · ₹99').waitFor(); await p.waitForTimeout(400); }],
 ];
 
+const LEARN_TAB = { 'exams-path': 'path', 'path-node': 'path', 'lesson-question': 'path', 'lesson-feedback': 'path',
+  'lesson-done': 'path', 'exams-review': 'review', 'exams-patterns': 'review', 'formulas': 'review', 'formula-back': 'review' };
 const report = { base: BASE, api: API.origin, shots: [], consoleErrors: [], pageErrors: [], unmocked: [], overflow: [] };
 const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}); // CHANNEL=msedge uses the installed Edge
 for (const [vpName, vp] of Object.entries(viewports)) {
@@ -346,6 +369,8 @@ for (const [vpName, vp] of Object.entries(viewports)) {
       return route.fulfill({ status: route.request().method() === 'POST' ? 201 : 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
     // THEME=light screenshots the light theme (default: the app's dark default)
+    // The Learn tab opens on Path; older screens were written for Practice (or Review)
+    await ctx.addInitScript((t) => localStorage.setItem('learn_tab', t), LEARN_TAB[name] ?? 'practice');
     if (process.env.THEME) await ctx.addInitScript((t) => localStorage.setItem('outstagram_theme', t), process.env.THEME);
     if (signedIn) {
       await ctx.addCookies([{ name: 'outstagram_token', value: 'test-token', url: ORIGIN }]);
