@@ -4,6 +4,8 @@ import { PricingCards } from './PricingCards';
 import { useBankSize } from './plans';
 import { APPS } from './routes';
 import { t_, tr } from '../../lib/tr';
+import { useTheme } from '../../lib/theme';
+import { HeroScene } from './HeroScene';
 
 const features = [
   { icon: Timer, title: t_('Real exam practice'), body: t_('Timed papers with MCQ, multi-correct and numerical questions, just like the real thing. Proper maths rendering, no blurry screenshots.') },
@@ -29,38 +31,46 @@ const faqs = [
 
 export function Landing({ onStart }: { onStart: () => void }) {
   const bank = useBankSize();
+  const [theme] = useTheme();
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
+      {/* Hero: three.js scene behind (HeroScene), text on a soft scrim so it stays readable */}
+      <section className="relative isolate overflow-hidden min-h-[calc(100svh-3.5rem)] flex items-center" data-testid="hero">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -top-32 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full bg-primary/25 blur-3xl" />
-          <div className="absolute top-40 -right-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+          <div className="absolute -top-32 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
+          <div className="absolute top-40 -right-24 h-72 w-72 rounded-full bg-accent/15 blur-3xl" />
         </div>
-        <div className="mx-auto max-w-4xl px-4 pt-16 pb-20 sm:pt-24 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs text-muted-foreground">
+        <HeroScene key={theme} className="pointer-events-none absolute inset-0 -z-10" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,var(--background)_0%,transparent_70%)] md:bg-[radial-gradient(ellipse_at_25%_50%,var(--background)_0%,transparent_60%)] opacity-80" />
+        <div className="mx-auto w-full max-w-6xl px-4 pt-56 pb-16 sm:py-24 md:pt-24 text-center md:text-left">
+          <div className="md:max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 backdrop-blur px-3 py-1 text-xs text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" /> {tr('Exam prep that actually feels good')}
           </span>
           <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-6xl">
             {tr('Practise smarter.')}{' '}
             <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{tr('Ask anything.')}</span>{' '}
             {tr('Show off your progress.')}</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
+          <p className="mt-5 max-w-2xl text-lg text-muted-foreground mx-auto md:mx-0">
             {tr('Outstagram is where students take real practice exams, get unstuck with an AI tutor that knows the textbook, and share the journey with friends.')}
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button size="lg" className="h-12 px-8 text-base" onClick={onStart}>
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
+            <Button size="lg" className="h-12 px-8 text-base shadow-lg shadow-primary/20" onClick={onStart}>
               {tr('Start practising free')} <ArrowRight className="h-4 w-4" />
             </Button>
-            <Button size="lg" variant="outline" className="h-12 px-8 text-base" asChild>
+            <Button size="lg" variant="outline" className="h-12 px-8 text-base bg-background/60 backdrop-blur" asChild>
               <a href="#how">{tr('See how it works')}</a>
             </Button>
           </div>
+          <p className="mt-6 text-sm text-muted-foreground">
+            {tr('PG physics (GATE, CSIR NET, TIFR) · JEE · NEET · CUET · CBSE')}
+          </p>
           {bank && bank.questions > 0 && (
-            <p className="mt-6 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {tr('{n} practice questions across {m} topics, and growing.', { n: bank.questions.toLocaleString('en-IN'), m: bank.topics })}
             </p>
           )}
+          </div>
         </div>
       </section>
 
