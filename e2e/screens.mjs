@@ -126,6 +126,8 @@ const screens = [
     await nav('Exams')(p); await p.getByTestId('plan-edit').click(); await p.getByTestId('plan-editor').waitFor(); await p.waitForTimeout(300);
   }],
   ['my-groups', true, async (p) => { await nav('Profile')(p); await p.getByTestId('my-groups').getByText('NEET Warriors').scrollIntoViewIfNeeded(); }],
+  // Report + block (2026-12-22): blocked accounts on Profile (report dialog: report-post)
+  ['blocked-accounts', true, async (p) => { await nav('Profile')(p); await p.getByTestId('blocked-accounts').scrollIntoViewIfNeeded(); }],
   ['path-node', true, async (p) => { await nav('Exams')(p); await p.getByTestId('node-12').click(); await p.getByRole('dialog').waitFor(); }],
   ['lesson-question', true, async (p) => {
     await nav('Exams')(p); await p.getByTestId('path-continue').click(); await p.getByTestId('lesson-runner').waitFor();
@@ -357,7 +359,7 @@ const screens = [
     await p.getByRole('menuitem', { name: 'Delete post' }).click();
     await p.getByText('Delete this post?').waitFor(); await p.waitForTimeout(300);
   }],
-  ['report-post', true, async (p) => { await nav('Explore')(p); await p.getByRole('button', { name: 'More' }).nth(1).click(); await p.getByRole('menuitem', { name: 'Report post' }).click(); await p.getByText('Report this post').waitFor(); }],
+  ['report-post', true, async (p) => { await nav('Explore')(p); await p.getByRole('button', { name: 'More' }).nth(1).click(); await p.getByRole('menuitem', { name: 'Report', exact: true }).click(); await p.getByText('Report this post').waitFor(); await p.getByRole('button', { name: 'Spam', exact: true }).click(); }],
   ['admin-signin', false, async (p) => { await p.goto(ORIGIN + BASE + 'admin/', { waitUntil: 'networkidle' }); await p.getByText('Continue with Google').waitFor(); }],
   ['admin-overview', false, adminOpen(null)],
   ['admin-queue', false, adminTab('Review queue')],

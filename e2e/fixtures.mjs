@@ -317,6 +317,10 @@ const recap = { id: 'pod-1', status: 'ready', model: 'template', lang: 'en', wee
   ] } };
 
 export const routes = [
+  // Report + block (2026-12-22, server #121)
+  ['GET', /^\/me\/blocks$/, [{ username: 'spam_bot_42', fullname: 'Free Followers', avatar_url: null, blocked_at: '2026-12-21T10:00:00' }]],
+  ['POST', /^\/(posts|comments|users)\/[^/]+\/report$/, { reported: true }],
+  ['POST', /^\/users\/[^/]+\/block$/, { blocked: true }],
   ['GET', /^\/me\/streak\/friends$/, streakFriends],
   ['GET', /^\/me\/streak$/, streak],
   ['PUT', /^\/me\/streak$/, (_url, req) => ({ ...streak, ...JSON.parse(req?.postData() || '{}') })],

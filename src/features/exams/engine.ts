@@ -209,7 +209,7 @@ const PATTERNS: Record<StdPreset, Record<string, number>> = {
 };
 
 export const PRESETS: { id: StdPreset; name: string; blurb: string; minutes: number }[] = [
-  { id: 'GATE', name: 'GATE Physics', blurb: t_('65 Qs · 1 & 2 mark · −⅓ negative'), minutes: 180 },
+  { id: 'GATE', name: 'GATE Physics', blurb: t_('61 Qs · 1 & 2 mark · −⅓ negative'), minutes: 180 },
   { id: 'CSIR_NET', name: 'CSIR NET', blurb: t_('Part B + C · Part C best 20'), minutes: 180 },
   { id: 'TIFR_GS', name: 'TIFR GS', blurb: t_('40 Qs · +3 / −1'), minutes: 180 },
   { id: 'BARC_OCES', name: 'BARC OCES', blurb: t_('100 Qs · +3 / −1'), minutes: 120 },

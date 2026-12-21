@@ -140,6 +140,18 @@ export interface UserProfile {
   avatar_url?: string | null;
   /** daily exam streak (freezes counted) */
   streak?: number;
+  /** the viewer blocked this account (server #121) */
+  blocked_by_you?: boolean;
+}
+
+export type ReportKind = 'post' | 'comment' | 'user';
+
+/** A row of GET /me/blocks. */
+export interface BlockedUser {
+  username: string;
+  fullname: string;
+  avatar_url?: string | null;
+  blocked_at: string;
 }
 
 /** A row of GET /users/{u}/followers|following/{page}. */
@@ -766,6 +778,37 @@ export class OutstagramAPI {
     });
 
     return handleResponse<Post[]>(response);
+  }
+
+  /** Report a post, comment or account to the admins (the admin review queue). `id` is the username for users. */
+  static async report(kind: ReportKind, id: string, reason: string, note?: string): Promise<void> {
+    const path = kind === 'post' ? `/posts/${encodeURIComponent(id)}/report`
+      : kind === 'comment' ? `/comments/${encodeURIComponent(id)}/report` : `/users/${encodeURIComponent(id)}/report`;
+    const response = await fetchWithHandling(`${API_BASE_URL}${path}`, {
+      method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify({ reason, note }),
+    });
+    await handleResponse<unknown>(response);
+  }
+
+  /** Block: you stop seeing each other; any follow between you ends. Fires `userblocked` so lists drop them. */
+  static async blockUser(username: string): Promise<void> {
+    const response = await fetchWithHandling(`${API_BASE_URL}/users/${encodeURIComponent(username)}/block`, {
+      method: 'POST', headers: this.getAuthHeaders(),
+    });
+    await handleResponse<unknown>(response);
+    window.dispatchEvent(new CustomEvent<string>('userblocked', { detail: username }));
+  }
+
+  static async unblockUser(username: string): Promise<void> {
+    const response = await fetchWithHandling(`${API_BASE_URL}/users/${encodeURIComponent(username)}/block`, {
+      method: 'DELETE', headers: this.getAuthHeaders(),
+    });
+    if (!response.ok) await handleResponse<unknown>(response);
+  }
+
+  static async myBlocks(): Promise<BlockedUser[]> {
+    const response = await fetchWithHandling(`${API_BASE_URL}/me/blocks`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<BlockedUser[]>(response)) ?? [];
   }
 
   /** Report a post to the admins (it lands in the admin review queue). */
