@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '../../components/ui/button';
 import { ExamAPI, type LearningPathData, type PathCheckpoint, type PathLesson, type PathNode, type PathUnit } from './examApi';
 import { savePrefs, usePrefs } from '../../lib/i18n';
-import { subjectName, trackById, trackTitle } from './tracks';
+import { isKid, subjectName, trackById, trackTitle } from './tracks';
 import { TrackPickerDialog } from '../../components/Onboarding';
 import { t_, tr } from '../../lib/tr';
 
@@ -40,7 +40,7 @@ export function LearningPath({ busy, onStart, refreshKey }: {
   }, [track.id, refreshKey, subjectsKey]);
 
   const goal = Math.min(DAILY_GOAL, data?.today.answered ?? 0);
-  const school = track.school;
+  const school = isKid(track);
 
   if (error) {
     return <div className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
