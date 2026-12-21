@@ -148,7 +148,7 @@ const PostHeader: React.FC<PostHeaderProps> = ({ post }) => (
           </div>
         </div>
       </div>
-      <ReportMenu postId={post.post_id} mine={post.author_user_id === myId()} />
+      <ReportMenu id={post.post_id} author={post.author} mine={post.author_user_id === myId()} />
     </div>
   </CardHeader>
 );
@@ -300,8 +300,10 @@ function Feed() {
   const [discover, setDiscover] = useState<DiscoverGroup[]>([]);
   useEffect(() => {
     const gone = (e: Event) => setPosts((ps) => ps.filter((p) => p.post_id !== (e as CustomEvent<string>).detail));
+    const blocked = (e: Event) => setPosts((ps) => ps.filter((p) => p.author !== (e as CustomEvent<string>).detail));
     window.addEventListener('postdeleted', gone);
-    return () => window.removeEventListener('postdeleted', gone);
+    window.addEventListener('userblocked', blocked);
+    return () => { window.removeEventListener('postdeleted', gone); window.removeEventListener('userblocked', blocked); };
   }, []);
 
   // G5: best public study groups (Explore shows the ones the viewer isn't in, best first).

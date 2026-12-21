@@ -7,6 +7,7 @@ import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { OutstagramAPI, type FollowUser, type Post, type UserProfile } from '../services/api';
+import { ReportMenu } from './ReportMenu';
 import { categoryKey } from '../types/post';
 import { openProfile } from '../lib/nav';
 import { shareProfile } from '../lib/share';
@@ -77,6 +78,11 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
           <Button variant="ghost" size="icon" onClick={onBack} aria-label={tr('Back')}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">@{username}</h1>
           <Button variant="ghost" size="icon" onClick={share} aria-label={tr('Share profile')}><Share2 className="w-5 h-5" /></Button>
+          {profile && (
+            <ReportMenu kind="user" id={username} author={username} blocked={!!profile.blocked_by_you}
+              onBlocked={() => { setPosts([]); load(); }}
+              onUnblocked={() => { load(); OutstagramAPI.getUserPosts(username, 1).then((p) => setPosts(p ?? [])).catch(() => setPosts([])); }} />
+          )}
         </div>
       </div>
 
@@ -117,11 +123,17 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
               {profile.they_follow_you === 1 && <p className="mt-1 text-xs text-muted-foreground">{tr('Follows you')}</p>}
             </div>
 
+            {profile.blocked_by_you ? (
+              <p className="rounded-lg border border-border p-3 text-sm text-muted-foreground" data-testid="profile-blocked">
+                {tr('You blocked @{p0}. You do not see each other\'s posts.', { p0: username })}
+              </p>
+            ) : (
             <Button className="w-full" variant={f ? 'outline' : 'default'} onClick={follow} disabled={busy}>
               {f === 1 ? <><Check className="w-4 h-4" />{tr('Following')}</>
                 : f ? <><Clock className="w-4 h-4" />{tr('Requested')}</>
                 : <><UserPlus className="w-4 h-4" />{profile.they_follow_you === 1 ? tr('Follow back') : tr('Follow')}</>}
             </Button>
+            )}
 
             {posts === null ? (
               <div className="py-8 text-center"><div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto" /></div>

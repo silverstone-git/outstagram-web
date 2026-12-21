@@ -15,6 +15,7 @@ import { openPaywall } from '../features/billing/billing';
 import { EditProfileDialog } from './EditProfile';
 import { AccountData } from './AccountData';
 import { MyGroups } from '../features/me/MyGroups';
+import { BlockedAccounts } from '../features/me/BlockedAccounts';
 import { ExamSettings, LanguageSettings } from './LanguageUI';
 import { tr } from '../lib/tr';
 
@@ -246,6 +247,8 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         <LanguageSettings />
 
         <ExamSettings />
+
+        <BlockedAccounts />
 
         <SetupBanner />
         <EmailNewsSettings />

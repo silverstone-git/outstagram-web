@@ -156,7 +156,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
           <ArrowLeft className="w-6 h-6" />
         </Button>
         <h1 className="text-xl font-bold ml-4">{tr('Post')}</h1>
-        <div className="ml-auto"><ReportMenu postId={post.post_id} mine={post.author_user_id === myUserId()} onDeleted={onBack} /></div>
+        <div className="ml-auto"><ReportMenu id={post.post_id} author={post.author} mine={post.author_user_id === myUserId()} onDeleted={onBack} onBlocked={onBack} /></div>
       </div>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
@@ -217,6 +217,10 @@ export function PostView({ postId, onBack }: PostViewProps) {
                       <button type="button" onClick={() => openProfile(comment.author!)} className="font-semibold hover:underline">{comment.author}</button>
                     ) : <span className="font-semibold">{tr('Someone')}</span>} {comment.content}
                   </p>
+                  {me != null && comment.author_user_id !== me && comment.comment_id > 0 && (
+                    <ReportMenu kind="comment" compact id={String(comment.comment_id)} author={comment.author}
+                      onBlocked={() => setComments((cs) => cs.filter((c) => c.author !== comment.author))} />
+                  )}
                   {canDelete(comment) && (
                     <Button variant="ghost" size="icon" aria-label={tr('Delete comment')} onClick={() => setToDelete(comment)}
                       className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
