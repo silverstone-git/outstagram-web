@@ -1061,6 +1061,14 @@ export class OutstagramAPI {
     return handleResponse<GroupDetail>(r);
   }
 
+  /** Start a study group (POST /groups; verified email needed). Returns the new group (with its slug). */
+  static async createGroup(body: { name: string; description?: string; visibility: 'public' | 'private'; track?: string | null }): Promise<{ slug: string }> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/groups`, { method: 'POST', headers: this.getAuthHeaders(), body: JSON.stringify(body) });
+    const g = await handleResponse<{ slug: string }>(r);
+    if (!g) throw new Error(tr('Could not create the group'));
+    return g;
+  }
+
   /** The groups you are in (GET /groups/mine): the composer's "post to" picker. */
   static async myGroups(): Promise<GroupSummary[]> {
     const r = await fetchWithHandling(`${API_BASE_URL}/groups/mine`, { headers: this.getAuthHeaders() });

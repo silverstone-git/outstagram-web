@@ -14,6 +14,7 @@ import { ThemeToggle } from '../lib/theme';
 import { openPaywall } from '../features/billing/billing';
 import { EditProfileDialog } from './EditProfile';
 import { AccountData } from './AccountData';
+import { MyGroups } from '../features/me/MyGroups';
 import { ExamSettings, LanguageSettings } from './LanguageUI';
 import { tr } from '../lib/tr';
 
@@ -239,6 +240,8 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           </div>
 
         </div>
+
+        <MyGroups />
 
         <LanguageSettings />
 

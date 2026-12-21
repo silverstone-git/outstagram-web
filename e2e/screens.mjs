@@ -114,6 +114,18 @@ const screens = [
   // Learning path (2026-12-21): units of chapter nodes, a chapter sheet, then a 5-question lesson
   ['exams-path', true, async (p) => { await nav('Exams')(p); await p.getByTestId('learning-path').getByTestId('unit-0').waitFor(); }],
   ['exams-review', true, nav('Exams')],
+  // App parity (2026-12-22): streak page, tutor answers, flashcards, weekly recap, plan editor, my groups
+  ['streak', true, async (p) => { await nav('Exams')(p); await p.getByTestId('streak-chip').click(); await p.getByTestId('streak-calendar').waitFor(); }],
+  ['tutor-answers', true, async (p) => { await nav('Exams')(p); await p.getByTestId('tutor-answers').waitFor(); }],
+  ['flashcards', true, async (p) => {
+    await nav('Exams')(p); await p.getByTestId('open-flashcards').click();
+    await p.getByTestId('question-card-show').click(); await p.getByTestId('question-card-back').waitFor();
+  }],
+  ['recap', true, async (p) => { await nav('Exams')(p); await p.getByTestId('open-recap').click(); await p.getByTestId('recap-play').waitFor(); }],
+  ['plan-editor', true, async (p) => {
+    await nav('Exams')(p); await p.getByTestId('plan-edit').click(); await p.getByTestId('plan-editor').waitFor(); await p.waitForTimeout(300);
+  }],
+  ['my-groups', true, async (p) => { await nav('Profile')(p); await p.getByTestId('my-groups').getByText('NEET Warriors').scrollIntoViewIfNeeded(); }],
   ['path-node', true, async (p) => { await nav('Exams')(p); await p.getByTestId('node-12').click(); await p.getByRole('dialog').waitFor(); }],
   ['lesson-question', true, async (p) => {
     await nav('Exams')(p); await p.getByTestId('path-continue').click(); await p.getByTestId('lesson-runner').waitFor();
@@ -358,7 +370,7 @@ const screens = [
 ];
 
 const LEARN_TAB = { 'exams-path': 'path', 'path-node': 'path', 'lesson-question': 'path', 'lesson-feedback': 'path',
-  'lesson-done': 'path', 'exams-review': 'review', 'exams-patterns': 'review', 'formulas': 'review', 'formula-back': 'review' };
+  'lesson-done': 'path', 'exams-review': 'review', 'tutor-answers': 'review', 'flashcards': 'review', 'recap': 'review', 'exams-patterns': 'review', 'formulas': 'review', 'formula-back': 'review' };
 const report = { base: BASE, api: API.origin, shots: [], consoleErrors: [], pageErrors: [], unmocked: [], overflow: [] };
 const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}); // CHANNEL=msedge uses the installed Edge
 for (const [vpName, vp] of Object.entries(viewports)) {

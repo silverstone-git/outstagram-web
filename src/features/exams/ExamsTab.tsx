@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Sparkles } from 'lucide-react';
+import { Flame, Sparkles } from 'lucide-react';
 import { DailyReview, ExamsHome, type HomeSection, type StartRequest } from './ExamsHome';
 import { LearningPath, type PathStart } from './LearningPath';
 import { LessonRunner } from './LessonRunner';
@@ -9,6 +9,10 @@ import { quotaOut, quotaShort } from './examApi';
 import { ExamRunner } from './ExamRunner';
 import { NotesReader } from './ChapterNotes';
 import { FormulaCards } from './FormulaCards';
+import { QuestionCards } from './QuestionCards';
+import { WeeklyRecap } from './WeeklyRecap';
+import { StreakPage } from './StreakPage';
+import { MeAPI, type StreakStatus } from '../me/meApi';
 import { ExamResults } from './ExamResults';
 import { ExamAPI, type FavoriteEquation, type Quota } from './examApi';
 import { generatePracticeExam, generatePresetExam } from './engine';
@@ -20,6 +24,9 @@ type View =
   | { name: 'notes'; group: string; title: string; topicId?: number }
   | { name: 'lesson'; config: ExamConfig; title: string; key: number }
   | { name: 'formulas' }
+  | { name: 'flashcards' }
+  | { name: 'recap' }
+  | { name: 'streak' }
   | { name: 'running'; config: ExamConfig; examId: string | null; key: number }
   | { name: 'results'; result: ExamResult; maxScore: number; attemptId: string | null; retake?: () => void; chat?: string; focus?: FavoriteEquation; tutorQs?: string[] };
 
@@ -34,6 +41,8 @@ export function ExamsTab({ onImmersive, onShareResult }: {
   const [pathKey, setPathKey] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  const [streak, setStreak] = useState<StreakStatus | null>(null);
+  useEffect(() => { if (view.name === 'home') MeAPI.streak().then(setStreak).catch(() => {}); }, [view.name]);
 
   useEffect(() => {
     const load = () => ExamAPI.quota().then(setQuota).catch(() => {});
@@ -41,7 +50,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     window.addEventListener('planchange', load);
     return () => window.removeEventListener('planchange', load);
   }, []);
-  useEffect(() => { onImmersive(view.name !== 'home' && view.name !== 'notes' && view.name !== 'formulas'); return () => onImmersive(false); }, [view.name, onImmersive]);
+  useEffect(() => { onImmersive(!PAGES.includes(view.name)); return () => onImmersive(false); }, [view.name, onImmersive]);
 
   const startPath = async (s: PathStart, key: string) => {
     if (s.kind === 'notes') { setView({ name: 'notes', group: s.group, title: s.title, topicId: s.topicId }); window.scrollTo({ top: 0 }); return; }
@@ -64,7 +73,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
   const run = (config: ExamConfig, examId: string | null) => setView({ name: 'running', config, examId, key: Date.now() });
 
   const start = async (r: StartRequest, key: string) => {
-    if (r.kind === 'formulas') { setView({ name: 'formulas' }); window.scrollTo({ top: 0 }); return; }
+    if (r.kind === 'formulas' || r.kind === 'flashcards' || r.kind === 'recap') { setView({ name: r.kind } as View); window.scrollTo({ top: 0 }); return; }
     if (r.kind === 'notes') { setView({ name: 'notes', group: r.group, title: r.title }); window.scrollTo({ top: 0 }); return; }
     setBusy(key);
     try {
@@ -74,6 +83,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
           : r.kind === 'server-preset' ? await ExamAPI.buildPreset(r.preset)
           : r.kind === 'pyq' ? await ExamAPI.pyqPaper(r.paperId)
           : r.kind === 'review' ? await ExamAPI.reviewSession()
+          : r.kind === 'popquiz' ? await popQuiz(r.subject)
             : await ExamAPI.communityExam(r.examId);
       run(config, r.kind === 'community' ? r.examId : null);
     } catch (e) {
@@ -113,6 +123,11 @@ export function ExamsTab({ onImmersive, onShareResult }: {
   };
 
   if (view.name === 'formulas') return <FormulaCards onBack={() => setView({ name: 'home' })} />;
+  if (view.name === 'flashcards') return <QuestionCards onBack={() => setView({ name: 'home' })} />;
+  if (view.name === 'recap') return <WeeklyRecap onBack={() => setView({ name: 'home' })} />;
+  if (view.name === 'streak') {
+    return <StreakPage busy={busy === 'popquiz'} onBack={() => setView({ name: 'home' })} onPopQuiz={(subject) => start({ kind: 'popquiz', subject }, 'popquiz')} />;
+  }
   if (view.name === 'notes') {
     return <NotesReader group={view.group} title={view.title} initialTopic={view.topicId} onBack={() => setView({ name: 'home' })} />;
   }
@@ -138,13 +153,22 @@ export function ExamsTab({ onImmersive, onShareResult }: {
             <h1 className="text-2xl font-bold text-primary">{tr('Learn')}</h1>
             <p className="text-sm text-muted-foreground">{TAB_BLURB[tab]()}</p>
           </div>
+          <div className="shrink-0 flex items-center gap-1.5">
+          {streak && (
+            <button type="button" onClick={() => { setView({ name: 'streak' }); window.scrollTo({ top: 0 }); }} data-testid="streak-chip"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums hover:opacity-80 ${streak.at_risk ? 'border border-orange-500 text-orange-700 dark:text-orange-300' : 'bg-secondary'}`}
+              title={tr('Daily streak')} aria-label={tr('{n}-day streak', { n: streak.current })}>
+              <Flame className={`w-3.5 h-3.5 ${streak.current > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} fill={streak.today_done ? 'currentColor' : 'none'} />{streak.current}
+            </button>
+          )}
           {quota && (
             <button type="button" onClick={() => openPaywall({ code: quotaOut(quota) ? 'ai_quota' : 'manual' })}
-              className="shrink-0 inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
+              className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
               title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : tr('{p0} of {p1} AI prompts left this hour. Upgrade', { p0: quota.remaining, p1: quota.limit })}>
               <Sparkles className="w-3.5 h-3.5 text-primary" />{quotaShort(quota)}
             </button>
           )}
+          </div>
         </header>
         <div role="tablist" aria-label={tr('Learn sections')} className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1 sticky top-2 z-10">
           {TABS.map((t) => (
@@ -165,6 +189,15 @@ export function ExamsTab({ onImmersive, onShareResult }: {
       )}
     </div>
   );
+}
+
+/** Views that keep the app's nav (not full-screen runners). */
+const PAGES: View['name'][] = ['home', 'notes', 'formulas', 'flashcards', 'recap', 'streak'];
+
+/** 5 questions from the pop-quiz subject, 5 minutes (app: exam_api.dart popQuiz). */
+async function popQuiz(subject: string): Promise<ExamConfig> {
+  const p = await generatePracticeExam(subject, 5);
+  return { ...p, name: tr('Pop quiz · {subject}', { subject }), settings: { timerMinutes: 5, timerHours: 0, shuffleQuestions: true, shuffleOptions: true } };
 }
 
 type Tab = 'path' | 'practice' | 'review';

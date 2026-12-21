@@ -281,7 +281,51 @@ const lq = (i, ans) => ({ id: `lq${i}`, type: 'MCQ', topic: 'Angular momentum', 
 export const pathLesson = { kind: 'lesson', topic_ids: [13], config: { name: 'Angular momentum', duration_minutes: 15,
   sections: [{ name: 'Lesson', marking: { positive: 1, negative: 0 }, questions: [0, 1, 2, 3, 4].map((i) => lq(i, 1)) }] } };
 
+
+// App-parity screens (2026-12-22): streak, tutor answers, weekly recap, mistake flashcards
+const dayIso = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('en-CA');
+const streak = {
+  current: 6, longest: 11, today_done: false, at_risk: true, broken: false, lost: 0, today: dayIso(0),
+  day_ends_at: new Date(Date.now() + 5.5 * 36e5).toISOString().replace('Z', ''), subject: 'Quantum Mechanics',
+  days: [-1, -2, -3, -5, -6, -9, -10, -11, -12, -13, -14, -15].map(dayIso), frozen_days: [dayIso(-4)],
+  milestones: [3, 7, 14, 30, 60, 100], next_milestone: 7, prev_milestone: 3,
+  reward: { goal: 30, unlocked: false, days_left: 24, ai_prompts_per_hour: 20, tutor_threads: 5 },
+  freezes: 1, freezes_max: 2, freeze_every: 7, freezes_used: 1,
+};
+const streakFriends = [
+  { username: 'riya.k', fullname: 'Riya K', streak: 14, today_done: true, is_you: false },
+  { username: 'me', fullname: 'Me', streak: 6, today_done: false, is_you: true },
+  { username: 'meghna.s', fullname: 'Meghna S', streak: 2, today_done: false, is_you: false },
+];
+const tutorAnswers = [{ id: 7, attempt_id: 'att-0', question_id: 'card-q1', exam_title: 'GATE Physics Mock',
+  question: 'A particle in a box of width $L$: what is the ground-state energy?', preview: 'Start from $E_n = \\frac{n^2\\pi^2\\hbar^2}{2mL^2}$ and put $n = 1$. Your answer used $n = 0$, which is not allowed…', at: ago(2) }];
+const cardQ = { id: 'card-q1', type: 'MCQ', topic: 'Quantum Mechanics', question: 'A particle in a 1D box of width $L$. Its ground-state energy is',
+  options: [{ label: 0, value: '$0$' }, { label: 1, value: '$\\frac{\\pi^2\\hbar^2}{2mL^2}$' }, { label: 2, value: '$\\frac{\\pi^2\\hbar^2}{mL^2}$' }, { label: 3, value: '$\\frac{\\hbar^2}{2mL^2}$' }],
+  answer_label: 1, explanation: 'The lowest allowed state is $n = 1$ ($n = 0$ gives $\\psi = 0$ everywhere), so $E_1 = \\frac{\\pi^2\\hbar^2}{2mL^2}$.' };
+const attemptDetail = (url) => ({ ...attemptsList[0], attempt_id: url.split('/').pop().split('?')[0], tutor_questions: [],
+  result: { id: 'r1', examName: 'GATE Physics Mock', date: Date.now(), score: 0, totalQuestions: 1, correctAnswers: 0, incorrectAnswers: 1, accuracy: 0,
+    totalTimeTaken: 60, timePerTopic: {}, accuracyPerTopic: {}, swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] },
+    answers: [{ questionId: 'card-q1', type: 'MCQ', selectedOptionLabel: 0, isCorrect: false, timeSpent: 60 }],
+    originalQuestions: [{ ...cardQ, shuffledOptions: cardQ.options }] } });
+const recap = { id: 'pod-1', status: 'ready', model: 'template', lang: 'en', week_start: dayIso(-3), title: 'Your week in review', est_seconds: 420,
+  script: { title: 'Your week in review', lang: 'en', voice_locale: 'en-IN', est_seconds: 420, questions: 2, segments: [
+    { kind: 'intro', text: 'Hi! This week you answered 34 questions. Let us look at the two that tripped you up.' },
+    { kind: 'topic', topic: 'Quantum Mechanics', text: 'First, quantum mechanics.', parts: [{ kind: 'question', question_id: 'card-q1', text: 'Question one. A particle in a box…',
+      show: { n: 1, qtype: 'MCQ', stem: cardQ.question, picked: ['$0$'], right: ['$\\frac{\\pi^2\\hbar^2}{2mL^2}$'], misconception: 'Taking n = 0 as the ground state', explanation: cardQ.explanation,
+        equations: [{ name: 'Box energy levels', latex: 'E_n = \\frac{n^2\\pi^2\\hbar^2}{2mL^2}' }] } }] },
+    { kind: 'outro', text: 'That is it for this week. Keep your streak going!' },
+  ] } };
+
 export const routes = [
+  ['GET', /^\/me\/streak\/friends$/, streakFriends],
+  ['GET', /^\/me\/streak$/, streak],
+  ['PUT', /^\/me\/streak$/, (_url, req) => ({ ...streak, ...JSON.parse(req?.postData() || '{}') })],
+  ['GET', /^\/me\/tutor-answers$/, tutorAnswers],
+  ['POST', /^\/me\/podcasts\/weekly$/, recap],
+  ['GET', /^\/me\/recall\?kind=question/, { total: 1, due: 1, learnt: 0, gaps: [1, 3, 7, 14, 30], cards: [] }],
+  ['GET', /^\/exam-attempts\/[^/?]+$/, attemptDetail],
+  ['POST', /^\/me\/schedules$/, { id: 2 }],
+  ['PUT', /^\/me\/schedules\/\d+$/, { id: 1 }],
   ['GET', /^\/me\/path\/lesson/, pathLesson],
   ['GET', /^\/me\/path(\?.*)?$/, learningPath],
   ['GET', /^\/public\/groups\/[^/?]+(\?.*)?$/, publicGroup],
