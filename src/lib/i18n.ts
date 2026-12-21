@@ -100,7 +100,7 @@ export const langFor = (p: Prefs, s: Surface) => p[`${s}_lang`] || p.lang || 'en
 export const examHintsOn = (p: Prefs): boolean => (p as Record<string, unknown>).exam_hints === true;
 
 /** PATCH /me/preferences (null removes a key). Optimistic; reverts on failure. */
-export async function savePrefs(patch: Record<string, string | boolean | null>): Promise<void> {
+export async function savePrefs(patch: Record<string, string | boolean | string[] | null>): Promise<void> {
   const before = prefs;
   const next: Prefs = { ...prefs };
   for (const [k, v] of Object.entries(patch)) { if (v == null) delete next[k]; else next[k] = v as string; }

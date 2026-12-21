@@ -17,7 +17,25 @@ export interface AttemptSummary {
   total_time_seconds: number;
   datetime_taken: string;
 }
-export interface Attempt extends AttemptSummary { result: ExamResult }
+export interface Attempt extends AttemptSummary {
+  result: ExamResult;
+  /** Question ids the student asked the AI tutor about (review badge). */
+  tutor_questions?: string[];
+}
+/** Learning path (GET /me/path, server src/repository/learning_path.py). */
+export interface PathLesson {
+  kind: 'lesson'; topic_id: number; slug: string; title: string; questions: number; has_notes: boolean;
+  answered: number; correct: number; accuracy: number | null; stars: number; state: 'done' | 'current' | 'upcoming';
+}
+export interface PathCheckpoint { kind: 'checkpoint'; topic_ids: number[]; title: string; covers: string[]; state: 'done' | 'upcoming' }
+export type PathNode = PathLesson | PathCheckpoint;
+export interface PathUnit { group: string; title: string; nodes: PathNode[]; stars: number; max_stars: number; done: number; lessons: number; current: boolean }
+export interface LearningPathData {
+  track: string; units: PathUnit[]; next: { group: string; topic_id: number; title: string } | null;
+  today: { answered: number; lessons: number };
+  totals: { stars?: number; max_stars?: number; done?: number; lessons?: number };
+}
+
 /** A real past paper (PYQ mode). key_source "unofficial" = answers from a coaching compilation. */
 export interface PyqPaper {
   id: string; exam: string; exam_name: string; year: number; session?: string | null; title: string;
@@ -206,6 +224,19 @@ export const ExamAPI = {
   },
 
   /** Daily Review 2.0 (mix=v2): half your due mistake cards (graded by the attempt), half opportunity questions. */
+  async learningPath(track?: string): Promise<LearningPathData | null> {
+    const q = track ? `?track=${encodeURIComponent(track)}` : '';
+    return handleResponse<LearningPathData>(await fetchWithHandling(`${API_BASE_URL}/me/path${q}`, { headers: auth() }));
+  },
+
+  /** One topic id = a 5-question lesson; several = an 8-question checkpoint. */
+  async pathLesson(topicIds: number[]): Promise<ExamConfig> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/path/lesson?topics=${topicIds.join(',')}`, { headers: auth() });
+    const d = await handleResponse<{ config: ExamConfig }>(r);
+    if (!d || !d.config.sections?.[0]?.questions.length) throw new Error(tr('No questions for this chapter yet'));
+    return normalizeExamConfig(d.config);
+  },
+
   async reviewSession(n = 20): Promise<ExamConfig> {
     const r = await fetchWithHandling(`${API_BASE_URL}/me/review?n=${n}&mix=v2`, { headers: auth() });
     const d = await handleResponse<{ due: number; config: ExamConfig }>(r);
