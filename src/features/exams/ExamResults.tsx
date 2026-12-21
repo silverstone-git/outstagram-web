@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Bot, Check, CheckCheck, ChevronDown, Clock, GraduationCap, Lightbulb, MessageCircle, PartyPopper, Minus, RotateCcw, Share2, X as XIcon } from 'lucide-react';
+import { ArrowLeft, Bot, Check, CheckCheck, ChevronDown, Clock, GraduationCap, Lightbulb, MessageCircle, FlaskConical, PartyPopper, Minus, RotateCcw, Share2, X as XIcon } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Progress } from '../../components/ui/progress';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '../../components/ui/drawer';
@@ -55,6 +55,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
     }
   };
   const [chatFor, setChatFor] = useState<ShuffledQuestion | null>(null);
+  const [coachFor, setCoachFor] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   // Explanations/hints language: picked here, else the user's default (plan: outstagram_mobile/docs/i18n.md)
   const prefs = usePrefs();
@@ -257,7 +258,13 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                       );
                     })()}
                     <p className="text-[11px] text-muted-foreground">{tr('Long-press (or right-click) an equation to save or copy it.')}</p>
-                <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => { setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
+                {status === 'wrong' && q.type !== 'NAT' && attemptId && (
+                      <Button className="w-full h-11" variant="outline" data-testid="why-not-mine"
+                        onClick={() => { setCoachFor(q.id); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
+                        <FlaskConical className="w-4 h-4" /> {tr('Why not my answer?')}
+                      </Button>
+                    )}
+                <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => { setCoachFor(null); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
                       <MessageCircle className="w-4 h-4" /> {tr('Ask the AI tutor')}
                     </Button>
                   </div>
@@ -285,7 +292,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
             )}
           </DrawerHeader>
           {chatFor && <QuestionChat attemptId={attemptId} questionId={chatFor.id} topic={chatFor.topic}
-            questionText={chatFor.question} quota={quota} onQuota={onQuota}
+            questionText={chatFor.question} quota={quota} onQuota={onQuota} coach={coachFor === chatFor.id}
             focus={focus?.source === 'tutor' || (focus && !focus.source && focus.question_id === chatFor.id) ? { messageId: focus.message_id, latex: focus.latex } : null} />}
         </DrawerContent>
       </Drawer>
