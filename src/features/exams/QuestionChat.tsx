@@ -39,7 +39,7 @@ function guessSkill(skills: Skill[], fallback: string, topic?: string): string {
   return skills.find((s) => t.includes(s.skill.replace(/-/g, ' ')))?.skill ?? fallback;
 }
 
-export function QuestionChat({ attemptId, questionId, topic, questionText, quota, onQuota, focus }: {
+export function QuestionChat({ attemptId, questionId, topic, questionText, quota, onQuota, focus, coach }: {
   attemptId: string | null;
   questionId: string;
   topic?: string;
@@ -48,6 +48,8 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   onQuota: (q: Quota | null) => void;
   /** Opened from "Saved equations": scroll to this tutor reply and flash the equation. */
   focus?: { messageId?: number | null; latex: string } | null;
+  /** Opened from "Why not my answer?": asks the coach question (counterexample / limit / units) once. */
+  coach?: boolean;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // Conversation language: picked here, else the user's tutor default (plan: outstagram_mobile/docs/i18n.md)
@@ -157,7 +159,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const eqMeta = (m: ChatMessage) => ({ skill: chosen[0] ?? null, context: questionText?.slice(0, 300) ?? null,
     attempt_id: attemptId, question_id: questionId, message_id: m.id ?? null, source: 'tutor' as const });
 
-  const send = async (text: string) => {
+  const send = async (text: string, mode?: 'coach') => {
     const msg = text.trim();
     if (!msg || !attemptId || busy) return;
     if (out) { openPaywall({ code: 'ai_quota', message: tr('You\'ve used all {p0} AI prompts for this hour.{p1}', { p0: quota?.limit, p1: resetIn(quota) }) }); return; }
@@ -175,7 +177,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
         onStatus: setStatus,
         onMeta: (meta) => { setStatus(null); patchLast((m) => ({ ...m, citations: meta.citations, model: meta.model })); },
         onDelta: (t) => { setStatus(null); patchLast((m) => ({ ...m, content: m.content + t })); },
-      }, choiceFor(prefs, options), lang);
+      }, choiceFor(prefs, options), lang, mode);
       patchLast(() => ({ ...r.message, model: r.model }));
       if (!r.quota?.byok) onQuota(r.quota); // BYOK prompts have their own cap
     } catch (e) {
@@ -188,6 +190,9 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       setBusy(false); setStatus(null);
     }
   };
+
+  useCoachOnce(coach && !loading && !!attemptId && !(messages.length && messages[messages.length - 1].role === 'user'),
+    () => send(tr('Why is my answer wrong? Show me with an example.'), 'coach'));
 
   if (!attemptId) {
     return <p className="p-4 text-sm text-muted-foreground">{tr('This attempt wasn\'t saved to your account, so the AI tutor isn\'t available for it.')}</p>;
@@ -296,4 +301,14 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       </div>
     </div>
   );
+}
+
+/** Runs `fn` once, the first time `ready` is true. */
+function useCoachOnce(ready: boolean | undefined, fn: () => void) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (!ready || done.current) return;
+    done.current = true;
+    fn();
+  }, [ready, fn]);
 }
