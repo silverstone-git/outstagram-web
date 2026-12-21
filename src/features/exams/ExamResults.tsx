@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronDown, Clock, Lightbulb, MessageCircle, Minus, RotateCcw, Share2, X as XIcon } from 'lucide-react';
+import { ArrowLeft, Bot, Check, CheckCheck, ChevronDown, Clock, GraduationCap, Lightbulb, MessageCircle, PartyPopper, Minus, RotateCcw, Share2, X as XIcon } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Progress } from '../../components/ui/progress';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '../../components/ui/drawer';
@@ -25,7 +25,7 @@ function correctText(q: ShuffledQuestion): string {
   return '';
 }
 
-export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBack, onRetake, onPostCard, openChatFor, focus }: {
+export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBack, onRetake, onPostCard, openChatFor, focus, tutorQuestions }: {
   result: ExamResult;
   maxScore: number;
   attemptId: string | null;
@@ -36,9 +36,24 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
   onPostCard?: (card: File, caption: string) => void; // "Post to feed" from the share card
   openChatFor?: string; // question id: open its tutor chat right away (from tutor history)
   focus?: FavoriteEquation | null; // from "Saved equations": open where it was saved and flash it
+  tutorQuestions?: string[]; // asked the AI tutor about these (badge)
 }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpenState] = useState<string | null>(null);
+  // Resumable review (user 2026-12-21): questions opened so far, per attempt, so a review left halfway resumes.
+  const seenKey = `review_seen_v1:${attemptId ?? result.examName}`;
+  const [seen, setSeen] = useState<Set<string>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(seenKey) || '[]') as string[]); } catch { return new Set(); }
+  });
+  const [asked, setAsked] = useState<Set<string>>(() => new Set(tutorQuestions ?? []));
+  const setOpen = (id: string | null) => {
+    setOpenState(id);
+    if (id && !seen.has(id)) {
+      const next = new Set(seen).add(id);
+      setSeen(next);
+      try { localStorage.setItem(seenKey, JSON.stringify([...next])); } catch { /* storage full: still works this visit */ }
+    }
+  };
   const [chatFor, setChatFor] = useState<ShuffledQuestion | null>(null);
   const [sharing, setSharing] = useState(false);
   // Explanations/hints language: picked here, else the user's default (plan: outstagram_mobile/docs/i18n.md)
@@ -53,7 +68,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
   useEffect(() => {
     if (!openChatFor) return;
     const q = result.originalQuestions.find((x) => x.id === openChatFor);
-    if (q) { setOpen(q.id); if (focus?.source !== 'question' && focus?.source !== 'option' && focus?.source !== 'explanation') setChatFor(q); }
+    if (q) { setOpenState(q.id); if (focus?.source !== 'question' && focus?.source !== 'option' && focus?.source !== 'explanation') setChatFor(q); }
   }, [openChatFor, result, focus]);
   useEffect(() => {
     if (!focus || focus.source === 'tutor' || !focus.question_id) return;
@@ -68,6 +83,15 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
   const list = result.originalQuestions.map((q, i) => ({ q, i, a: byId.get(q.id) })).filter(({ a }) =>
     filter === 'all' ? true : filter === 'wrong' ? attempted(a) && !a!.isCorrect : filter === 'skipped' ? !attempted(a) : !!a?.isFlagged);
   const pct = maxScore > 0 ? Math.max(0, (result.score / maxScore) * 100) : result.accuracy;
+  const mistakes = result.originalQuestions.filter((q) => !byId.get(q.id)?.isCorrect);
+  const todo = mistakes.filter((q) => !seen.has(q.id));
+  const continueReview = () => {
+    const q = todo[0];
+    if (!q) return;
+    setFilter('all');
+    setOpen(q.id);
+    requestAnimationFrame(() => document.querySelector(`[data-q="${CSS.escape(q.id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -121,6 +145,28 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs border ${filter === f ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card'}`}>{label}</button>
             ))}
           </div>
+          {mistakes.length > 0 && (
+            <div data-testid="review-progress" className={`flex items-center gap-3 rounded-xl border p-3 ${todo.length === 0 ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                {todo.length === 0 ? <PartyPopper className="h-5 w-5" /> : <GraduationCap className="h-5 w-5" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">
+                  {todo.length === 0 ? tr('All reviewed. Brilliant!')
+                    : todo.length === mistakes.length ? tr('{n} to learn from', { n: mistakes.length })
+                      : tr('{p0} of {p1} reviewed', { p0: mistakes.length - todo.length, p1: mistakes.length })}
+                </p>
+                <div className="mt-1.5 h-1.5 rounded-full bg-secondary overflow-hidden">
+                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(100 * (mistakes.length - todo.length)) / mistakes.length}%` }} />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {todo.length === 0 ? tr('They will come back in your daily review, so they stick.')
+                    : todo.length === mistakes.length ? tr('Each one you open is a mark you can win back.') : tr('Nice progress. Pick up where you stopped.')}
+                </p>
+              </div>
+              {todo.length > 0 && <Button size="sm" data-testid="continue-review" onClick={continueReview}>{todo.length === mistakes.length ? tr('Start') : tr('Continue')}</Button>}
+            </div>
+          )}
           {list.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{tr('Nothing here.')}</p>}
           {list.map(({ q, i, a }) => {
             const status = !attempted(a) ? 'skipped' : a!.isCorrect ? 'correct' : 'wrong';
@@ -132,6 +178,14 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                   <span className={`min-w-0 flex-1 text-sm ${isOpen ? '' : 'line-clamp-2'}`}>{isOpen
                     ? <EquationZone as="span" meta={eq(q, 'question')}><Latex>{q.question}</Latex></EquationZone>
                     : <Latex>{q.question}</Latex>}</span>
+                  {asked.has(q.id) && (
+                    <span data-testid="tutor-used" className="shrink-0 mt-1 text-primary" title={tr('You asked the AI tutor about this one')}>
+                      <Bot className="w-4 h-4" aria-label={tr('You asked the AI tutor about this one')} />
+                    </span>
+                  )}
+                  {seen.has(q.id) && !isOpen && (
+                    <span className="shrink-0 mt-1 text-muted-foreground" title={tr('Reviewed')}><CheckCheck className="w-4 h-4" aria-label={tr('Reviewed')} /></span>
+                  )}
                   {(a?.hintsUsed ?? 0) > 0 && (
                     <span className="shrink-0 mt-1 inline-flex items-center gap-0.5 text-xs text-primary" title={tr('Used {n} hints', { n: a!.hintsUsed! })}>
                       <Lightbulb className="w-3.5 h-3.5" />{a!.hintsUsed}
@@ -203,7 +257,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                       );
                     })()}
                     <p className="text-[11px] text-muted-foreground">{tr('Long-press (or right-click) an equation to save or copy it.')}</p>
-                <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => setChatFor(q)}>
+                <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => { setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
                       <MessageCircle className="w-4 h-4" /> {tr('Ask the AI tutor')}
                     </Button>
                   </div>

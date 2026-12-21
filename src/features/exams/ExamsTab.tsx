@@ -21,7 +21,7 @@ type View =
   | { name: 'lesson'; config: ExamConfig; title: string; key: number }
   | { name: 'formulas' }
   | { name: 'running'; config: ExamConfig; examId: string | null; key: number }
-  | { name: 'results'; result: ExamResult; maxScore: number; attemptId: string | null; retake?: () => void; chat?: string; focus?: FavoriteEquation };
+  | { name: 'results'; result: ExamResult; maxScore: number; attemptId: string | null; retake?: () => void; chat?: string; focus?: FavoriteEquation; tutorQs?: string[] };
 
 /** Exams tab: home → runner (full-screen) → results with the per-question AI tutor. */
 export function ExamsTab({ onImmersive, onShareResult }: {
@@ -103,7 +103,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
         ExamAPI.retakeConfig(a).then((config) => run(config, a.exam_id))
           .catch((e) => toast.error(e instanceof Error ? e.message : tr('Could not load the exam')));
       };
-      setView({ name: 'results', result: a.result, maxScore: a.max_score, attemptId: a.attempt_id, retake, chat: questionId, focus });
+      setView({ name: 'results', result: a.result, maxScore: a.max_score, attemptId: a.attempt_id, retake, chat: questionId, focus, tutorQs: a.tutor_questions });
       window.scrollTo({ top: 0 });
     } catch {
       toast.error(tr('Could not open that attempt'));
@@ -128,7 +128,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
   if (view.name === 'results') {
     return <ExamResults result={view.result} maxScore={view.maxScore} attemptId={view.attemptId}
       quota={quota} onQuota={setQuota} onBack={() => setView({ name: 'home' })} onRetake={view.retake}
-      onPostCard={onShareResult} openChatFor={view.chat} focus={view.focus} />;
+      onPostCard={onShareResult} openChatFor={view.chat} focus={view.focus} tutorQuestions={view.tutorQs} />;
   }
   return (
     <div className="max-w-3xl mx-auto">

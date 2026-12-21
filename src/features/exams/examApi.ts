@@ -17,7 +17,11 @@ export interface AttemptSummary {
   total_time_seconds: number;
   datetime_taken: string;
 }
-export interface Attempt extends AttemptSummary { result: ExamResult }
+export interface Attempt extends AttemptSummary {
+  result: ExamResult;
+  /** Question ids the student asked the AI tutor about (review badge). */
+  tutor_questions?: string[];
+}
 /** Learning path (GET /me/path, server src/repository/learning_path.py). */
 export interface PathLesson {
   kind: 'lesson'; topic_id: number; slug: string; title: string; questions: number; has_notes: boolean;

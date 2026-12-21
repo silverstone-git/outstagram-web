@@ -157,6 +157,12 @@ const screens = [
   ['exam-question', true, async (p) => { await startPractice(p); await answerCurrent(p); }],
   ['exam-palette', true, async (p) => { await startPractice(p); await p.getByRole('button', { name: /^\d+\/\d+$/ }).click(); await p.waitForTimeout(400); }],
   ['exam-results', true, async (p) => { await answerAndSubmit(p); await p.locator('article button[aria-expanded]').first().click(); }],
+  // Resumable review (2026-12-21): progress over the mistakes, "Continue" opens the next unreviewed one
+  ['exam-review-progress', true, async (p) => {
+    await answerAndSubmit(p); await p.getByTestId('continue-review').click(); await p.waitForTimeout(300);
+    await p.getByTestId('continue-review').click(); await p.waitForTimeout(600);
+    await p.getByTestId('review-progress').scrollIntoViewIfNeeded();
+  }],
   // Languages Phase 2: the exam in Hinglish (top-bar menu), options matched by label, "Show in English" per question
   ['exam-runner-hinglish', true, async (p) => {
     await startPractice(p);
