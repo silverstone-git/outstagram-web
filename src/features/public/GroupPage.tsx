@@ -28,6 +28,11 @@ const TRACK_NAMES: Record<string, string> = {
   cuet_ug: 'CUET UG',
   cbse_board_exam_12: 'CBSE Class 12',
   cbse_board_exam_10: 'CBSE Class 10',
+  school_class_9: 'Class 9',
+  school_class_8: 'Class 8',
+  school_class_7: 'Class 7',
+  school_class_6: 'Class 6',
+  upsc_cse: 'UPSC CSE',
   pg_physics: 'PG Physics',
 };
 const trackLabel = (id: string) => TRACK_NAMES[id] ?? id.replace(/_/g, ' ');

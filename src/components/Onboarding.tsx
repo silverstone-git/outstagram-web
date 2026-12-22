@@ -8,7 +8,7 @@ import { Button } from './ui/button';
 import { prefsLoaded, savePrefs, useLanguages, usePrefs } from '../lib/i18n';
 import { API_BASE_URL } from '../services/api';
 import { tr } from '../lib/tr';
-import { EXAM_TRACKS, trackBlurb, trackTitle } from '../features/exams/tracks';
+import { LISTED_TRACKS, trackBlurb, trackTitle } from '../features/exams/tracks';
 
 function useSuggestedLanguages(): string[] {
   const [codes, setCodes] = useState<string[]>([]);
@@ -37,7 +37,7 @@ function Choice({ selected, onClick, title, sub, testId, soon }: { selected: boo
 function TrackList({ value, onPick }: { value: string; onPick: (id: string) => void }) {
   return (
     <div className="grid gap-2" data-testid="track-list">
-      {EXAM_TRACKS.map((t) => (
+      {LISTED_TRACKS.map((t) => (
         <Choice key={t.id} testId={`track-${t.id}`} selected={value === t.id} onClick={() => onPick(t.id)} title={trackTitle(t)} sub={trackBlurb(t)} soon={t.soon} />
       ))}
     </div>
