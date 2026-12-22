@@ -215,6 +215,9 @@ export interface Me {
   email_verified: boolean;
   verification_required?: boolean;
   avatar_url?: string | null;
+  needs_birth_date?: boolean;
+  /** Off for under-18 accounts, or until the birth date is known (server src/repository/minors.py). */
+  social?: { enabled: boolean; reason: 'under_18' | 'age_needed' | null };
 }
 
 export class UploadTooLargeError extends Error {}
@@ -562,6 +565,14 @@ export class OutstagramAPI {
 
   static async getMe(): Promise<Me> {
     const r = await fetchWithHandling(`${API_BASE_URL}/me`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<Me>(r))!;
+  }
+
+  /** Answers needs_birth_date (once; later changes go through support). */
+  static async setBirthDate(date: string): Promise<Me> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/birth-date`, {
+      method: 'PUT', headers: { ...this.getAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ date_of_birth: date }),
+    });
     return (await handleResponse<Me>(r))!;
   }
 

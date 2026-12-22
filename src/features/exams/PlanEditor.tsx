@@ -7,7 +7,7 @@ import { PRESETS, SUBJECTS } from './engine';
 import { ExamAPI, type PyqPaper, type ServerPreset } from './examApi';
 import { PlanAPI, planExams, type PlanBody, type PlanExam, type StudyPlan } from './planApi';
 import { paperFitsTrack, subjectName, trackById, trackOfGroup } from './tracks';
-import { usePrefs } from '../../lib/i18n';
+import { useAccount, usePrefs } from '../../lib/i18n';
 import { tr, uiLang } from '../../lib/tr';
 
 /** Create or edit a study plan on the web, same options and body as the app's PlanEditor
@@ -27,6 +27,7 @@ export function PlanEditor({ plan, open, onClose, onSaved }: { plan: StudyPlan |
   const [time, setTime] = useState('19:00');
   const [title, setTitle] = useState('');
   const [titleEdited, setTitleEdited] = useState(false);
+  const { social } = useAccount(); // no feed posts from under-18 accounts
   const [postMissed, setPostMissed] = useState(true);
   const [announce, setAnnounce] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -99,7 +100,7 @@ export function PlanEditor({ plan, open, onClose, onSaved }: { plan: StudyPlan |
     }
     const body: PlanBody = {
       title: title.trim() || labelOf(items[0]), exams, exam: exams[0], weekdays: [...days].sort(), time,
-      offline: plan?.offline ?? false, post_missed: postMissed, ...(plan ? {} : { announce }),
+      offline: plan?.offline ?? false, post_missed: social && postMissed, ...(plan ? {} : { announce: social && announce }),
     };
     setSaving(true);
     try {
@@ -199,12 +200,12 @@ export function PlanEditor({ plan, open, onClose, onSaved }: { plan: StudyPlan |
             ))}
           </div>
 
-          <label className="flex items-start justify-between gap-3">
+          {social && <label className="flex items-start justify-between gap-3">
             <span><span className="block text-sm font-medium">{tr('Post "Delayed" when I miss a day')}</span>
               <span className="block text-xs text-muted-foreground">{tr('A motivating post on your feed, so friends can cheer you on')}</span></span>
             <Switch checked={postMissed} onCheckedChange={setPostMissed} />
-          </label>
-          {!plan && (
+          </label>}
+          {social && !plan && (
             <label className="flex items-start justify-between gap-3">
               <span><span className="block text-sm font-medium">{tr('Announce on the feed')}</span>
                 <span className="block text-xs text-muted-foreground">{tr('Tell your friends about the plan')}</span></span>

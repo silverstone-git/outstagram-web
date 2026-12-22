@@ -4,6 +4,7 @@ import Cookies from 'js-cookie';
 import { Login } from './components/Login';
 import { VerifyEmailBanner } from './components/VerifyEmailBanner';
 import { Onboarding } from './components/Onboarding';
+import { BirthDatePrompt } from './components/BirthDate';
 import { Dashboard } from './components/Dashboard';
 import { Feed } from './components/Feed';
 import { Profile } from './components/Profile';
@@ -26,7 +27,7 @@ import type { PostCategory } from './types/post';
 import { OutstagramAPI } from './services/api';
 import { BrandLogo, BrandMark } from './components/Brand';
 import { ThemeToggle } from './lib/theme';
-import { loadPrefs, resetPrefs } from './lib/i18n';
+import { loadPrefs, resetPrefs, useAccount } from './lib/i18n';
 import { openPaywall } from './features/billing/billing';
 import type { User as ApiUser } from './services/api';
 import { tr } from './lib/tr';
@@ -166,16 +167,20 @@ export default function App() {
       };
     }, [showSessionExpiredDialog]);
 
+    // Under 18 (or age unknown): studying only. Everything else falls back to Exams.
+    const { social } = useAccount();
+    const screen: Screen = social || currentScreen === 'profile' ? currentScreen : 'exams';
+
     const renderScreen = () => {
       if (!currentUser) return <Dashboard user={{} as ApiUser} onNavigateToPost={handleNavigateToPost} />;
-      switch (currentScreen) {
+      switch (screen) {
         case 'dashboard':
           return <Dashboard user={currentUser} onNavigateToPost={handleNavigateToPost}
             onOpenExams={() => setCurrentScreen('exams')} onCompose={compose} />;
         case 'feed':
           return <Feed />;
         case 'exams':
-          return <ExamsTab onImmersive={onImmersive} onShareResult={shareExamResult} />;
+          return <ExamsTab onImmersive={onImmersive} onShareResult={social ? shareExamResult : undefined} />;
         case 'profile':
           return <Profile user={currentUser} onLogout={handleLogout} onNavigateToPost={handleNavigateToPost}
             onUserUpdated={(u) => { setCurrentUser(u); localStorage.setItem('outstagram_user', JSON.stringify(u)); }} />;
@@ -260,8 +265,8 @@ export default function App() {
       { key: 'exams', label: tr('Exams'), icon: GraduationCap, go: () => setCurrentScreen('exams') },
       { key: 'upload', label: tr('Create'), icon: Plus, go: newPost, accent: true },
       { key: 'profile', label: tr('Profile'), icon: User, go: () => setCurrentScreen('profile') },
-    ];
-    const active = (k: Screen) => currentScreen === k;
+    ].filter((n) => social || n.key === 'exams' || n.key === 'profile') as { key: Screen; label: string; icon: typeof Home; go: () => void; accent?: boolean }[];
+    const active = (k: Screen) => screen === k;
 
     return (
       <div className="min-h-screen bg-background text-foreground">
@@ -300,6 +305,7 @@ export default function App() {
         <div className={immersive ? '' : 'pb-20 md:pb-0 md:pl-20 lg:pl-60'}>
           {!immersive && <VerifyEmailBanner />}
           <Onboarding />
+          <BirthDatePrompt />
           {renderScreen()}
         </div>
 

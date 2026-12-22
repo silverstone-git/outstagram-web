@@ -4,7 +4,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
-import { API_BASE_URL, OutstagramAPI } from '../services/api';
+import { API_BASE_URL, OutstagramAPI, type Me } from '../services/api';
 import { fetchWithHandling, handleResponse } from '../services/handle-response';
 import { setTheme } from './theme';
 import { setUiLang } from './tr';
@@ -61,6 +61,21 @@ let loaded: 'no' | 'loading' | 'yes' = 'no';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 
+/** Which features the account has, from GET /me. Under 18 = studying only, nothing social. */
+export interface Account { social: boolean; reason: 'under_18' | 'age_needed' | null; needsBirthDate: boolean }
+const OPEN: Account = { social: true, reason: null, needsBirthDate: false };
+let account: Account = OPEN;
+const readAccount = (me: Me) => {
+  account = { social: me.social?.enabled !== false, reason: me.social?.reason ?? null, needsBirthDate: me.needs_birth_date === true };
+};
+export const useAccount = (): Account =>
+  useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => account);
+
+export async function saveBirthDate(date: string): Promise<void> {
+  readAccount(await OutstagramAPI.setBirthDate(date));
+  emit();
+}
+
 function applyTheme(p: Prefs) {
   const t = p.theme === 'system'
     ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
@@ -75,6 +90,7 @@ export function loadPrefs(force = false): void {
   OutstagramAPI.getMe()
     .then((me) => {
       prefs = { ...((me as unknown as { prefs?: Prefs }).prefs ?? {}) };
+      readAccount(me);
       loaded = 'yes';
       applyTheme(prefs);
       if (prefs.ui_lang || prefs.lang) void setUiLang(prefs.ui_lang || prefs.lang);
@@ -87,7 +103,7 @@ export function loadPrefs(force = false): void {
 export const prefsLoaded = (): boolean => loaded === 'yes';
 
 /** Forget preferences (sign-out). */
-export function resetPrefs(): void { prefs = {}; loaded = 'no'; emit(); }
+export function resetPrefs(): void { prefs = {}; account = OPEN; loaded = 'no'; emit(); }
 
 export function usePrefs(): Prefs {
   useEffect(() => loadPrefs(), []);
@@ -113,6 +129,8 @@ export async function savePrefs(patch: Record<string, string | boolean | string[
     });
     const d = await handleResponse<{ prefs: Prefs }>(r);
     if (d?.prefs) { prefs = d.prefs; emit(); }
+    // The exam can change which features are open while the age is unknown.
+    if ('exam_track' in patch) { readAccount(await OutstagramAPI.getMe()); emit(); }
   } catch (e) {
     prefs = before; emit();
     throw e;
