@@ -29,6 +29,9 @@ export function BirthDateDialog({ open, onClose }: { open: boolean; onClose: () 
           <DialogTitle className="flex items-center gap-2"><Cake className="h-5 w-5 text-primary" /> {tr('When were you born?')}</DialogTitle>
           <DialogDescription>{tr('We use it to show you the right features. Check it before you save: you can only set it once. Other people never see it.')}</DialogDescription>
         </DialogHeader>
+        <p className="rounded-lg border border-border bg-secondary/40 p-3 text-sm" data-testid="birth-date-note">
+          {tr('Under 18? Posts, groups, following and other social features will be off for now. Everything for studying works: practice, notes, the AI tutor and streaks.')}
+        </p>
         <form onSubmit={save} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="birth-date-input">{tr('Date of Birth')}</Label>

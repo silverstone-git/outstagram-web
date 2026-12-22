@@ -273,6 +273,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="register-dob">{tr('Date of Birth')}</Label>
+                    <p className="text-xs text-muted-foreground">{tr('Under 18? Posts, groups, following and other social features will be off for now. Everything for studying works: practice, notes, the AI tutor and streaks.')}</p>
                     <Input
                       id="register-dob"
                       type="date"
