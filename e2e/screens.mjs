@@ -115,6 +115,14 @@ const screens = [
   ['exams-path', true, async (p) => { await nav('Exams')(p); await p.getByTestId('learning-path').getByTestId('unit-0').waitFor(); }],
   ['exams-review', true, nav('Exams')],
   // App parity (2026-12-22): streak page, tutor answers, flashcards, weekly recap, plan editor, my groups
+  ['focus-timer', true, async (p) => { await nav('Exams')(p); await p.getByTestId('focus-chip').click(); await p.getByTestId('focus-stats').waitFor(); await p.getByTestId('focus-boards').getByText('Riya K').waitFor();
+    await p.getByTestId('focus-start').click(); await p.waitForTimeout(1600); const t = await p.getByTestId('focus-clock').innerText(); if (!/^24:5\d$/.test(t)) throw new Error(`clock shows ${t}`); await p.getByTestId('focus-pause').click(); await p.getByText('Paused').waitFor(); }],
+  ['focus-done', true, async (p) => { // a block that ends: one upload, then the break is offered
+    const sent = []; p.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/me/focus')) sent.push(...JSON.parse(r.postData()).sessions); });
+    await p.evaluate(() => localStorage.setItem('focus_timer_v1', JSON.stringify({ kind: 'focus', minutes: 25, startedAt: Date.now() - 1497e3, endsAt: Date.now() + 3e3, leftMs: 0, label: null, done: 0, next: 'focus', id: 'e2e-block-0001' })));
+    await p.reload({ waitUntil: 'networkidle' }); await nav('Exams')(p); await p.getByTestId('focus-chip').click();
+    await p.getByTestId('focus-finished').getByText('5-minute break').waitFor({ timeout: 8000 }); await p.waitForTimeout(600);
+    if (sent.length !== 1 || sent[0].minutes !== 25 || sent[0].client_id !== 'e2e-block-0001') throw new Error(`uploads: ${JSON.stringify(sent)}`); }],
   ['streak', true, async (p) => { await nav('Exams')(p); await p.getByTestId('streak-chip').click(); await p.getByTestId('streak-calendar').waitFor(); }],
   ['tutor-answers', true, async (p) => { await nav('Exams')(p); await p.getByTestId('tutor-answers').waitFor(); }],
   ['flashcards', true, async (p) => {

@@ -12,6 +12,7 @@ import { FormulaCards } from './FormulaCards';
 import { QuestionCards } from './QuestionCards';
 import { WeeklyRecap } from './WeeklyRecap';
 import { StreakPage } from './StreakPage';
+import { FocusChip, FocusPage } from '../focus/FocusPage';
 import { MeAPI, type StreakStatus } from '../me/meApi';
 import { ExamResults } from './ExamResults';
 import { ExamAPI, type FavoriteEquation, type Quota } from './examApi';
@@ -27,6 +28,7 @@ type View =
   | { name: 'flashcards' }
   | { name: 'recap' }
   | { name: 'streak' }
+  | { name: 'focus' }
   | { name: 'running'; config: ExamConfig; examId: string | null; key: number }
   | { name: 'results'; result: ExamResult; maxScore: number; attemptId: string | null; retake?: () => void; chat?: string; focus?: FavoriteEquation; tutorQs?: string[] };
 
@@ -125,6 +127,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
   if (view.name === 'formulas') return <FormulaCards onBack={() => setView({ name: 'home' })} />;
   if (view.name === 'flashcards') return <QuestionCards onBack={() => setView({ name: 'home' })} />;
   if (view.name === 'recap') return <WeeklyRecap onBack={() => setView({ name: 'home' })} />;
+  if (view.name === 'focus') return <FocusPage onBack={() => setView({ name: 'home' })} />;
   if (view.name === 'streak') {
     return <StreakPage busy={busy === 'popquiz'} onBack={() => setView({ name: 'home' })} onPopQuiz={(subject) => start({ kind: 'popquiz', subject }, 'popquiz')} />;
   }
@@ -154,6 +157,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
             <p className="text-sm text-muted-foreground">{TAB_BLURB[tab]()}</p>
           </div>
           <div className="shrink-0 flex items-center gap-1.5">
+          <FocusChip onOpen={() => { setView({ name: 'focus' }); window.scrollTo({ top: 0 }); }} />
           {streak && (
             <button type="button" onClick={() => { setView({ name: 'streak' }); window.scrollTo({ top: 0 }); }} data-testid="streak-chip"
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums hover:opacity-80 ${streak.at_risk ? 'border border-orange-500 text-orange-700 dark:text-orange-300' : 'bg-secondary'}`}
@@ -192,7 +196,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
 }
 
 /** Views that keep the app's nav (not full-screen runners). */
-const PAGES: View['name'][] = ['home', 'notes', 'formulas', 'flashcards', 'recap', 'streak'];
+const PAGES: View['name'][] = ['home', 'notes', 'formulas', 'flashcards', 'recap', 'streak', 'focus'];
 
 /** 5 questions from the pop-quiz subject, 5 minutes (app: exam_api.dart popQuiz). */
 async function popQuiz(subject: string): Promise<ExamConfig> {
