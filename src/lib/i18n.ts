@@ -6,6 +6,7 @@ import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { API_BASE_URL, OutstagramAPI, type Me } from '../services/api';
 import { fetchWithHandling, handleResponse } from '../services/handle-response';
+import { focusTimer } from '../features/focus/focusTimer';
 import { setTheme } from './theme';
 import { setUiLang } from './tr';
 import { tr } from './tr';
@@ -103,7 +104,7 @@ export function loadPrefs(force = false): void {
 export const prefsLoaded = (): boolean => loaded === 'yes';
 
 /** Forget preferences (sign-out). */
-export function resetPrefs(): void { prefs = {}; account = OPEN; loaded = 'no'; emit(); }
+export function resetPrefs(): void { prefs = {}; account = OPEN; loaded = 'no'; focusTimer.reset(); emit(); }
 
 export function usePrefs(): Prefs {
   useEffect(() => loadPrefs(), []);

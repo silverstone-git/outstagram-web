@@ -292,6 +292,11 @@ const streak = {
   reward: { goal: 30, unlocked: false, days_left: 24, ai_prompts_per_hour: 20, tutor_threads: 5 },
   freezes: 1, freezes_max: 2, freeze_every: 7, freezes_used: 1,
 };
+const focusDays = [25, 50, 0, 75, 100, 40, 50].map((m, i) => ({ day: new Date(Date.now() - (6 - i) * 864e5).toISOString().slice(0, 10), focus_minutes: m, break_minutes: 10, sessions: Math.ceil(m / 25) }));
+const focusStats = { days: focusDays, today: { focus_minutes: 50, break_minutes: 10, sessions: 2 }, week: { focus_minutes: 340, sessions: 14 }, streak_days: 4, recent: [], private: false };
+const focusBoard = { scope: 'following', days: 7, private: false, rows: [
+  { rank: 1, username: 'riya.k', fullname: 'Riya K', avatar_url: null, is_you: false, focus_minutes: 610, sessions: 24, stars: 31, done: 14 },
+  { rank: 2, username: 'me', fullname: 'Me', avatar_url: null, is_you: true, focus_minutes: 340, sessions: 14, stars: 22, done: 9 }], you: null };
 const streakFriends = [
   { username: 'riya.k', fullname: 'Riya K', streak: 14, today_done: true, is_you: false },
   { username: 'me', fullname: 'Me', streak: 6, today_done: false, is_you: true },
@@ -322,6 +327,9 @@ export const routes = [
   ['POST', /^\/(posts|comments|users)\/[^/]+\/report$/, { reported: true }],
   ['POST', /^\/users\/[^/]+\/block$/, { blocked: true }],
   ['GET', /^\/me\/streak\/friends$/, streakFriends],
+  ['GET', /^\/me\/focus(\?|$)/, focusStats],
+  ['POST', /^\/me\/focus$/, { saved: 1, skipped: 0, stats: focusStats }],
+  ['GET', /^\/leaderboard\/(focus|path)(\?|$)/, focusBoard],
   ['GET', /^\/me\/streak$/, streak],
   ['PUT', /^\/me\/streak$/, (_url, req) => ({ ...streak, ...JSON.parse(req?.postData() || '{}') })],
   ['GET', /^\/me\/tutor-answers$/, tutorAnswers],
