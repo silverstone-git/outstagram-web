@@ -20,15 +20,16 @@ function useSuggestedLanguages(): string[] {
   return codes;
 }
 
-function Choice({ selected, onClick, title, sub, testId }: { selected: boolean; onClick: () => void; title: string; sub?: string; testId?: string }) {
+function Choice({ selected, onClick, title, sub, testId, soon }: { selected: boolean; onClick: () => void; title: string; sub?: string; testId?: string; soon?: boolean }) {
   return (
-    <button type="button" onClick={onClick} data-testid={testId} aria-pressed={selected}
-      className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/60'}`}>
+    <button type="button" onClick={onClick} data-testid={testId} aria-pressed={selected} disabled={soon}
+      className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-default ${soon ? 'border-dashed border-border bg-card' : selected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/60'}`}>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{title}</span>
         {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
       </span>
-      {selected && <Check className="h-4 w-4 shrink-0 text-primary" />}
+      {soon && <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">{tr('Coming soon')}</span>}
+      {selected && !soon && <Check className="h-4 w-4 shrink-0 text-primary" />}
     </button>
   );
 }
@@ -37,7 +38,7 @@ function TrackList({ value, onPick }: { value: string; onPick: (id: string) => v
   return (
     <div className="grid gap-2" data-testid="track-list">
       {EXAM_TRACKS.map((t) => (
-        <Choice key={t.id} testId={`track-${t.id}`} selected={value === t.id} onClick={() => onPick(t.id)} title={trackTitle(t)} sub={trackBlurb(t)} />
+        <Choice key={t.id} testId={`track-${t.id}`} selected={value === t.id} onClick={() => onPick(t.id)} title={trackTitle(t)} sub={trackBlurb(t)} soon={t.soon} />
       ))}
     </div>
   );

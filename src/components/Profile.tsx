@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { EmailNewsSettings } from './EmailNewsSettings';
 import { SetupBanner } from './Onboarding';
+import { StudyOnlyCard } from './BirthDate';
+import { useAccount } from '../lib/i18n';
 import { Grid, LogOut, GraduationCap, Trophy, Crown, Camera } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
@@ -28,6 +30,7 @@ interface ProfileProps {
 }
 
 function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfileProps) {
+  const { social } = useAccount();
   const [editing, setEditing] = useState(false);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -107,15 +110,15 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         {/* Profile Header */}
         <div className="text-center space-y-4">
           <div className="relative inline-block">
-            <label className="cursor-pointer" aria-label={tr('Change profile photo')}>
+            <label className={social ? 'cursor-pointer' : ''} aria-label={tr('Change profile photo')}>
               <Avatar className={`w-24 h-24 md:w-36 md:h-36 ring-4 ring-primary/30 ${photoBusy ? 'opacity-50' : ''}`}>
                 <AvatarImage src={photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} />
                 <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center">
+              {social && <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center">
                 <Camera className="w-4 h-4 text-primary-foreground" />
-              </div>
-              <input type="file" accept="image/*" className="hidden" disabled={photoBusy}
+              </div>}
+              <input type="file" accept="image/*" className="hidden" disabled={photoBusy || !social}
                 onChange={(e) => { changePhoto(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
           </div>
@@ -140,8 +143,10 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             onSaved={(u) => onUserUpdated?.(u)} />
         </div>
 
+        <StudyOnlyCard />
+
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4">
+        {social && <div className="grid grid-cols-3 gap-4">
           <div className="text-center">
             <div className="text-2xl font-bold text-primary tabular-nums">{stats?.posts ?? '–'}</div>
             <div className="text-sm text-muted-foreground">{tr('Posts')}</div>
@@ -154,10 +159,10 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             <div className="text-2xl font-bold text-primary tabular-nums">{stats?.following ?? '–'}</div>
             <div className="text-sm text-muted-foreground">{tr('Following')}</div>
           </div>
-        </div>
+        </div>}
 
         {/* Academic Stats */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid gap-3 ${social ? 'grid-cols-2' : ''}`}>
           <Card className="bg-gradient-to-r from-primary/10 to-accent/10 border-primary/30">
             <CardContent className="p-3 text-center">
               <GraduationCap className="w-6 h-6 text-primary mx-auto mb-1" />
@@ -167,15 +172,16 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
               <div className="text-xs text-muted-foreground">{tr('Exams · avg accuracy')}</div>
             </CardContent>
           </Card>
-          <Card className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/30">
+          {social && <Card className="bg-gradient-to-r from-accent/10 to-primary/10 border-accent/30">
             <CardContent className="p-3 text-center">
               <Trophy className="w-6 h-6 text-accent mx-auto mb-1" />
               <div className="text-sm font-medium text-card-foreground">{stats ? `${stats.achievements} posted` : '–'}</div>
               <div className="text-xs text-muted-foreground">{tr('Achievements & results')}</div>
             </CardContent>
-          </Card>
+          </Card>}
         </div>
 
+        {social && <>
         {/* Academic Highlights */}
         <Card className="bg-card border-border">
           <CardContent className="p-4">
@@ -243,6 +249,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
         </div>
 
         <MyGroups />
+        </>}
 
         <LanguageSettings />
 

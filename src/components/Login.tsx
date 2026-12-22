@@ -69,7 +69,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
     bio: '',
     email: '',
     password: '',
-    date_of_birth: '2000-01-01',
+    date_of_birth: '',
   });
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -276,6 +276,8 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     <Input
                       id="register-dob"
                       type="date"
+                      min="1920-01-01"
+                      max={new Date().toISOString().slice(0, 10)}
                       value={registerForm.date_of_birth}
                       onChange={(e) => setRegisterForm(prev => ({ ...prev, date_of_birth: e.target.value }))}
                       className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"

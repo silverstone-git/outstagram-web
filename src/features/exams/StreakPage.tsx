@@ -5,9 +5,11 @@ import { SUBJECTS } from './engine';
 import { MeAPI, utc, type FriendStreak, type StreakStatus } from '../me/meApi';
 import { tr, uiLang } from '../../lib/tr';
 
+import { useAccount } from '../../lib/i18n';
 /** The daily streak on the web (app: outstagram_mobile lib/features/streak/streak_screen.dart). Any finished exam
  *  counts the day; the pop quiz is the quick way. Freezes cover missed days; milestones unlock a reward. */
 export function StreakPage({ onBack, onPopQuiz, busy }: { onBack: () => void; onPopQuiz: (subject: string) => void; busy: boolean }) {
+  const { social } = useAccount();
   const [s, setS] = useState<StreakStatus | null>(null);
   const [friends, setFriends] = useState<FriendStreak[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export function StreakPage({ onBack, onPopQuiz, busy }: { onBack: () => void; on
                 </Card>
               )}
 
-              <Title>{tr('Friends')}</Title>
+              {social && <><Title>{tr('Friends')}</Title>
               <Card>
                 {friends === null ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                   : friends.filter((f) => !f.is_you).length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><Users className="w-4 h-4" />{tr('Follow friends to see their streaks here.')}</p>
@@ -90,7 +92,7 @@ export function StreakPage({ onBack, onPopQuiz, busy }: { onBack: () => void; on
                         ))}
                       </ul>
                     )}
-              </Card>
+              </Card></>}
 
               {s.milestones.length > 0 && (
                 <>
