@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, BookOpen, Library, SendHorizonal, Settings2, Sparkles } from 'lucide-react';
+import { ArrowDown, BookOpen, ClipboardCheck, Library, SendHorizonal, Settings2, Shuffle, Sparkles, X } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Textarea } from '../../components/ui/textarea';
 import { TutorMarkdown } from './TutorMarkdown';
-import { ExamAPI, LimitError, QuotaError, quotaOut, type AIOptions, type ChatMessage, type Quota, type Skill } from './examApi';
+import { ExamAPI, LimitError, QuotaError, quotaOut, type AIOptions, type ChatMessage, type Quota, type Skill, type TutorMode } from './examApi';
 import { choiceFor, choiceLabel, loadOptions, TutorSettings, useTutorPrefs } from './TutorSettings';
 import { langFor, offerMakeDefault, useLanguages, usePrefs } from '../../lib/i18n';
 import { LanguageMenu } from '../../components/LanguageUI';
@@ -11,7 +11,7 @@ import { focusEquation } from './EquationPicker';
 import { openPaywall } from '../billing/billing';
 import { tr } from '../../lib/tr';
 
-const SUGGESTIONS = ['Why is my answer wrong?', tr('Walk me through the solution'), tr('What concept is this testing?'), 'Give me a similar practice question'];
+const SUGGESTIONS = ['Why is my answer wrong?', tr('Walk me through the solution'), tr('What concept is this testing?')];
 
 function resetIn(q: Quota | null): string {
   if (!q?.resets_at) return '';
@@ -159,9 +159,13 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
   const eqMeta = (m: ChatMessage) => ({ skill: chosen[0] ?? null, context: questionText?.slice(0, 300) ?? null,
     attempt_id: attemptId, question_id: questionId, message_id: m.id ?? null, source: 'tutor' as const });
 
-  const send = async (text: string, mode?: 'coach') => {
+  // "Check my working" on: the next message is the student's steps (tutor mode check, M4)
+  const [checking, setChecking] = useState(false);
+  const send = async (text: string, asked?: TutorMode) => {
     const msg = text.trim();
     if (!msg || !attemptId || busy) return;
+    const mode = asked ?? (checking ? 'check' : undefined);
+    setChecking(false);
     if (out) { openPaywall({ code: 'ai_quota', message: tr('You\'ve used all {p0} AI prompts for this hour.{p1}', { p0: quota?.limit, p1: resetIn(quota) }) }); return; }
     setBusy(true); setError(null); setDraft(''); setStatus(null);
     const now = new Date().toISOString();
@@ -280,10 +284,30 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
 
       <div className="shrink-0 border-t border-border bg-background p-3 space-y-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        <div className="flex gap-2 overflow-x-auto">
+          {checking ? (
+            <button type="button" data-testid="tutor-checking" onClick={() => setChecking(false)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/60 bg-primary/10 px-3 py-1 text-xs">
+              <ClipboardCheck className="w-3.5 h-3.5" />{tr('Checking your working')}<X className="w-3.5 h-3.5" aria-label={tr('Cancel')} />
+            </button>
+          ) : (
+            <>
+              <button type="button" data-testid="tutor-twist" disabled={busy || out || !attemptId}
+                onClick={() => send(tr('Twist this question: give me a new version to try.'), 'twist')}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs hover:bg-secondary disabled:opacity-50">
+                <Shuffle className="w-3.5 h-3.5" />{tr('Twist this question')}
+              </button>
+              <button type="button" data-testid="tutor-check" disabled={busy} onClick={() => setChecking(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs hover:bg-secondary disabled:opacity-50">
+                <ClipboardCheck className="w-3.5 h-3.5" />{tr('Check my working')}
+              </button>
+            </>
+          )}
+        </div>
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
           <Textarea
             value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={2000}
-            placeholder={out ? tr('Hourly AI limit reached') : tr('Ask the tutor…')}
+            placeholder={out ? tr('Hourly AI limit reached') : checking ? tr('Type your steps, one per line') : tr('Ask the tutor…')}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(draft); } }}
             className="min-h-11 max-h-32 resize-none text-base"
           />

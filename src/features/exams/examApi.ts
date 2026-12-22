@@ -296,7 +296,7 @@ export const ExamAPI = {
 
   /** Streams the reply (SSE). Resolves with the saved message and the new quota. */
   async askStream(attemptId: string, questionId: string, message: string, skills: string[] | undefined,
-                  h: StreamHandlers, choice?: ChatChoice, lang?: string, mode?: 'coach'): Promise<{ message: ChatMessage; quota: Quota; model?: string | null }> {
+                  h: StreamHandlers, choice?: ChatChoice, lang?: string, mode?: TutorMode): Promise<{ message: ChatMessage; quota: Quota; model?: string | null }> {
     const extra = choice ? { model: choice.model || undefined, effort: choice.effort && choice.effort !== 'auto' ? choice.effort : undefined,
       byok: choice.byok || undefined } : {};
     const r = await fetchWithHandling(`${API_BASE_URL}/exam-attempts/${attemptId}/chat/stream`, {
@@ -409,3 +409,6 @@ async function limitCheck(r: Response): Promise<void> {
     throw new LimitError(String(body.code ?? 'limit'), String(body.message ?? tr('Free plan limit reached')));
   }
 }
+
+/** Tutor modes: coach = "Why not my answer?" (M5), twist = a sibling question (M6), check = my working (M4). */
+export type TutorMode = 'coach' | 'twist' | 'check';
