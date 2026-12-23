@@ -16,7 +16,7 @@ type Action = 'approve' | 'decline' | 'withdraw' | 'not_parent';
 const List = ({ title, items }: { title: string; items: string[] }) => (
   <section className="space-y-1">
     <h2 className="text-sm font-semibold">{title}</h2>
-    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{items.map((x) => <li key={x}>{tr(x)}</li>)}</ul>
   </section>
 );
 
