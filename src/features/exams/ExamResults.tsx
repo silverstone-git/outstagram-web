@@ -261,7 +261,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                         </>
                       );
                     })()}
-                    <p className="text-[11px] text-muted-foreground">{guest ? tr('Long-press (or right-click) an equation to copy it.') : tr('Long-press (or right-click) an equation to save or copy it.')}</p>
+                    <p className="text-[11px] text-muted-foreground">{tr('Long-press (or right-click) an equation to save or copy it.')}</p>
                 {status === 'wrong' && q.type !== 'NAT' && attemptId && (
                       <Button className="w-full h-11" variant="outline" data-testid="why-not-mine"
                         onClick={() => { setCoachFor(q.id); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
