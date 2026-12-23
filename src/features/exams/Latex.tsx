@@ -3,16 +3,33 @@ import "katex/dist/katex.min.css";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import renderMathInElement from "katex/dist/contrib/auto-render";
+import { hasMarkdown, prepareMarkdown, stripMarkdown } from "./markdown";
+import { TutorMarkdown } from "./TutorMarkdown";
 
 interface LatexProps {
   children: React.ReactNode;
+  /** Short previews: drop Markdown marks instead of laying it out. */
+  plain?: boolean;
 }
+
+/**
+ * Question text: Markdown (when it has any) and LaTeX.
+ */
+export const Latex = ({ children, plain }: LatexProps) => {
+  if (typeof children === "string" && hasMarkdown(children)) {
+    if (plain) return <MathOnly>{stripMarkdown(children)}</MathOnly>;
+    // same repair as in MathOnly: \\theta -> \theta, \\, -> \,
+    const text = children.replace(/\\\\([a-zA-Z,;:!{}])/g, "\\$1");
+    return <div className="block w-full min-w-0 break-words"><TutorMarkdown text={prepareMarkdown(text)} /></div>;
+  }
+  return <MathOnly>{children}</MathOnly>;
+};
 
 /**
  * LaTeX component that renders math using KaTeX.
  * Specifically handles double-escaping and missing delimiters from LLM output.
  */
-export const Latex = ({ children }: LatexProps) => {
+const MathOnly = ({ children }: LatexProps) => {
   const ref = useRef<HTMLDivElement>(null);
 
   const cleanLatex = useMemo(() => {
