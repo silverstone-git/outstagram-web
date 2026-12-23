@@ -101,7 +101,11 @@ const screens = [
   ['under-18', false, async (p) => { await p.getByTestId('under-18').click(); await giveAge(p, KID); await p.getByText('stay in this browser').waitFor(); }],
   ['guest-home', false, async (p) => { await asKid(p, 'NEET UG'); await p.getByText('Practise a subject').waitFor(); await p.getByRole('button', { name: 'Why?' }).click();
     for (const t of ['Community exams', 'AI tutor', 'Study plans']) if (await p.getByText(t, { exact: true }).count()) throw new Error('shown without an account: ' + t);
-    await p.reload({ waitUntil: 'networkidle' }); await p.getByText('Preparing for NEET UG').waitFor(); }],
+    await p.reload({ waitUntil: 'networkidle' }); await p.getByText('Preparing for NEET UG').waitFor();
+    // Cloudflare's analytics script (added to every page on the live site) must not run for under-18s
+    const ran = await p.evaluate(() => new Promise((done) => { const s = document.createElement('script'); s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+      s.onload = () => done(true); s.onerror = () => done(false); document.addEventListener('securitypolicyviolation', () => done(false)); document.body.append(s); }));
+    if (ran) throw new Error('analytics ran for an under-18'); }],
   ['guest-result', false, async (p) => {
     const sent = await asKid(p);
     await p.getByRole('button', { name: 'Quantum Mechanics', exact: true }).click(); await p.getByText('Q1', { exact: false }).first().waitFor();
