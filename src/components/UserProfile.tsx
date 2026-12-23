@@ -12,6 +12,7 @@ import { categoryKey } from '../types/post';
 import { openProfile } from '../lib/nav';
 import { shareProfile } from '../lib/share';
 import { tr } from '../lib/tr';
+import { Bouncer } from './Bouncer';
 
 interface Props {
   username: string;
@@ -89,7 +90,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
         {error ? (
           <p className="py-16 text-center text-muted-foreground">{error}</p>
         ) : !profile ? (
-          <div className="py-16 text-center"><div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto" /></div>
+          <Bouncer className="py-16" />
         ) : (
           <>
             <div className="flex items-center gap-5">
@@ -99,10 +100,10 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
               </Avatar>
               <div className="grid flex-1 grid-cols-3 text-center">
                 <div><div className="text-xl font-bold tabular-nums">{profile.posts_count}</div><div className="text-xs text-muted-foreground">{tr('posts')}</div></div>
-                <button type="button" onClick={() => setList('followers')} className="rounded-lg hover:bg-secondary/60">
+                <button type="button" onClick={() => setList('followers')} className="rounded-lg state">
                   <div className="text-xl font-bold tabular-nums">{profile.followers_count}</div><div className="text-xs text-muted-foreground">{tr('followers')}</div>
                 </button>
-                <button type="button" onClick={() => setList('following')} className="rounded-lg hover:bg-secondary/60">
+                <button type="button" onClick={() => setList('following')} className="rounded-lg state">
                   <div className="text-xl font-bold tabular-nums">{profile.following_count}</div><div className="text-xs text-muted-foreground">{tr('following')}</div>
                 </button>
               </div>
@@ -135,7 +136,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
             )}
 
             {posts === null ? (
-              <div className="py-8 text-center"><div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto" /></div>
+              <Bouncer className="py-8" />
             ) : posts.length === 0 ? (
               <p className="py-10 text-center text-muted-foreground">{tr('No posts yet')}</p>
             ) : (
@@ -183,7 +184,7 @@ function FollowListDialog({ username, which, onClose }: { username: string; whic
             : rows.length === 0 ? <p className="p-4 text-center text-sm text-muted-foreground">{tr('Nobody yet')}</p>
             : rows.map((u) => (
               <button key={u.user_id} type="button" onClick={() => { onClose(); if (!u.is_you) openProfile(u.username); }}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-secondary/60">
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left state">
                 <Avatar className="w-9 h-9"><AvatarImage src={u.avatar_url || undefined} /><AvatarFallback>{u.username[0]?.toUpperCase()}</AvatarFallback></Avatar>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{u.is_you ? 'You' : u.username}</div>

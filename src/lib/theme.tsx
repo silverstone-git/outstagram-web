@@ -36,7 +36,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
   return (
     <button type="button" onClick={toggle} role="switch" aria-checked={dark}
       aria-label={dark ? tr('Switch to light mode') : tr('Switch to dark mode')} title={dark ? tr('Light mode') : tr('Dark mode')}
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors ${className}`}>
+      className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground state hover:text-foreground transition-colors ${className}`}>
       {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
     </button>
   );

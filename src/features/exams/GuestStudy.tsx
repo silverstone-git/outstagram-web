@@ -132,7 +132,7 @@ export function GuestStudy() {
 function Revise({ onOpen }: { onOpen: (name: 'flashcards' | 'formulas') => void }) {
   const run = streak(), cards = deviceDeck(), eqs = equationCards();
   const row = (name: 'flashcards' | 'formulas', icon: ReactNode, title: string, hint: string, due: number) => (
-    <button type="button" onClick={() => onOpen(name)} data-testid={`guest-${name}`} className="flex w-full items-center gap-3 p-3 text-left hover:bg-secondary/60">
+    <button type="button" onClick={() => onOpen(name)} data-testid={`guest-${name}`} className="flex w-full items-center gap-3 p-3 text-left state">
       <span className="text-primary">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{title}</span>

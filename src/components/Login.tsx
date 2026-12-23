@@ -200,7 +200,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                   </div>
                   <Button 
                     type="submit" 
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                    className="w-full bg-primary state text-primary-foreground"
                     disabled={isLoading}
                   >
                     {isLoading ? (
@@ -297,7 +297,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                   </p>
                   <Button 
                     type="submit" 
-                    className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                    className="w-full bg-accent state text-accent-foreground"
                     disabled={isLoading}
                   >
                     {isLoading ? (

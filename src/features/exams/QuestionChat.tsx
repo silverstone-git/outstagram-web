@@ -238,7 +238,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
                 <button key={s} type="button" disabled={busy} onClick={() => send(s)}
-                  className="rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-xs hover:bg-secondary disabled:opacity-50">{s}</button>
+                  className="rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-xs state disabled:opacity-50">{s}</button>
               ))}
             </div>
           </div>
@@ -276,7 +276,7 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
       {showJump && (
         <button type="button" aria-label={tr('Scroll to the bottom')} data-testid="chat-jump"
           onClick={() => { follow.current = true; setShowJump(false); toBottom(true); }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/85 shadow-md backdrop-blur hover:bg-secondary">
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/85 shadow-md backdrop-blur state">
           <ArrowDown className="w-4 h-4" />
         </button>
       )}
@@ -294,11 +294,11 @@ export function QuestionChat({ attemptId, questionId, topic, questionText, quota
             <>
               <button type="button" data-testid="tutor-twist" disabled={busy || out || !attemptId}
                 onClick={() => send(tr('Twist this question: give me a new version to try.'), 'twist')}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs hover:bg-secondary disabled:opacity-50">
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs state disabled:opacity-50">
                 <Shuffle className="w-3.5 h-3.5" />{tr('Twist this question')}
               </button>
               <button type="button" data-testid="tutor-check" disabled={busy} onClick={() => setChecking(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs hover:bg-secondary disabled:opacity-50">
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs state disabled:opacity-50">
                 <ClipboardCheck className="w-3.5 h-3.5" />{tr('Check my working')}
               </button>
             </>

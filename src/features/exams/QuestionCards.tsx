@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Layers, Loader2, PartyPopper } from 'lucide-react';
+import { ArrowLeft, Layers, PartyPopper } from 'lucide-react';
 import { toast } from 'sonner';
 import { EquationZone } from './EquationPicker';
 import { ExamAPI } from './examApi';
@@ -9,6 +9,7 @@ import { MeAPI, utc } from '../me/meApi';
 import { studyOnly } from '../../lib/age';
 import { tr } from '../../lib/tr';
 import * as device from './deviceStudy';
+import { Bouncer } from '../../components/Bouncer';
 
 /** Mistake flashcards on the web, same deck as the app (outstagram_mobile lib/features/exams/flashcards.dart): the
  *  questions you got wrong in your recent saved attempts, scheduled by the server's recall cards (Leitner boxes,
@@ -124,7 +125,7 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
       </header>
 
       {error && !queue ? <p className="text-sm text-destructive">{error}</p>
-        : queue === null ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        : queue === null ? <Bouncer />
           : counts.total === 0 ? (
             <Note icon={<Layers className="w-10 h-10 text-primary" />}
               text={tr('No mistakes yet. Questions you get wrong in an exam turn into flashcards here.')} />
@@ -169,7 +170,7 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
               </div>
               {!shown ? (
                 <button type="button" onClick={() => setShown(true)} data-testid="question-card-show"
-                  className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold hover:opacity-90">
+                  className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold state">
                   {tr('Show answer')}
                 </button>
               ) : (
@@ -179,7 +180,7 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
                     {tr('Again')} <span className="hidden sm:inline text-xs opacity-60">(1)</span>
                   </button>
                   <button type="button" onClick={() => grade(true)} data-testid="question-card-good"
-                    className="rounded-xl py-3 font-semibold bg-primary text-primary-foreground hover:opacity-90">
+                    className="rounded-xl py-3 font-semibold bg-primary text-primary-foreground state">
                     {tr('Got it')} <span className="hidden sm:inline text-xs opacity-60">(2)</span>
                   </button>
                 </div>

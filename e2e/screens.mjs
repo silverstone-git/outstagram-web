@@ -34,6 +34,7 @@ const viewports = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   tablet: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true },
   desktop: { viewport: { width: 1280, height: 800 } },
+  ...(process.env.SMALL ? { small: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } } : {}),
 };
 const nav = (label) => async (page) => {
   await page.getByRole('button', { name: label, exact: true }).click();
@@ -49,6 +50,12 @@ const asKid = async (p, track = 'PG Physics') => {
   await p.getByTestId('guest-study').waitFor(); await p.getByRole('dialog').getByText(track, { exact: true }).click();
   await p.getByRole('dialog').waitFor({ state: 'hidden' });
   return sent;
+};
+const fresh = async (p) => {
+  let prefs = { lang: 'en' };
+  await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...notesMe, prefs }) }));
+  await p.context().route('**/me/preferences', (r) => { prefs = { ...prefs, ...(r.request().postDataJSON()?.prefs ?? r.request().postDataJSON()) }; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ prefs }) }); });
+  await p.reload({ waitUntil: 'networkidle' }); await p.getByTestId('onboarding').waitFor();
 };
 const startPractice = async (page) => {
   await nav('Exams')(page);
@@ -82,6 +89,49 @@ const answerAndSubmit = async (page) => {
 // [name, signed-in?, steps]. Steps drive the real UI; only the public pages are opened by URL.
 const screens = [
   ['landing', false, null],
+  ['landing-answer', false, async (p) => { await p.getByTestId('try-zero').click(); await p.getByTestId('try-answer').getByText('gravity never switches off').waitFor(); }],
+  // every scene of the scroll story shows when its text is read
+  ['landing-story', false, async (p) => {
+    const steps = p.locator('.lp-step'); const n = await steps.count(); if (n < 5) throw new Error('story steps: ' + n);
+    for (let i = 0; i < n; i++) {
+      await steps.nth(i).evaluate((e) => { const small = innerWidth < 768, b = e.getBoundingClientRect(); scrollBy(0, small ? b.top - innerHeight * 0.7 : b.top + b.height / 2 - innerHeight / 2); });
+      await p.waitForTimeout(1700);
+      const on = await p.locator('.lp-scene').evaluateAll((a) => a.findIndex((e) => e.classList.contains('is-on')));
+      if (on !== i) throw new Error(`step ${i} shows scene ${on}`);
+      await p.screenshot({ path: path.join(OUT, `${p.viewportSize().width}-story-${i}.png`) });
+    }
+  }],
+  ['landing-offline', false, async (p) => { await p.getByTestId('airplane').click(); await p.getByText('Needs internet').waitFor(); await p.getByTestId('free-offline').scrollIntoViewIfNeeded(); }],
+  ['site-language', false, async (p) => { await p.getByTestId('site-language').selectOption('hi'); await p.waitForFunction(() => document.documentElement.lang === 'hi'); await p.getByTestId('hero').waitFor(); }],
+  // hovering (or opening) anything keeps its text readable: every visible button and link on three pages, by contrast ratio
+  ['hover', true, async (p) => {
+    if (p.viewportSize().width < 1000) return;
+    const bad = [];
+    for (const page of ['Home', 'Exams', 'Profile']) {
+      await nav(page)(p);
+      for (const b of (await p.locator('button:visible:not([disabled]), a:visible').all()).slice(0, 45)) {
+        if (!(await b.hover({ timeout: 700 }).then(() => true, () => false))) continue;
+        await p.waitForTimeout(230);
+        const r = await b.evaluate((el) => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+          const layers = []; for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (e === el && c.backgroundImage.includes('color-mix')) layers.push(c.backgroundImage.match(/color-mix.*?\)(?= 0)/)?.[0]); layers.push(c.backgroundColor); }
+          const lum = () => { const d = g.getImageData(0, 0, 1, 1).data, f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(d[0]) + 0.7152 * f(d[1]) + 0.0722 * f(d[2]); };
+          for (const l of layers.reverse()) if (l) { g.fillStyle = l; g.fillRect(0, 0, 1, 1); }
+          const back = lum(); g.fillStyle = getComputedStyle(el).color; g.fillRect(0, 0, 1, 1); const text = lum();
+          return { ratio: (Math.max(back, text) + 0.05) / (Math.min(back, text) + 0.05), name: (el.innerText || el.ariaLabel || '').slice(0, 30), hovered: el.matches(':hover'), layer: getComputedStyle(el).getPropertyValue('--state') };
+        });
+        if (r.hovered && r.ratio < 4) bad.push(`${page}: "${r.name}" ${r.ratio.toFixed(1)}`);
+      }
+    }
+    if (bad.length) throw new Error('hard to read when hovered: ' + bad.join('; '));
+    await nav('Home')(p); await p.locator('[data-slot=button]:visible').first().hover();
+  }],
+  // first sign-in: language, exam, done; a new language re-renders the site and must not go back a step
+  ['onboarding', true, async (p) => { await fresh(p); await p.getByTestId('ob-lang-hi-Latn').click(); await p.getByText('Namaste!').waitFor(); }],
+  ['onboarding-exam', true, async (p) => { await fresh(p); await p.getByTestId('ob-lang-hi-Latn').click(); await p.getByTestId('onboarding-next').click();
+    await p.getByTestId('track-school_class_6').click(); }],
+  ['onboarding-done', true, async (p) => { await fresh(p); await p.getByTestId('onboarding-next').click(); await p.getByTestId('track-jee_main').click();
+    await p.getByTestId('onboarding-finish').click(); await p.getByTestId('onboarding-go').waitFor(); }],
   ['login', false, async (p) => { await p.getByRole('button', { name: 'Log in' }).click(); await p.getByText('By continuing you agree').waitFor(); }],
   ['pricing', false, async (p) => { await p.goto(ORIGIN + BASE + 'pricing/', { waitUntil: 'networkidle' }); await p.getByText('Pro pass', { exact: true }).waitFor(); }],
   ['refunds', false, async (p) => { await p.goto(ORIGIN + BASE + 'refunds/', { waitUntil: 'networkidle' }); }],
@@ -460,6 +510,7 @@ const LEARN_TAB = { 'exams-path': 'path', 'path-node': 'path', 'lesson-question'
 const report = { base: BASE, api: API.origin, shots: [], consoleErrors: [], pageErrors: [], unmocked: [], overflow: [] };
 const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}); // CHANNEL=msedge uses the installed Edge
 for (const [vpName, vp] of Object.entries(viewports)) {
+  if (process.env.VP && !process.env.VP.split(',').includes(vpName)) continue; // VP=phone,small to run some sizes
   for (const [name, signedIn, steps] of screens) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // ONLY=a,b to debug some screens
     const ctx = await browser.newContext({ ...vp, colorScheme: 'dark' });

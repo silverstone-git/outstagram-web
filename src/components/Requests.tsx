@@ -85,7 +85,7 @@ export function RequestsButton() {
     <>
       <button type="button" onClick={() => onOpenChange(true)}
         aria-label={pending ? tr('Follow requests ({pending})', { pending }) : tr('Follow requests')}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary">
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground state hover:text-primary">
         <Bell className="h-5 w-5" />
         {pending > 0 && (
           <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] font-bold leading-[18px] text-accent-foreground tabular-nums">
@@ -106,7 +106,7 @@ export function RequestsButton() {
               <ul className="max-h-56 space-y-1 overflow-y-auto">
                 {nudges.map((n) => (
                   <li key={`nudge-${n.id}`}>
-                    <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/40"
+                    <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left state"
                       onClick={() => { setOpen(false); window.location.assign(groupHref(n.group_slug)); }}>
                       <Avatar className="h-9 w-9 shrink-0">
                         <AvatarImage src={n.from.avatar_url || undefined} />
@@ -121,7 +121,7 @@ export function RequestsButton() {
                 ))}
                 {appeals.slice(0, 5).map((a) => (
                   <li key={`appeal-${a.id}`}>
-                    <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/40"
+                    <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left state"
                       onClick={() => { setOpen(false); window.location.assign(groupHref(a.group_slug)); }}>
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                         <Sparkles className="h-4 w-4" />

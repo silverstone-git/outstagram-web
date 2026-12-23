@@ -6,6 +6,7 @@ import { MeAPI, utc, type FriendStreak, type StreakStatus } from '../me/meApi';
 import { tr, uiLang } from '../../lib/tr';
 
 import { useAccount } from '../../lib/i18n';
+import { Bouncer } from '../../components/Bouncer';
 /** The daily streak on the web (app: outstagram_mobile lib/features/streak/streak_screen.dart). Any finished exam
  *  counts the day; the pop quiz is the quick way. Freezes cover missed days; milestones unlock a reward. */
 export function StreakPage({ onBack, onPopQuiz, busy }: { onBack: () => void; onPopQuiz: (subject: string) => void; busy: boolean }) {
@@ -33,12 +34,12 @@ export function StreakPage({ onBack, onPopQuiz, busy }: { onBack: () => void; on
         <ArrowLeft className="w-4 h-4" />{tr('Learn')}
       </button>
       {error && !s ? <p className="text-sm text-destructive">{error}</p>
-        : !s ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        : !s ? <Bouncer />
           : (
             <>
               <Hero s={s} />
               <button type="button" onClick={quiz} disabled={busy} data-testid="pop-quiz"
-                className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold hover:opacity-90 disabled:opacity-60 inline-flex items-center justify-center gap-2">
+                className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold state disabled:opacity-60 inline-flex items-center justify-center gap-2">
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                 {s.today_done ? tr('Another pop quiz') : tr('Take today\'s pop quiz · 5 Qs')}
               </button>

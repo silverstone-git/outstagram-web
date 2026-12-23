@@ -135,7 +135,7 @@ export function ReportMenu({ kind = 'post', id, author, mine = false, onDeleted,
           <div className="grid gap-1 max-h-[50vh] overflow-y-auto">
             {reasons().map(([k, label]) => (
               <button key={k} type="button" onClick={() => setReason(k)}
-                className={`rounded-md border px-3 py-2 text-left text-sm ${reason === k ? 'border-primary text-primary font-medium' : 'border-border hover:bg-accent'}`}>
+                className={`rounded-md border px-3 py-2 text-left text-sm ${reason === k ? 'border-primary text-primary font-medium' : 'border-border state'}`}>
                 {label}
               </button>
             ))}

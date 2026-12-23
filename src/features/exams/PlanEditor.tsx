@@ -155,7 +155,7 @@ export function PlanEditor({ plan, open, onClose, onSaved }: { plan: StudyPlan |
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium min-w-0 truncate">{labelOf(e)}</span>
                     <button type="button" aria-label={tr('Remove')} onClick={() => { const next = items.filter((_, k) => k !== i); setItems(next); autoTitle(next); }}
-                      className="p-1 rounded-full hover:bg-secondary text-muted-foreground"><X className="w-4 h-4" /></button>
+                      className="p-1 rounded-full state text-muted-foreground"><X className="w-4 h-4" /></button>
                   </div>
                   {e.count != null && (
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -214,7 +214,7 @@ export function PlanEditor({ plan, open, onClose, onSaved }: { plan: StudyPlan |
           )}
 
           <button type="button" onClick={save} disabled={saving} data-testid="plan-save"
-            className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold hover:opacity-90 disabled:opacity-60 inline-flex items-center justify-center gap-2">
+            className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold state disabled:opacity-60 inline-flex items-center justify-center gap-2">
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? tr('Save plan') : tr('Create plan')}
           </button>
         </div>

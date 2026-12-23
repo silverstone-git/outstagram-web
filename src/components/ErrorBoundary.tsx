@@ -51,14 +51,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <div className="flex gap-2 justify-center">
                 <Button 
                   onClick={() => window.location.reload()} 
-                  className="bg-primary hover:bg-primary/90"
+                  className="bg-primary state"
                 >
                   Refresh Page
                 </Button>
                 <Button 
                   variant="outline"
                   onClick={() => this.setState({ hasError: false })}
-                  className="border-primary/30 text-primary hover:bg-primary/10"
+                  className="border-primary/30 text-primary state"
                 >
                   Try Again
                 </Button>

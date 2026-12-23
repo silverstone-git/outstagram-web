@@ -71,7 +71,7 @@ export function MyGroups() {
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {groups.map((g) => (
               <li key={g.slug}>
-                <a href={groupHref(g.slug)} className="flex items-center gap-3 p-3 hover:bg-secondary/40">
+                <a href={groupHref(g.slug)} className="flex items-center gap-3 p-3 state">
                   <span className="w-9 h-9 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold">{g.name.charAt(0).toUpperCase()}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate flex items-center gap-1">{g.name}{g.visibility === 'private' && <Lock className="w-3 h-3 text-muted-foreground" />}</p>

@@ -186,7 +186,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
                 <button
                   key={o.label} type="button" role={type === 'MSQ' ? 'checkbox' : 'radio'} aria-checked={on}
                   onClick={() => pick(o.label)}
-                  className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-colors min-h-12 ${on ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-secondary/50'}`}
+                  className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-colors min-h-12 ${on ? 'border-primary bg-primary/10' : 'border-border bg-card state'}`}
                 >
                   <span className={`shrink-0 grid place-items-center w-7 h-7 text-sm font-semibold ${type === 'MSQ' ? 'rounded-md' : 'rounded-full'} ${on ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
                     {LETTERS[i]}
@@ -214,7 +214,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
               <div className="flex items-center gap-2">
                 {n < hints.length && (
                   <button type="button" data-testid="exam-hint-next" onClick={() => setA({ hintsUsed: n + 1 })}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-primary hover:bg-primary/10">
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-primary state">
                     {n === 0 ? <Lightbulb className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />} {n === 0 ? tr('Stuck? Show a hint') : tr('Next hint')}
                   </button>
                 )}

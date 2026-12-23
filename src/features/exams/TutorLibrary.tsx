@@ -61,7 +61,7 @@ export function TutorHistory({ onOpen }: { onOpen: (attemptId: string, questionI
                 <div className="mt-1 line-clamp-2 text-sm"><Latex>{t.question || '(question)'}</Latex></div>
               </button>
               <button type="button" aria-label={tr('Delete chat')} onClick={() => remove(t)}
-                className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                className="shrink-0 rounded-full p-2 text-muted-foreground state hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>
@@ -110,7 +110,7 @@ export function SavedEquations({ onOpen }: { onOpen?: (f: FavoriteEquation) => v
         const canGo = (f.source === 'post' && f.post_id) || f.attempt_id;
         return (
           <li key={f.id} className="rounded-xl border border-border bg-card">
-            <button type="button" onClick={() => go(f)} className="block w-full rounded-t-xl p-3 pb-1 text-left hover:bg-secondary/40" title={canGo ? 'Open where you saved it' : undefined}>
+            <button type="button" onClick={() => go(f)} className="block w-full rounded-t-xl p-3 pb-1 text-left state" title={canGo ? 'Open where you saved it' : undefined}>
               <Tex latex={f.latex} display={f.display} />
             </button>
             <div className="flex items-center gap-2 px-3 pb-2">
@@ -118,9 +118,9 @@ export function SavedEquations({ onOpen }: { onOpen?: (f: FavoriteEquation) => v
                 {where && <span className="font-medium">{where}</span>}
                 {f.skill ? <span className="capitalize">{where ? ' · ' : ''}{f.skill.replace(/-/g, ' ')}</span> : null}{f.context ? ` · ${f.context}` : ''}
               </p>
-              {canGo && <button type="button" aria-label={tr('Open where it was saved')} onClick={() => go(f)} className="shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-secondary"><ExternalLink className="h-4 w-4" /></button>}
-              <button type="button" aria-label={tr('Copy LaTeX')} onClick={() => copy(f)} className="shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-secondary"><Copy className="h-4 w-4" /></button>
-              <button type="button" aria-label={tr('Remove from favourites')} onClick={() => remove(f)} className="shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+              {canGo && <button type="button" aria-label={tr('Open where it was saved')} onClick={() => go(f)} className="shrink-0 rounded-full p-1.5 text-muted-foreground state"><ExternalLink className="h-4 w-4" /></button>}
+              <button type="button" aria-label={tr('Copy LaTeX')} onClick={() => copy(f)} className="shrink-0 rounded-full p-1.5 text-muted-foreground state"><Copy className="h-4 w-4" /></button>
+              <button type="button" aria-label={tr('Remove from favourites')} onClick={() => remove(f)} className="shrink-0 rounded-full p-1.5 text-muted-foreground state hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
             </div>
           </li>
         );

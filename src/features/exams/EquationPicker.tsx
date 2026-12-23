@@ -150,11 +150,11 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
         <div className="overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl">
           {items.map((it) => (
             <button key={it.label} type="button" disabled={it.disabled} onClick={it.on}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-secondary disabled:opacity-60 [&+&]:border-t [&+&]:border-border">
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm state disabled:opacity-60 [&+&]:border-t [&+&]:border-border">
               {it.icon}{it.label}
             </button>
           ))}
-          <button type="button" onClick={onClose} className="flex w-full items-center gap-3 border-t border-border px-4 py-3 text-left text-sm text-muted-foreground hover:bg-secondary">
+          <button type="button" onClick={onClose} className="flex w-full items-center gap-3 border-t border-border px-4 py-3 text-left text-sm text-muted-foreground state">
             <X className="h-4 w-4" />{tr('Cancel')}
           </button>
         </div>

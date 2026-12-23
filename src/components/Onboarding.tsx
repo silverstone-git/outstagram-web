@@ -1,10 +1,11 @@
 // First sign-in steps (same as the app): 1. language, 2. the exam you prepare for. Shown once per account,
 // until the synced `onboarded` preference is true, so an account set up in the app isn't asked again here.
 import { useEffect, useState } from 'react';
-import { Check, GraduationCap, Languages, Loader2 } from 'lucide-react';
+import { Check, GraduationCap, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
+import { Confetti } from './Confetti';
 import { prefsLoaded, savePrefs, useLanguages, usePrefs } from '../lib/i18n';
 import { API_BASE_URL } from '../services/api';
 import { tr } from '../lib/tr';
@@ -23,7 +24,7 @@ function useSuggestedLanguages(): string[] {
 function Choice({ selected, onClick, title, sub, testId, soon }: { selected: boolean; onClick: () => void; title: string; sub?: string; testId?: string; soon?: boolean }) {
   return (
     <button type="button" onClick={onClick} data-testid={testId} aria-pressed={selected} disabled={soon}
-      className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-default ${soon ? 'border-dashed border-border bg-card' : selected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/60'}`}>
+      className={`ob-choice state flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-default ${soon ? 'border-dashed border-border bg-card' : selected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/60'}`}>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">{title}</span>
         {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
@@ -84,17 +85,40 @@ export function SetupBanner() {
   );
 }
 
+/** Hello in each language (a proper greeting, so not in the catalog). */
+const HELLO: Record<string, string> = {
+  en: 'Hello!', hi: 'नमस्ते!', 'hi-Latn': 'Namaste!', ml: 'നമസ്കാരം!', ta: 'வணக்கம்!', te: 'నమస్కారం!', bn: 'নমস্কার!', es: '¡Hola!', fr: 'Bonjour !', 'zh-Hans': '你好！',
+};
+/** What the ball says once an exam is picked. */
+const cheer = (id: string) => id.startsWith('school_class') ? tr('Great pick! Let\'s make it fun.') : id.startsWith('cbse') ? tr('Boards, here we come!')
+  : id === 'pg_physics' ? tr('Bold choice. Bring coffee.') : id ? tr('Big goal. Small steps. Let\'s go!') : '';
+
+/** The guide on top of each step: the ball hops along the path and talks. */
+function Guide({ at, says }: { at: 0 | 1 | 2; says: string }) {
+  return (
+    <div className="ob-guide" style={{ '--at': at } as React.CSSProperties} aria-live="polite">
+      <p key={says} className="ob-says">{says}</p>
+      <div className="ob-path" aria-hidden><i className="ob-ball" key={at} />{[0, 1, 2].map((i) => <span key={i} className={i <= at ? 'is-done' : ''} />)}</div>
+    </div>
+  );
+}
+
+// Saving a language re-renders the whole site (main.tsx keys <App/> by it), so the step is remembered out here.
+let savedStep: 0 | 1 = 0;
+
 /** Mounted once in the signed-in app shell. */
 export function Onboarding() {
   const p = usePrefs();
   const all = useLanguages();
   const suggested = useSuggestedLanguages();
-  const [step, setStep] = useState<0 | 1>(0);
+  const [step, show] = useState<0 | 1>(savedStep);
+  const setStep = (s: 0 | 1) => { savedStep = s; show(s); };
   const [lang, setLang] = useState('');
   const [track, setTrack] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const open = !done && prefsLoaded() && (p as Record<string, unknown>).onboarded !== true;
+  const [party, setParty] = useState(false); // saved; the last screen stays until they press the button
+  const open = !done && prefsLoaded() && (party || (p as Record<string, unknown>).onboarded !== true);
   useEffect(() => { if (open) { setLang((l) => l || p.lang || 'en'); setTrack((t) => t || p.exam_track || ''); } }, [open, p.lang, p.exam_track]);
   if (!open) return null;
 
@@ -104,36 +128,48 @@ export function Onboarding() {
 
   const nextFromLanguage = async () => {
     setBusy(true);
+    savedStep = 1;
     try { await savePrefs({ lang }); setStep(1); }
-    catch (e) { toast.error(e instanceof Error ? e.message : tr('Could not save')); }
+    catch (e) { savedStep = 0; toast.error(e instanceof Error ? e.message : tr('Could not save')); }
     finally { setBusy(false); }
   };
   // Every step can be skipped (user decision 2026-12-14): the language stays, no exam means Exams asks later.
   const skip = async () => {
     if (step === 0) { setStep(1); return; }
     setBusy(true);
-    try { await savePrefs({ onboarded: true }); setDone(true); }
+    try { await savePrefs({ onboarded: true }); savedStep = 0; setDone(true); }
     catch (e) { toast.error(e instanceof Error ? e.message : tr('Could not save')); }
     finally { setBusy(false); }
   };
   const finish = async () => {
     setBusy(true);
-    try { await savePrefs({ exam_track: track, onboarded: true }); setDone(true); toast.success(tr("You're all set. Happy studying!")); }
-    catch (e) { toast.error(e instanceof Error ? e.message : tr('Could not save')); }
+    setParty(true);
+    try { await savePrefs({ exam_track: track, onboarded: true }); savedStep = 0; }
+    catch (e) { setParty(false); toast.error(e instanceof Error ? e.message : tr('Could not save')); }
     finally { setBusy(false); }
   };
 
   return (
     <Dialog open onOpenChange={() => { /* the two steps can't be dismissed */ }}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto [&>button]:hidden" data-testid="onboarding"
-        onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+        onOpenAutoFocus={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+        {party && !busy ? <div className="py-4 text-center" data-testid="onboarding-done">
+          <Confetti />
+          <div aria-hidden className="bouncer scale-125"><i /></div>
+          <DialogHeader className="mt-8 sm:text-center">
+            <DialogTitle className="text-2xl">{tr('You\'re all set!')}</DialogTitle>
+            <DialogDescription className="text-base">{tr('Get things wrong, find out why, get them right. That\'s the whole trick.')}</DialogDescription>
+          </DialogHeader>
+          <Button size="lg" className="mt-7 h-12 w-full text-base" onClick={() => setDone(true)} data-testid="onboarding-go">{tr('Let\'s go')}</Button>
+        </div> : <>
         <div className="flex items-center justify-between">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{tr('Step {p0} of 2', { p0: step + 1 })}</p>
+          <p className="text-xs font-medium text-muted-foreground">{tr('Step {p0} of 2', { p0: step + 1 })}</p>
           <Button variant="ghost" size="sm" onClick={skip} disabled={busy} data-testid="onboarding-skip">{tr('Skip')}</Button>
         </div>
+        <Guide at={step === 0 ? 0 : track ? 2 : 1} says={step === 0 ? HELLO[lang] ?? HELLO.en : cheer(track) || tr('Nice! Now pick your goal.')} />
         {step === 0 ? <>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Languages className="h-5 w-5 text-primary" /> {tr('Which language do you want to study in?')}</DialogTitle>
+            <DialogTitle>{tr('Which language do you want to study in?')}</DialogTitle>
             <DialogDescription>{tr('Questions, explanations and the AI tutor use it. Anything not translated yet stays in English.')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2" data-testid="onboarding-languages">
@@ -142,21 +178,25 @@ export function Onboarding() {
                 title={l.native} sub={l.native !== l.name ? l.name : suggested.includes(l.code) ? tr('Suggested for you') : undefined} />
             ))}
           </div>
-          <Button onClick={nextFromLanguage} disabled={busy || !lang} data-testid="onboarding-next">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} {tr('Next')}
-          </Button>
+          {/* in a <div>: the dialog hides its direct child buttons (its own close button) */}
+          <div className="sticky -bottom-6 -mx-6 -mb-6 bg-background px-6 pt-3 pb-6">
+            <Button className="h-11 w-full" onClick={nextFromLanguage} disabled={busy || !lang} data-testid="onboarding-next">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} {tr('Next')}
+            </Button>
+          </div>
         </> : <>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" /> {tr('What are you preparing for?')}</DialogTitle>
+            <DialogTitle>{tr('What are you preparing for?')}</DialogTitle>
             <DialogDescription>{tr('We pick your practice, mock tests, past papers and daily review from this. You can change it later in Exams.')}</DialogDescription>
           </DialogHeader>
           <TrackList value={track} onPick={setTrack} />
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setStep(0)} disabled={busy}>{tr('Back')}</Button>
-            <Button className="flex-1" onClick={finish} disabled={busy || !track} data-testid="onboarding-finish">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex gap-2 bg-background px-6 pt-3 pb-6">
+            <Button className="h-11" variant="outline" onClick={() => setStep(0)} disabled={busy}>{tr('Back')}</Button>
+            <Button className="h-11 flex-1" onClick={finish} disabled={busy || !track} data-testid="onboarding-finish">
               {busy && <Loader2 className="h-4 w-4 animate-spin" />} {tr('Start studying')}
             </Button>
           </div>
+        </>}
         </>}
       </DialogContent>
     </Dialog>
