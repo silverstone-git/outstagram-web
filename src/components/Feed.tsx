@@ -118,7 +118,7 @@ const PostHeader: React.FC<PostHeaderProps> = ({ post }) => (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
         <Avatar className="w-10 h-10 ring-2 ring-primary/30">
-          <AvatarImage src={post.author_avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author}`} />
+          <AvatarImage src={post.author_avatar_url || undefined} />
           <AvatarFallback>{post.author.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div>
@@ -414,7 +414,7 @@ function Feed() {
                   className="block w-60 shrink-0 rounded-2xl border border-border bg-card/60 p-3 transition-colors hover:border-primary/50">
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8 shrink-0">
-                      <AvatarImage src={g.creator.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${g.creator.username}`} />
+                      <AvatarImage src={g.creator.avatar_url || undefined} />
                       <AvatarFallback>{g.creator.username.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">

@@ -20,7 +20,6 @@ type Props = {
   onOpenApp: () => void;
 };
 
-const face = (name: string, url?: string | null) => url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${name}`;
 
 const TRACK_NAMES: Record<string, string> = {
   neet_ug: 'NEET UG',
@@ -261,7 +260,7 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{group.name}</h1>
         <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
           <Avatar className="h-7 w-7">
-            <AvatarImage src={face(group.creator.username, group.creator.avatar_url)} />
+            <AvatarImage src={group.creator.avatar_url || undefined} />
             <AvatarFallback>{group.creator.username.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <span>
@@ -401,7 +400,7 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
             {board.members.map((m) => (
               <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
                 <Avatar className="h-10 w-10">
-                  <AvatarImage src={face(m.username, m.avatar_url)} />
+                  <AvatarImage src={m.avatar_url || undefined} />
                   <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
@@ -455,7 +454,7 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
             {members.map((m) => (
               <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
                 <Avatar className="h-10 w-10">
-                  <AvatarImage src={face(m.username, m.avatar_url)} />
+                  <AvatarImage src={m.avatar_url || undefined} />
                   <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
@@ -496,7 +495,7 @@ export function GroupPage({ link, isAuthenticated, username, onLoginToJoin, onOp
               .map((m) => (
                 <div key={m.username} className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3">
                   <Avatar className="h-9 w-9 shrink-0">
-                    <AvatarImage src={face(m.username, m.avatar_url)} />
+                    <AvatarImage src={m.avatar_url || undefined} />
                     <AvatarFallback>{m.username.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
@@ -588,7 +587,7 @@ function AppealCard({ appeal: a, onUpdate, onDecided }: {
     <div className="rounded-2xl border border-border bg-card/60 p-4">
       <div className="flex items-center gap-3">
         <Avatar className="h-9 w-9 shrink-0">
-          <AvatarImage src={face(a.username, a.avatar_url)} />
+          <AvatarImage src={a.avatar_url || undefined} />
           <AvatarFallback>{a.username.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">

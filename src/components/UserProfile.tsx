@@ -19,7 +19,6 @@ interface Props {
   onNavigateToPost: (postId: string) => void;
 }
 
-const face = (name: string, url?: string | null) => url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${name}`;
 
 /** Someone's profile: header, follow / requested / following, follower lists, posts grid.
  *  Opened from post authors, follower lists and share links (`/u/?name=…`). */
@@ -95,7 +94,7 @@ export function UserProfileView({ username, onBack, onNavigateToPost }: Props) {
           <>
             <div className="flex items-center gap-5">
               <Avatar className="w-20 h-20 ring-4 ring-primary/30">
-                <AvatarImage src={face(username, profile.avatar_url)} />
+                <AvatarImage src={profile.avatar_url || undefined} />
                 <AvatarFallback>{username.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 grid-cols-3 text-center">
@@ -185,7 +184,7 @@ function FollowListDialog({ username, which, onClose }: { username: string; whic
             : rows.map((u) => (
               <button key={u.user_id} type="button" onClick={() => { onClose(); if (!u.is_you) openProfile(u.username); }}
                 className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-secondary/60">
-                <Avatar className="w-9 h-9"><AvatarImage src={face(u.username, u.avatar_url)} /><AvatarFallback>{u.username[0]?.toUpperCase()}</AvatarFallback></Avatar>
+                <Avatar className="w-9 h-9"><AvatarImage src={u.avatar_url || undefined} /><AvatarFallback>{u.username[0]?.toUpperCase()}</AvatarFallback></Avatar>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{u.is_you ? 'You' : u.username}</div>
                   <div className="truncate text-xs text-muted-foreground">{u.fullname}</div>

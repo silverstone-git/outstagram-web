@@ -72,7 +72,7 @@ export function UserSearch() {
                 onClick={() => { setOpen(false); clear(); openProfile(u.username); }}
                 className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/60">
                 <Avatar className="h-9 w-9 shrink-0">
-                  <AvatarImage src={u.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username}`} />
+                  <AvatarImage src={u.avatar_url || undefined} />
                   <AvatarFallback>{u.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">

@@ -3,7 +3,7 @@ import { RichCaption } from './RichCaption';
 import { BookOpen, GraduationCap, MessageCircle, Trophy, Users, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback } from './ui/avatar';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { toast } from 'sonner';
 import { OutstagramAPI } from '../services/api';
@@ -61,7 +61,6 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
             <RequestsButton />
             <ThemeToggle />
             <Avatar className="w-12 h-12 ring-2 ring-primary">
-              <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} />
               <AvatarFallback>{(user.username || '?').charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
           </div>

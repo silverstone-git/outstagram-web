@@ -109,7 +109,7 @@ export function RequestsButton() {
                     <button type="button" className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/40"
                       onClick={() => { setOpen(false); window.location.assign(groupHref(n.group_slug)); }}>
                       <Avatar className="h-9 w-9 shrink-0">
-                        <AvatarImage src={n.from.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${n.from.username}`} />
+                        <AvatarImage src={n.from.avatar_url || undefined} />
                         <AvatarFallback>{n.from.username.charAt(0).toUpperCase() || '?'}</AvatarFallback>
                       </Avatar>
                       <span className="min-w-0 flex-1">
@@ -153,7 +153,7 @@ export function RequestsButton() {
                 return (
                   <li key={r.request_id} className="flex items-center gap-3 rounded-lg p-2">
                     <Avatar className="h-10 w-10 shrink-0">
-                      <AvatarImage src={r.requester_avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${r.requester_username}`} />
+                      <AvatarImage src={r.requester_avatar_url || undefined} />
                       <AvatarFallback>{r.requester_username.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <button type="button" className="min-w-0 flex-1 text-left"
