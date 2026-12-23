@@ -1,12 +1,13 @@
 // Studying without an account has no AI tutor (it would store the chat). Instead a missed question opens in the
 // student's own AI app with the question, their answer, the right one and our explanation (user request 2026-12-23).
-// It goes from this browser to that site; we never see it. Not Claude: its terms are 18+. ChatGPT and Grok are 13+,
-// so this only shows from 13 (age.ts studyOnlyTeen). Same prompt and rules as the app's ask_other_ai.dart.
+// It goes from this browser to that site; we never see it. ChatGPT and Grok are 13+, so this only shows from
+// 13 (age.ts studyOnlyTeen). Claude is 18+: offered with a note to open it with a parent (user decision 2026-12-23). Same prompt and rules as the app's ask_other_ai.dart.
 import type { ShuffledQuestion, UserAnswer } from '../features/exams/types';
 
 export const OTHER_AI = [
   { id: 'chatgpt', label: 'ChatGPT', url: 'https://chatgpt.com/', prefill: true },
   { id: 'gemini', label: 'Gemini', url: 'https://gemini.google.com/app', prefill: false }, // pasted instead
+  { id: 'claude', label: 'Claude', url: 'https://claude.ai/new', prefill: true },
   { id: 'grok', label: 'Grok', url: 'https://grok.com/', prefill: true },
 ] as const;
 export type OtherAI = (typeof OTHER_AI)[number];

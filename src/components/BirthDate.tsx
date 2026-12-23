@@ -19,7 +19,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function UnderAgeNote() {
   return (
     <div className="space-y-2 rounded-lg border border-border bg-secondary/40 p-3 text-sm" data-testid="birth-date-note">
-      <p><b>{tr('Under 18?')}</b> {tr('You can study here without an account: practice, mock tests, past papers and notes. We don\'t ask for your name or save your answers, so the AI tutor, streaks, posts and groups are off.')}</p>
+      <p><b>{tr('Under 18?')}</b> {tr('You can study here without an account: practice, mock tests, past papers and notes. We don\'t ask for your name or save your answers, so the AI tutor, posts and groups are off.')}</p>
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>{tr('Why: Section 9 of India\'s Digital Personal Data Protection (DPDP) Act, 2023 protects the data of under-18s.')}</span></p>
     </div>

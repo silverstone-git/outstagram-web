@@ -21,7 +21,8 @@ export function AskOtherAI({ q, a, lang }: { q: ShuffledQuestion; a?: UserAnswer
       </div>
       {copied && <p role="status" className="text-xs text-primary">{tr('Question copied. If {app} opens empty, paste it there.', { app: copied })}</p>}
       <p className="text-xs text-muted-foreground">
-        {tr("It gets this question, your answer and the explanation. These apps have their own rules: under 18, use them with a parent's permission, and don't share personal details.")}
+        {tr("It gets this question, your answer and the explanation. These apps have their own rules: under 18, use them with a parent's permission, and don't share personal details.")}{' '}
+        {tr('Claude is for adults (18+), so open it with a parent.')}
       </p>
     </div>
   );
