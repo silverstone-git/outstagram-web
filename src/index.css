@@ -288,4 +288,4 @@ html {
 @media (prefers-reduced-motion: reduce) { .ob-says, .ob-ball { animation: none; } }
 
 /* red text on the dark theme needs a lighter red than red buttons do */
-.dark .text-destructive { color: #ff7d8c; }
+.dark .text-destructive, .dark .hover\:text-destructive:hover { color: #ff7d8c; }
