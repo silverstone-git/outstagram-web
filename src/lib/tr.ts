@@ -6,6 +6,9 @@ import { useSyncExternalStore } from 'react';
 
 /** Languages with a bundled public/i18n/<code>.json (keep in step with the server registry). */
 export const UI_LANGUAGES = ['en', 'hi-Latn', 'hi', 'ml', 'ta', 'te', 'bn', 'es', 'fr', 'zh-Hans'];
+export const UI_LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English', 'hi-Latn': 'Hinglish', hi: 'हिन्दी', ml: 'മലയാളം', ta: 'தமிழ்', te: 'తెలుగు', bn: 'বাংলা', es: 'Español', fr: 'Français', 'zh-Hans': '中文',
+};
 const KEY = 'ui_lang';
 
 let strings: Record<string, string> = {};

@@ -11,6 +11,7 @@ import { langFor, optionText, usePrefs, useQuestionTexts } from '../../lib/i18n'
 import { type DraftAnswer, maxScore, normalizeExamConfig, prepareQuestions, scoreExam } from './engine';
 import type { ExamConfig, ExamResult, ShuffledQuestion } from './types';
 import { t_, tr } from '../../lib/tr';
+import { Confetti } from '../../components/Confetti';
 
 const LETTERS = 'ABCDEFGH';
 const FIELDS = ['question', 'options', 'explanation'];
@@ -148,7 +149,7 @@ export function LessonRunner({ config: raw, title, onFinish, onQuit }: {
       {/* Top bar: quit, progress, streak */}
       <div className="sticky top-0 z-10 bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <button type="button" aria-label={tr('Quit lesson')} onClick={() => setConfirmQuit(true)} className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary">
+          <button type="button" aria-label={tr('Quit lesson')} onClick={() => setConfirmQuit(true)} className="rounded-full p-1.5 text-muted-foreground state">
             <X className="h-5 w-5" />
           </button>
           <div className="h-3 flex-1 rounded-full bg-secondary overflow-hidden" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -224,7 +225,7 @@ export function LessonRunner({ config: raw, title, onFinish, onQuit }: {
                   {tr('Check')}
                 </Button>
               ) : (
-                <Button size="lg" autoFocus className={`w-full h-12 text-base font-bold ${correct ? '' : 'bg-rose-600 hover:bg-rose-600/90 text-white'}`} onClick={next} data-testid="lesson-continue">
+                <Button size="lg" autoFocus className={`w-full h-12 text-base font-bold ${correct ? '' : 'bg-rose-600 state text-white'}`} onClick={next} data-testid="lesson-continue">
                   {tr('Continue')}
                 </Button>
               )}
@@ -288,24 +289,6 @@ function Tile({ label, value, tone }: { label: string; value: string; tone: stri
     <div className="rounded-2xl border-2 border-border bg-card p-3">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className={`mt-1 text-xl font-extrabold tabular-nums ${tone}`}>{value}</p>
-    </div>
-  );
-}
-
-/** Light CSS confetti (no library); hidden for reduced motion. */
-function Confetti() {
-  const bits = useMemo(() => Array.from({ length: 36 }, (_, i) => ({
-    left: Math.random() * 100, delay: Math.random() * 0.6, dur: 1.6 + Math.random() * 1.2, rot: Math.random() * 360,
-    color: ['#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6'][i % 5],
-  })), []);
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden motion-reduce:hidden">
-      <style>{`@keyframes lesson-fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}`}</style>
-      {bits.map((b, i) => (
-        <span key={i} className="absolute top-0 h-3 w-2 rounded-sm"
-          style={{ left: `${b.left}%`, background: b.color, transform: `rotate(${b.rot}deg)`,
-            animation: `lesson-fall ${b.dur}s ${b.delay}s ease-in forwards` }} />
-      ))}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, Loader2, PartyPopper, Sigma } from 'lucide-react';
+import { ArrowLeft, PartyPopper, Sigma } from 'lucide-react';
 import { toast } from 'sonner';
 import { ExamAPI, type EquationCard } from './examApi';
 import { Latex } from './Latex';
 import { EquationZone } from './EquationPicker';
 import { studyOnly } from '../../lib/age';
 import { tr } from '../../lib/tr';
+import { Bouncer } from '../../components/Bouncer';
 
 type Grade = 'again' | 'hard' | 'good';
 
@@ -66,7 +67,7 @@ export function FormulaCards({ onBack }: { onBack: () => void }) {
       </header>
 
       {error && !queue ? <p className="text-sm text-destructive">{error}</p>
-        : queue === null ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        : queue === null ? <Bouncer />
           : counts.total === 0 ? (
             <Note icon={<Sigma className="w-10 h-10 text-primary" />}
               text={studyOnly() ? tr('No saved equations yet. Press and hold an equation in an explanation to save it here.') : tr('No formulas yet. When you miss a question, the formulas it needed show up here. Equations you save do too.')} />
@@ -95,7 +96,7 @@ export function FormulaCards({ onBack }: { onBack: () => void }) {
               </div>
               {!back ? (
                 <button type="button" onClick={() => setShown(true)} data-testid="formula-show"
-                  className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold hover:opacity-90">
+                  className="w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold state">
                   {tr('Show formula')}
                 </button>
               ) : (
@@ -114,7 +115,7 @@ export function FormulaCards({ onBack }: { onBack: () => void }) {
 function GradeButton({ onClick, label, k, testid, primary }: { onClick: () => void; label: string; k: string; testid: string; primary?: boolean }) {
   return (
     <button type="button" onClick={onClick} data-testid={testid}
-      className={`rounded-xl py-3 font-semibold ${primary ? 'bg-primary text-primary-foreground hover:opacity-90' : 'border border-border bg-card hover:border-primary'}`}>
+      className={`rounded-xl py-3 font-semibold ${primary ? 'bg-primary text-primary-foreground state' : 'border border-border bg-card hover:border-primary'}`}>
       {label} <span className="hidden sm:inline text-xs opacity-60">({k})</span>
     </button>
   );

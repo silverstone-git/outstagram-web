@@ -238,7 +238,7 @@ function UploadPost({ user, initialCategory, draft, initialGroup }: UploadPostPr
           <h1 className="text-xl font-bold text-primary">{tr('✨ Create Post')}</h1>
           <Button 
             onClick={handleShare}
-            className="bg-accent hover:bg-accent/90 text-accent-foreground"
+            className="bg-accent state text-accent-foreground"
             disabled={(previews.length === 0 && !groupSlug) || !caption.trim() || isUploading}
           >
             {isUploading ? (status ? tr('Working…') : tr('Sharing...')) : tr('Share')}
@@ -281,7 +281,7 @@ function UploadPost({ user, initialCategory, draft, initialGroup }: UploadPostPr
                       variant="ghost"
                       size="icon"
                       onClick={() => removeFile(index)}
-                      className="absolute top-1 right-1 bg-background/60 hover:bg-background/80 h-6 w-6"
+                      className="absolute top-1 right-1 bg-background/60 state h-6 w-6"
                     >
                       <X className="w-4 h-4" />
                     </Button>
@@ -298,7 +298,7 @@ function UploadPost({ user, initialCategory, draft, initialGroup }: UploadPostPr
                     onChange={handleFileUpload}
                     className="hidden"
                   />
-                  <div className="flex flex-col items-center justify-center h-24 border-2 border-dashed border-primary/30 text-primary rounded-lg hover:bg-primary/10 transition-colors">
+                  <div className="flex flex-col items-center justify-center h-24 border-2 border-dashed border-primary/30 text-primary rounded-lg state transition-colors">
                     <Camera className="w-6 h-6" />
                     <span className="text-sm mt-1">{tr('Add Media')}</span>
                   </div>
@@ -486,7 +486,7 @@ function UploadPost({ user, initialCategory, draft, initialGroup }: UploadPostPr
                     variant="outline"
                     size="sm"
                     onClick={() => setHashtags(prev => prev ? `${prev} ${tag}` : tag)}
-                    className="text-xs border-primary/30 text-primary hover:bg-primary/10"
+                    className="text-xs border-primary/30 text-primary state"
                   >
                     {tag}
                   </Button>

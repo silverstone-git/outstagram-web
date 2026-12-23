@@ -126,7 +126,7 @@ function ActionDialog({ spec, onClose, mail }: { spec: ActionSpec | null; onClos
             <div className="flex flex-wrap gap-1">
               {REASONS.map((r) => (
                 <button key={r} type="button" onClick={() => setReason(r)}
-                  className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{r}</button>
+                  className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground state">{r}</button>
               ))}
             </div>
           </div>
@@ -500,7 +500,7 @@ function UsersTab({ mail, onUser, initialFilter, version }: { mail: boolean; onU
             {loading && !data && <tr><td colSpan={8} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>}
             {loading && data && <tr><td colSpan={8} className="p-0"><div role="progressbar" aria-label="Refreshing" className="h-0.5 w-full overflow-hidden rounded bg-primary/20"><div className="h-full w-1/3 animate-[adminbar_1s_ease-in-out_infinite] bg-primary" /></div></td></tr>}
             {data?.users.map((u) => (
-              <tr key={u.user_id} className="cursor-pointer border-t hover:bg-muted/30" onClick={() => onUser(u.user_id)}>
+              <tr key={u.user_id} className="cursor-pointer border-t state" onClick={() => onUser(u.user_id)}>
                 <td className="p-2">
                   <div className="flex items-center gap-2">
                     {u.avatar_url ? <img src={u.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <UserRound className="h-7 w-7 rounded-full bg-muted p-1" />}

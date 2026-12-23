@@ -34,14 +34,10 @@ import { loadPrefs, resetPrefs, useAccount } from './lib/i18n';
 import { openPaywall } from './features/billing/billing';
 import type { User as ApiUser } from './services/api';
 import { tr } from './lib/tr';
+import { Bouncer } from './components/Bouncer';
 
 const LoadingSpinner = () => (
-  <div className="min-h-screen bg-background flex items-center justify-center">
-    <div className="text-center">
-      <BrandMark className="h-16 w-16 mx-auto mb-4 animate-pulse" />
-      <p className="text-muted-foreground">{tr('Loading Outstagram...')}</p>
-    </div>
-  </div>
+  <div className="min-h-screen bg-background flex items-center justify-center"><Bouncer label={tr('Loading Outstagram...')} /></div>
 );
 
 type Screen = 'dashboard' | 'feed' | 'exams' | 'profile' | 'upload' | 'postView' | 'user';
@@ -291,7 +287,7 @@ export default function App() {
               {nav.map((n) => (
                 <button key={n.key} type="button" onClick={n.go} aria-label={n.key === 'upload' ? 'New post' : n.label} title={n.label}
                   aria-current={active(n.key) ? 'page' : undefined}
-                  className={`group flex items-center justify-center lg:justify-start gap-4 rounded-xl p-3 transition-colors hover:bg-secondary ${
+                  className={`group flex items-center justify-center lg:justify-start gap-4 rounded-xl p-3 transition-colors state ${
                     active(n.key) ? (n.accent ? 'text-accent font-semibold' : 'text-primary font-semibold') : 'text-foreground'}`}>
                   <n.icon className={`h-6 w-6 shrink-0 transition-transform group-hover:scale-110 ${active(n.key) ? 'stroke-[2.5]' : ''}`} />
                   <span className="hidden lg:inline text-[15px]">{n.label}</span>
@@ -300,7 +296,7 @@ export default function App() {
             </div>
             <div className="flex flex-col gap-1">
               <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label={tr('Plans')} title={tr('Plans')}
-                className="group flex items-center justify-center lg:justify-start gap-4 rounded-xl p-3 text-foreground hover:bg-secondary">
+                className="group flex items-center justify-center lg:justify-start gap-4 rounded-xl p-3 text-foreground state">
                 <Crown className="h-6 w-6 shrink-0 transition-transform group-hover:scale-110" />
                 <span className="hidden lg:inline text-[15px]">{tr('Plans')}</span>
               </button>

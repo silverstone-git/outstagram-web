@@ -19,6 +19,7 @@ import {
 
 import { ReportMenu } from './ReportMenu';
 import { tr } from '../lib/tr';
+import { Bouncer } from './Bouncer';
 
 /** The signed-in user's id (App keeps the user in localStorage). */
 const myUserId = (): number | null => {
@@ -31,9 +32,7 @@ interface PostViewProps {
 }
 
 const LoadingSpinner = () => (
-  <div className="text-center py-10">
-    <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto"></div>
-  </div>
+  <Bouncer />
 );
 
 const ErrorDisplay = ({ message }: { message: string }) => (

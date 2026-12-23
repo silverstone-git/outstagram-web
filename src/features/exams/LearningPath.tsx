@@ -92,7 +92,7 @@ export function LearningPath({ busy, onStart, refreshKey }: {
       {data?.next && (
         <button type="button" disabled={!!busy} data-testid="path-continue"
           onClick={() => onStart({ kind: 'lesson', topicId: data.next!.topic_id, title: data.next!.title }, `lesson:${data.next!.topic_id}`)}
-          className="w-full flex items-center gap-3 rounded-2xl border-2 border-primary/60 bg-primary/10 p-4 text-left transition hover:bg-primary/15 active:scale-[0.99] disabled:opacity-70">
+          className="w-full flex items-center gap-3 rounded-2xl border-2 border-primary/60 bg-primary/10 p-4 text-left transition state active:scale-[0.99] disabled:opacity-70">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
             {busy === `lesson:${data.next.topic_id}` ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}
           </span>
@@ -177,7 +177,7 @@ function LessonNode({ n, loading, onClick }: { n: PathLesson; loading: boolean; 
         className={`relative grid h-16 w-16 place-items-center rounded-full border-b-4 transition active:translate-y-0.5 active:border-b-2
           ${done ? 'bg-amber-400 border-amber-600 text-amber-950'
             : current ? 'bg-primary border-primary/60 text-primary-foreground ring-4 ring-primary/25'
-              : 'bg-secondary border-border text-muted-foreground hover:bg-secondary/70'}`}>
+              : 'bg-secondary border-border text-muted-foreground state'}`}>
         {loading ? <Loader2 className="h-6 w-6 animate-spin" />
           : n.stars === 3 ? <Trophy className="h-7 w-7" />
             : done ? <Check className="h-7 w-7" strokeWidth={3} />

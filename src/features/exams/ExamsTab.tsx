@@ -167,7 +167,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
           )}
           {quota && (
             <button type="button" onClick={() => openPaywall({ code: quotaOut(quota) ? 'ai_quota' : 'manual' })}
-              className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs hover:bg-secondary/70"
+              className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs state"
               title={tr('AI prompts left this hour')} aria-label={quota.unlimited ? 'Unlimited AI prompts' : tr('{p0} of {p1} AI prompts left this hour. Upgrade', { p0: quota.remaining, p1: quota.limit })}>
               <Sparkles className="w-3.5 h-3.5 text-primary" />{quotaShort(quota)}
             </button>

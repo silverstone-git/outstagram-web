@@ -22,6 +22,8 @@
   --accent-foreground: #ffffff;
   --destructive: #c8102e;
   --destructive-foreground: #ffffff;
+  --wrong: #c2410c;
+  --sky: #0369a1;
   --border: rgba(18, 20, 43, 0.12);
   --input: transparent;
   --input-background: #eef0f7;
@@ -63,6 +65,8 @@
   --accent-foreground: #0f0f23;
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
+  --wrong: #ff8a6b;
+  --sky: #7cc7ff;
   --border: rgba(255, 255, 255, 0.1);
   --input: transparent;
   --input-background: #2a2d5a;
@@ -122,6 +126,20 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Material 3 state layers: hovering, focusing or pressing keeps an element's own colours and lays a light tint of its
+   text colour over it (8% / 10% / 12%), so text can never lose contrast. Use `state` on anything clickable. */
+@property --state { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@utility state {
+  background-image: linear-gradient(color-mix(in srgb, currentColor var(--state), transparent) 0 0);
+  transition-property: --state, color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: .18s;
+  transition-timing-function: cubic-bezier(.2, 0, 0, 1);
+  @media (hover: hover) { &:hover { --state: var(--state-max, 8%); } }
+  &:focus-visible, &[data-highlighted] { --state: var(--state-max, 10%); }
+  &:active { --state: var(--state-max, 12%); }
+  &:disabled { --state: 0%; }
 }
 
 @layer base {
@@ -238,3 +256,36 @@ html {
   50% { opacity: 0.85; transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) { .stream-dot { animation: none; opacity: 0.6; } }
+
+/* The bouncing ball: every page-sized wait (components/Bouncer.tsx) and the moment before the site starts (index.html
+   carries its own copy). Falls and rises with constant acceleration, and squashes when it lands. */
+.bouncer { position: relative; width: 4.5rem; height: 4.75rem; margin-inline: auto; }
+.bouncer i { position: absolute; left: 50%; bottom: 6px; width: 1.4rem; height: 1.4rem; margin-left: -.7rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 45%), var(--primary); transform-origin: bottom; animation: bounce-ball .95s infinite; }
+.bouncer::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 1.9rem; height: 5px; margin-left: -.95rem; border-radius: 50%; background: var(--foreground); opacity: .3; animation: bounce-shadow .95s infinite; }
+@keyframes bounce-ball {
+  0%, 100% { transform: translateY(0) scale(1.22, .76); animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  8% { transform: translateY(0) scale(.94, 1.08); animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+  50% { transform: translateY(-3rem); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+  94% { transform: translateY(0) scale(.96, 1.06); }
+}
+@keyframes bounce-shadow { 0%, 100% { transform: none; opacity: .4; } 50% { transform: scale(.45); opacity: .12; } }
+@media (prefers-reduced-motion: reduce) { .bouncer i, .bouncer::after { animation: none; } .bouncer i { animation: stream-breathe 1.8s ease-in-out infinite; } }
+
+/* First steps (components/Onboarding.tsx): the ball hops from dot to dot and says something in a bubble. */
+.ob-guide { position: sticky; top: -1.5rem; z-index: 2; margin-inline: -1.5rem; background: var(--background); display: grid; justify-items: center; gap: .9rem; padding-block: .25rem .5rem; }
+.ob-says { position: relative; max-width: 100%; padding: .55rem 1.1rem; border-radius: 1.2rem; background: var(--secondary); font-size: 1.25rem; font-weight: 700; text-align: center; animation: ob-says .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes ob-says { from { transform: scale(.8) translateY(.5rem); opacity: 0; } }
+.ob-path { position: relative; display: flex; justify-content: space-between; width: 11rem; padding-top: 2.1rem; }
+.ob-path::before { content: ''; position: absolute; bottom: 3px; left: 0; right: 0; height: 2px; background: var(--border); }
+.ob-path span { position: relative; width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted-foreground); } .ob-path .is-done { background: var(--primary); }
+.ob-ball { position: absolute; left: calc(var(--at) * 5.25rem - .3rem); bottom: .55rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 45%), var(--primary); transform-origin: bottom; animation: ob-hop .6s linear; }
+@keyframes ob-hop {
+  from { transform: translate(-5.25rem, 0); animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+  45% { transform: translate(-2.6rem, -1.6rem); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+  80% { transform: translate(0, 0) scale(1.2, .75); }
+}
+.ob-choice:active { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) { .ob-says, .ob-ball { animation: none; } }
+
+/* red text on the dark theme needs a lighter red than red buttons do */
+.dark .text-destructive, .dark .hover\:text-destructive:hover { color: #ff7d8c; }

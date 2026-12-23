@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Headphones, Loader2, Pause, Play, RefreshCw, SkipBack, SkipForward } from 'lucide-react';
+import { ArrowLeft, Headphones, Pause, Play, RefreshCw, SkipBack, SkipForward } from 'lucide-react';
 import { toast } from 'sonner';
 import { Latex } from './Latex';
 import { MeAPI, RecapNotReady, type PodcastInfo, type QuestionShow } from '../me/meApi';
 import { tr } from '../../lib/tr';
+import { Bouncer } from '../../components/Bouncer';
 
 /** The Mistake Podcast on the web (app: outstagram_mobile lib/features/podcast). The server's weekly script is read
  *  aloud with the browser's own voices (Web Speech API) instead of the app's rendered audio, and shown as a
@@ -114,7 +115,7 @@ export function WeeklyRecap({ onBack }: { onBack: () => void }) {
         )}
       </header>
 
-      {loading ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+      {loading ? <Bouncer />
         : notReady ? (
           <div className="flex flex-col items-center text-center gap-3 py-10 px-6" data-testid="recap-not-ready">
             <Headphones className="w-10 h-10 text-primary" /><p>{notReady}</p>
@@ -147,12 +148,12 @@ export function WeeklyRecap({ onBack }: { onBack: () => void }) {
       {pod && items.length > 0 && canSpeak && (
         <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-card shadow-lg px-3 py-2">
-            <button type="button" aria-label={tr('Previous topic')} onClick={() => jump(chapterStart(Math.max(0, cur - 1)))} className="p-2 rounded-full hover:bg-secondary"><SkipBack className="w-4 h-4" /></button>
+            <button type="button" aria-label={tr('Previous topic')} onClick={() => jump(chapterStart(Math.max(0, cur - 1)))} className="p-2 rounded-full state"><SkipBack className="w-4 h-4" /></button>
             <button type="button" aria-label={playing ? tr('Pause') : tr('Play')} onClick={() => (playing ? stop() : play())} data-testid="recap-play"
-              className="p-3 rounded-full bg-primary text-primary-foreground hover:opacity-90">
+              className="p-3 rounded-full bg-primary text-primary-foreground state">
               {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
             </button>
-            <button type="button" aria-label={tr('Next topic')} onClick={() => { const n = chapterStart(cur + 1); if (n >= 0) jump(n); }} className="p-2 rounded-full hover:bg-secondary"><SkipForward className="w-4 h-4" /></button>
+            <button type="button" aria-label={tr('Next topic')} onClick={() => { const n = chapterStart(cur + 1); if (n >= 0) jump(n); }} className="p-2 rounded-full state"><SkipForward className="w-4 h-4" /></button>
             <span className="pl-1 pr-2 text-xs tabular-nums text-muted-foreground">{at + 1}/{items.length}</span>
           </div>
         </div>

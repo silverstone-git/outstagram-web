@@ -102,16 +102,16 @@ export function StudyPlans({ busy, onStart }: { busy: string | null; onStart: (r
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <button type="button" onClick={() => setEditing(s)} data-testid="plan-edit"
-                    className="rounded-full p-2 hover:bg-secondary" title={tr('Edit')} aria-label={tr('Edit')}>
+                    className="rounded-full p-2 state" title={tr('Edit')} aria-label={tr('Edit')}>
                     <Pencil className="w-4 h-4" />
                   </button>
                   <button type="button" disabled={working === s.id} onClick={() => act(s.id, () => PlanAPI.setActive(s.id, !s.active))}
-                    className="rounded-full p-2 hover:bg-secondary" title={s.active ? tr('Pause') : tr('Resume')} aria-label={s.active ? tr('Pause') : tr('Resume')}>
+                    className="rounded-full p-2 state" title={s.active ? tr('Pause') : tr('Resume')} aria-label={s.active ? tr('Pause') : tr('Resume')}>
                     {s.active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   </button>
                   <button type="button" disabled={working === s.id}
                     onClick={() => { if (confirm(tr('Delete the plan "{t}"?', { t: s.title }))) act(s.id, () => PlanAPI.remove(s.id)); }}
-                    className="rounded-full p-2 hover:bg-secondary text-muted-foreground" title={tr('Delete')} aria-label={tr('Delete')}>
+                    className="rounded-full p-2 state text-muted-foreground" title={tr('Delete')} aria-label={tr('Delete')}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>

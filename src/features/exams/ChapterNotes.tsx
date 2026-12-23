@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { API_BASE_URL } from '../../services/api';
 import { fetchWithHandling, handleResponse } from '../../services/handle-response';
 import { langFor, usePrefs } from '../../lib/i18n';
 import { tr } from '../../lib/tr';
 import { TutorMarkdown } from './TutorMarkdown';
+import { Bouncer } from '../../components/Bouncer';
 
 /** NCERT chapter revision notes, same API as the app (lib/features/notes/notes.dart): GET /notes?group=&lang= lists
  *  a subject's chapters in syllabus order, GET /notes/{topic_id}?lang= returns one note (English if not translated).
@@ -69,14 +70,14 @@ export function NotesReader({ group, title, onBack, initialTopic }: { group: str
         <p className="text-sm text-muted-foreground">{tr('NCERT revision notes, chapter by chapter.')}</p>
       </header>
       {error && !items ? <p className="text-sm text-destructive">{error}</p>
-        : items === null ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        : items === null ? <Bouncer />
           : items.length === 0 ? <p className="text-sm text-muted-foreground">{tr('Notes for this subject are on their way.')}</p>
             : (
               <ol className="divide-y divide-border rounded-xl border border-border bg-card">
                 {items.map((n, i) => (
                   <li key={n.topic_id}>
                     <button type="button" onClick={() => setOpen(n.topic_id)} data-testid={`note-${n.topic_id}`}
-                      className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-secondary/50">
+                      className="flex w-full items-center gap-3 px-3 py-3 text-left state">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs text-primary">{i + 1}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{n.title}</span>
@@ -114,7 +115,7 @@ function NoteView({ id, lang, onBack, prev, next, onGo }: {
           <p className="text-sm">{error}</p>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-primary">{tr('Try again')}</button>
         </div>
-      ) : !note ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div> : <>
+      ) : !note ? <Bouncer /> : <>
         <header>
           <p className="text-xs text-muted-foreground">{note.book}</p>
           <h1 className="text-2xl font-bold">{note.title}</h1>

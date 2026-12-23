@@ -13,7 +13,7 @@ export function AskOtherAI({ q, a, lang }: { q: ShuffledQuestion; a?: UserAnswer
       <div className="flex flex-wrap gap-2">
         {OTHER_AI.map((ai) => (
           <a key={ai.id} href={otherAIUrl(ai, q, a, lang)} target="_blank" rel="noopener noreferrer" data-testid={`ask-${ai.id}`}
-            className="inline-flex items-center gap-1.5 h-11 px-4 rounded-md border border-border text-sm font-medium hover:bg-secondary"
+            className="inline-flex items-center gap-1.5 h-11 px-4 rounded-md border border-border text-sm font-medium state"
             onClick={() => { navigator.clipboard?.writeText(otherAIPrompt(q, a, lang)).then(() => setCopied(ai.label), () => setCopied(null)); }}>
             {ai.label} <ExternalLink className="w-3.5 h-3.5" />
           </a>

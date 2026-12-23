@@ -15,6 +15,7 @@ import { UserSearch } from './UserSearch';
 import { sharePost } from '../lib/share';
 import { ReportMenu } from './ReportMenu';
 import { t_, tr } from '../lib/tr';
+import { Bouncer } from './Bouncer';
 
 const myId = (): number | null => {
   try { return JSON.parse(localStorage.getItem('outstagram_user') ?? 'null')?.user_id ?? null; } catch { return null; }
@@ -98,7 +99,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
           className={`flex-shrink-0 ${
             isSelected 
               ? 'bg-primary text-primary-foreground' 
-              : 'border-primary/30 text-primary hover:bg-primary/10'
+              : 'border-primary/30 text-primary state'
           }`}
         >
           {IconComponent && <IconComponent className="w-4 h-4 mr-1" />}
@@ -259,10 +260,7 @@ interface LoadingStateProps {
 }
 
 const LoadingState: React.FC<LoadingStateProps> = ({ message = tr('Loading feed...') }) => (
-  <div className="text-center py-8">
-    <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-    <p className="text-muted-foreground">{message}</p>
-  </div>
+  <Bouncer label={message} />
 );
 
 interface EmptyStateProps {
@@ -283,7 +281,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ selectedCategory, onViewAll }) 
       <Button 
         variant="outline" 
         onClick={onViewAll}
-        className="border-primary/30 text-primary hover:bg-primary/10"
+        className="border-primary/30 text-primary state"
       >
         View All Posts
       </Button>
@@ -455,7 +453,7 @@ function Feed() {
               variant="outline" 
               onClick={handleLoadMore}
               disabled={isLoading}
-              className="border-primary/30 text-primary hover:bg-primary/10 disabled:opacity-50"
+              className="border-primary/30 text-primary state disabled:opacity-50"
             >
               {isLoading ? tr('Loading...') : tr('Load More Posts ✨')}
             </Button>

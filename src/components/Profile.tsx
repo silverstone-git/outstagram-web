@@ -20,6 +20,7 @@ import { MyGroups } from '../features/me/MyGroups';
 import { BlockedAccounts } from '../features/me/BlockedAccounts';
 import { ExamSettings, LanguageSettings } from './LanguageUI';
 import { tr } from '../lib/tr';
+import { Bouncer } from './Bouncer';
 
 interface ProfileProps {
   user: ApiUser;
@@ -89,7 +90,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           <h1 className="min-w-0 truncate text-xl font-bold text-card-foreground">@{user.username}</h1>
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" onClick={() => openPaywall({ code: 'manual' })} aria-label={tr('Plans and Pro')} title={tr('Plans and Pro')}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary">
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground state hover:text-primary">
               <Crown className="h-5 w-5" />
             </button>
             <ThemeToggle />
@@ -205,10 +206,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
 
           <div className="space-y-0">
             {isLoading ? (
-              <div className="text-center py-8">
-                <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-                <p className="text-muted-foreground text-sm">{tr('Loading posts...')}</p>
-              </div>
+              <Bouncer className="py-8" label={tr('Loading posts...')} />
             ) : userPosts.length > 0 ? (
               <div className="grid grid-cols-3 gap-1 md:gap-3">
                 {userPosts.map((post) => (

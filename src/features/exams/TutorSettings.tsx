@@ -97,7 +97,7 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
     <div className="space-y-4 border-t border-border bg-card/60 px-4 py-3 text-sm">
       <div className="flex items-center justify-between">
         <p className="font-semibold">{tr('Tutor settings')}</p>
-        <button type="button" aria-label={tr('Close settings')} onClick={onClose} className="rounded-full p-1.5 hover:bg-secondary"><X className="h-4 w-4" /></button>
+        <button type="button" aria-label={tr('Close settings')} onClick={onClose} className="rounded-full p-1.5 state"><X className="h-4 w-4" /></button>
       </div>
       {locked && (
         <button type="button" onClick={() => openPaywall({ code: 'ai_options', message: options.upgrade?.message })}
@@ -128,7 +128,7 @@ export function TutorSettings({ options, onClose }: { options: AIOptions | null;
           <div className="inline-flex overflow-hidden rounded-lg border border-border">
             {options.efforts.map((e) => (
               <button key={e} type="button" onClick={() => set({ effort: e })}
-                className={`px-3 py-1.5 text-xs ${p.effort === e ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}>{EFFORT_TEXT[e]}</button>
+                className={`px-3 py-1.5 text-xs ${p.effort === e ? 'bg-primary text-primary-foreground' : 'state'}`}>{EFFORT_TEXT[e]}</button>
             ))}
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">{tr('More thinking is slower but better on hard derivations. Models that can\'t think ignore it.')}</p>

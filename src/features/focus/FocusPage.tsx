@@ -4,10 +4,11 @@ import { toast } from 'sonner';
 import { savePrefs, useAccount } from '../../lib/i18n';
 import { tr, uiLang } from '../../lib/tr';
 import { studyOnly } from '../../lib/age';
+import { Bouncer } from '../../components/Bouncer';
 import { askNotify, canNotify, FocusAPI, focusTimer, fmtMinutes, kindTitle, LIMITS, minutesFor, mmss, remaining, useFinished, useFocus, useFocusSettings, useNow,
   type Board, type BoardRow, type FocusSettings, type FocusStats } from './focusTimer';
 
-const btn = 'rounded-xl px-4 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-50';
+const btn = 'rounded-xl px-4 py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-opacity state disabled:opacity-50';
 const primary = `${btn} bg-primary text-primary-foreground`;
 const outline = `${btn} border border-border bg-card`;
 const Card = ({ children, testid }: { children: React.ReactNode; testid?: string }) => <div data-testid={testid} className="rounded-2xl border border-border bg-card p-4">{children}</div>;
@@ -40,7 +41,7 @@ export function FocusPage({ onBack }: { onBack: () => void }) {
     <div className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-5" data-testid="focus-screen">
       <div className="flex items-center justify-between">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="w-4 h-4" />{tr('Learn')}</button>
-        <button type="button" onClick={() => setOpen(open === 'settings' ? null : 'settings')} aria-label={tr('Timer settings')} aria-expanded={open === 'settings'} className="rounded-full p-2 hover:bg-secondary"><Settings2 className="w-5 h-5" /></button>
+        <button type="button" onClick={() => setOpen(open === 'settings' ? null : 'settings')} aria-label={tr('Timer settings')} aria-expanded={open === 'settings'} className="rounded-full p-2 state"><Settings2 className="w-5 h-5" /></button>
       </div>
       <h1 className="text-2xl font-bold text-primary">{tr('Study timer')}</h1>
 
@@ -91,7 +92,7 @@ export function FocusPage({ onBack }: { onBack: () => void }) {
       )}
 
       {guest ? null : stats ? <Stats s={stats} /> : failed ? <Card><p className="text-sm text-muted-foreground">{tr('Could not load your stats. Your blocks are saved in this browser and upload later.')}</p></Card>
-        : <div className="flex justify-center py-6"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}
+        : <Bouncer className="py-6" />}
       {social && <Boards isPrivate={!!stats?.private} onPrivacy={load} />}
     </div>
   );

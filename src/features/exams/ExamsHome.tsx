@@ -229,7 +229,7 @@ function useMorePages() {
 function MoreButton({ loading, onClick, testId }: { loading: boolean; onClick: () => void; testId: string }) {
   return (
     <button type="button" onClick={onClick} disabled={loading} data-testid={testId}
-      className="w-full flex items-center justify-center gap-2 p-3 text-sm font-medium text-primary hover:bg-secondary/50 disabled:opacity-60">
+      className="w-full flex items-center justify-center gap-2 p-3 text-sm font-medium text-primary state disabled:opacity-60">
       {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Show more
     </button>
   );

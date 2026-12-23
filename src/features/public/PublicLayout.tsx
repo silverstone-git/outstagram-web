@@ -3,9 +3,22 @@ import { Download, Globe, Mail, Phone } from 'lucide-react';
 import { BrandLogo } from '../../components/Brand';
 import { Button } from '../../components/ui/button';
 import { APPS, CONTACT, pageHref } from './routes';
-import { tr } from '../../lib/tr';
+import { UI_LANGUAGES, UI_LANGUAGE_NAMES, setUiLang, tr, uiLang } from '../../lib/tr';
 
 type Props = { children: ReactNode; onLogin: () => void; loggedIn?: boolean };
+
+/** The site text language, also for visitors who can't read the current one: a globe and native names (the phone's own list). */
+function SiteLanguage() {
+  return (
+    <label className="state relative inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-muted-foreground focus-within:ring-[3px] focus-within:ring-ring/50">
+      <Globe className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden /><span className="hidden sm:inline" aria-hidden>{UI_LANGUAGE_NAMES[uiLang()]}</span>
+      <select aria-label={tr('Language')} value={uiLang()} onChange={(e) => void setUiLang(e.target.value)} data-testid="site-language"
+        className="absolute inset-0 w-full cursor-pointer opacity-0 [&>option]:bg-card [&>option]:text-foreground">
+        {UI_LANGUAGES.map((c) => <option key={c} value={c}>{UI_LANGUAGE_NAMES[c]}</option>)}
+      </select>
+    </label>
+  );
+}
 
 export function PublicLayout({ children, onLogin, loggedIn }: Props) {
   return (
@@ -16,6 +29,7 @@ export function PublicLayout({ children, onLogin, loggedIn }: Props) {
             <BrandLogo size="sm" />
           </a>
           <nav className="ml-auto flex items-center gap-1 sm:gap-4 text-sm">
+            <SiteLanguage />
             <a href={pageHref('pricing')} className="hidden sm:inline text-muted-foreground hover:text-foreground">{tr('Pricing')}</a>
             <a href={pageHref('contact')} className="hidden sm:inline text-muted-foreground hover:text-foreground">{tr('Contact')}</a>
             <Button size="sm" onClick={onLogin}>{loggedIn ? tr('Open app') : tr('Log in')}</Button>

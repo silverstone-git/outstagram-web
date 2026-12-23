@@ -70,7 +70,7 @@ export function UserSearch() {
             results.map((u) => (
               <button key={u.user_id} type="button" role="option" aria-selected={false}
                 onClick={() => { setOpen(false); clear(); openProfile(u.username); }}
-                className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-secondary/60">
+                className="flex w-full items-center gap-3 rounded-lg p-2 text-left state">
                 <Avatar className="h-9 w-9 shrink-0">
                   <AvatarImage src={u.avatar_url || undefined} />
                   <AvatarFallback>{u.username.charAt(0).toUpperCase()}</AvatarFallback>

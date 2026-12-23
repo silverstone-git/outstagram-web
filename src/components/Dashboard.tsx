@@ -12,6 +12,7 @@ import { categoryKey, type PostCategory } from '../types/post';
 import { ThemeToggle } from '../lib/theme';
 import { RequestsButton } from './Requests';
 import { tr } from '../lib/tr';
+import { Bouncer } from './Bouncer';
 
 interface DashboardProps {
   user: ApiUser;
@@ -95,11 +96,11 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
               {tr('📊 Take a test, share your result')}
             </Button>
             <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" className="h-auto min-h-11 whitespace-normal py-2.5 border-primary/30 text-primary hover:bg-primary/10"
+              <Button variant="outline" className="h-auto min-h-11 whitespace-normal py-2.5 border-primary/30 text-primary state"
                 onClick={() => onCompose?.('achievement')}>
                 {tr('🏆 Post achievement')}
               </Button>
-              <Button variant="outline" className="h-auto min-h-11 whitespace-normal py-2.5 border-accent/40 text-accent hover:bg-accent/10"
+              <Button variant="outline" className="h-auto min-h-11 whitespace-normal py-2.5 border-accent/40 text-accent state"
                 onClick={() => onCompose?.('study_group')}>
                 {tr('👥 Find study group')}
               </Button>
@@ -117,15 +118,12 @@ function Dashboard({ user, onNavigateToPost, onOpenExams, onCompose }: Dashboard
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
             {isLoading ? (
-              <div className="text-center py-4 md:col-span-2">
-                <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-                <p className="text-muted-foreground text-sm">{tr('Loading your posts...')}</p>
-              </div>
+              <Bouncer className="py-4 md:col-span-2" label={tr('Loading your posts...')} />
             ) : recent.length > 0 ? (
               recent.slice(0, 4).map((post) => {
                 const cat = categoryKey(post.post_category);
                 return (
-                  <button type="button" key={post.post_id} className="w-full text-left flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/50" onClick={() => onNavigateToPost(post.post_id)}>
+                  <button type="button" key={post.post_id} className="w-full text-left flex items-center gap-3 p-2 rounded-lg state" onClick={() => onNavigateToPost(post.post_id)}>
                     <div className="w-16 h-16 shrink-0 rounded-xl overflow-hidden relative">
                       {post.media_urls && post.media_urls.length > 0 ? (
                         <ImageWithFallback src={post.media_urls[0].url} alt={tr('Post thumbnail')} className="w-full h-full object-cover" />
