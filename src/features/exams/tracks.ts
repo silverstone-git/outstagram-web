@@ -2,7 +2,7 @@
 // Topic groups are named <track>_<subject>; PG physics keeps the built-in subject lists and mocks (engine.ts).
 import { tr } from '../../lib/tr';
 
-// soon: listed but can't be picked yet (UPSC until its past papers are live; user decision 2026-12-22).
+// soon: listed but can't be picked yet.
 // hidden: not listed at all (Classes 6-9 were, until the user opened them on 2026-12-23).
 // school: subject-group structure (not the PG physics lists). kid: friendly school-age copy (default = school).
 export interface ExamTrack { id: string; subjects: string[]; school: boolean; kid?: boolean; soon?: boolean; hidden?: boolean }
@@ -23,7 +23,7 @@ export const EXAM_TRACKS: ExamTrack[] = [
   { id: 'jee_main', school: true, subjects: ['jee_main_physics', 'jee_main_chemistry', 'jee_main_maths'] },
   { id: 'neet_ug', school: true, subjects: ['neet_ug_physics', 'neet_ug_chemistry', 'neet_ug_biology'] },
   { id: 'cuet_ug', school: true, subjects: ['cuet_ug_physics', 'cuet_ug_chemistry', 'cuet_ug_biology', 'cuet_ug_maths', ...humanities('cuet_ug')] },
-  { id: 'upsc_cse', school: true, kid: false, soon: true, subjects: ['polity', 'modern_history', 'ancient_medieval_history', 'art_culture', 'geography', 'economy', 'environment', 'science_tech'].map((s) => `upsc_cse_${s}`) },
+  { id: 'upsc_cse', school: true, kid: false, subjects: ['polity', 'modern_history', 'ancient_medieval_history', 'art_culture', 'geography', 'economy', 'environment', 'science_tech'].map((s) => `upsc_cse_${s}`) },
   PG_TRACK,
   junior(9), junior(8), junior(7), junior(6),
 ];

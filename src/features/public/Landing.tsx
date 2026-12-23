@@ -15,7 +15,7 @@ import { WaveField, type Ripple } from './WaveField';
 const faqs = [
   [t_('Is Outstagram free?'), t_('Yes. Practice exams are free, and the free plan includes AI tutor messages every hour. A Pro pass (₹99) raises the limits for a month; Contributor (₹499) adds unlimited posts and AI help and big videos.')],
   [t_('Do passes renew automatically?'), t_('No. Pro and Contributor are one-time passes. When it ends you go back to Free; nothing is charged again unless you buy another pass.')],
-  [t_('Which exams are covered?'), t_('Classes 6 to 10 and 12, JEE Main, NEET UG, CUET UG, and PG physics entrances such as GATE, CSIR NET, TIFR and JEST. UPSC is coming soon.')],
+  [t_('Which exams are covered?'), t_('Classes 6 to 10 and 12, JEE Main, NEET UG, CUET UG, UPSC Civil Services Prelims, and PG physics entrances such as GATE, CSIR NET, TIFR and JEST.')],
   [t_('I\'m under 18. Can I use it?'), t_('Yes, without an account. We don\'t ask for your name or save your answers; your results, flashcards and streak stay on your device. The AI tutor, posts and groups need an account, which is for people aged 18 or over.')],
   [t_('Can I use it on my phone?'), t_('Yes. The website works in any modern mobile browser, and there is an Android app to download. The iOS app is in the works.')],
 ];
@@ -137,10 +137,9 @@ function Ladder({ onStart }: { onStart: () => void }) {
             <div><dd>{bank.questions.toLocaleString('en-IN')}</dd><dt>{tr('practice questions')}</dt></div>
             <div><dd>{bank.topics.toLocaleString('en-IN')}</dd><dt>{tr('topics')}</dt></div>
           </>}
-          {papers && <div><dd>{papers.papers}</dd><dt>{tr('past physics papers, back to {year}', { year: papers.since })}</dt></div>}
+          {papers && <div><dd>{papers.papers}</dd><dt>{tr('past papers, back to {year}', { year: papers.since })}</dt></div>}
           <div><dd>{TONGUES.length}</dd><dt>{tr('languages')}</dt></div>
         </dl>
-        <p className="mt-6 text-sm text-muted-foreground">{tr('UPSC Civil Services Prelims is coming soon.')}</p>
       </div>
     </section>
   );
