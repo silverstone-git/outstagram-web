@@ -4,10 +4,12 @@ import { Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_BASE_URL, OutstagramAPI } from '../services/api';
 import { fetchWithHandling, handleResponse } from '../services/handle-response';
+import { useAccount } from '../lib/i18n';
 import { tr } from '../lib/tr';
 
 export function EmailNewsSettings() {
   const [on, setOn] = useState<boolean | null>(null);
+  const minor = useAccount().reason === 'under_18';
   useEffect(() => {
     fetchWithHandling(`${API_BASE_URL}/me/email-news`, { headers: OutstagramAPI.getAuthHeaders() })
       .then((r) => handleResponse<{ subscribed: boolean }>(r)).then((d) => setOn(d?.subscribed ?? true)).catch(() => setOn(null));
@@ -19,7 +21,7 @@ export function EmailNewsSettings() {
         method: 'PUT', headers: { ...OutstagramAPI.getAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ subscribed: v }) }));
     } catch (e) { setOn(before); toast.error(e instanceof Error ? e.message : tr('Could not save')); }
   };
-  if (on === null) return null;
+  if (on === null || minor) return null; // under-18s never get news and offers
   return (
     <section className="rounded-xl border border-border bg-card p-4" aria-label={tr('Email')}>
       <label className="flex items-center justify-between gap-3">
