@@ -5,6 +5,8 @@ import { normalizeExamConfig } from './engine';
 import { paywallFrom } from '../billing/billing';
 import { tr } from '../../lib/tr';
 import { toast } from 'sonner';
+import { studyOnly } from '../../lib/age';
+import * as device from './deviceStudy';
 
 export interface AttemptSummary {
   attempt_id: string;
@@ -211,12 +213,14 @@ export const ExamAPI = {
 
   /** Phase 3: your equation cards (all of them; the screen picks the due ones). */
   async equationCards(): Promise<RecallList<EquationCard>> {
+    if (studyOnly()) return device.equationCards();
     const r = await fetchWithHandling(`${API_BASE_URL}/me/recall?kind=equation&limit=2000`, { headers: auth() });
     return (await handleResponse<RecallList<EquationCard>>(r)) ?? { total: 0, due: 0, learnt: 0, cards: [] };
   },
 
   /** Self-grade a recall card: again -> box 0, hard -> same box at half the gap, good -> next box. */
   async gradeRecall(cardId: number, grade: 'again' | 'hard' | 'good'): Promise<void> {
+    if (studyOnly()) return device.gradeEquation(cardId, grade);
     const r = await fetchWithHandling(`${API_BASE_URL}/me/recall/grade`, {
       method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ card_id: cardId, grade }),
     });
@@ -364,11 +368,13 @@ export const ExamAPI = {
   },
 
   async favorites(): Promise<FavoriteEquation[]> {
+    if (studyOnly()) return device.favorites();
     const r = await fetchWithHandling(`${API_BASE_URL}/favorites/equations`, { headers: auth() });
     return (await handleResponse<FavoriteEquation[]>(r)) ?? [];
   },
 
   async addFavorite(f: Omit<FavoriteEquation, 'id' | 'datetime_created'>): Promise<FavoriteEquation> {
+    if (studyOnly()) return device.addFavorite(f.latex, f.display);
     const r = await fetchWithHandling(`${API_BASE_URL}/favorites/equations`, { method: 'POST', headers: auth(), body: JSON.stringify(f) });
     const d = await handleResponse<FavoriteEquation>(r);
     if (!d) throw new Error(tr('Could not save'));
@@ -376,6 +382,7 @@ export const ExamAPI = {
   },
 
   async deleteFavorite(id: number): Promise<void> {
+    if (studyOnly()) return device.deleteFavorite(id);
     const r = await fetchWithHandling(`${API_BASE_URL}/favorites/equations/${id}`, { method: 'DELETE', headers: auth() });
     await handleResponse(r);
   },

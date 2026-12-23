@@ -1,39 +1,30 @@
 // Studying without an account (under 18): lib/age.ts. Only fetches content; answers are checked in the browser and the
-// last results stay in localStorage. handle-response.ts refuses any request that would send something, as a second lock.
-import { useCallback, useState } from 'react';
-import { ChevronRight, History, ShieldCheck } from 'lucide-react';
+// last results, flashcards, saved equations and streak stay in localStorage (deviceStudy.ts). handle-response.ts refuses any request that would send something, as a second lock.
+import { useCallback, useState, type ReactNode } from 'react';
+import { ChevronRight, Flame, History, Layers, ShieldCheck, Sigma } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '../../components/Brand';
 import { TrackPickerDialog } from '../../components/Onboarding';
 import { UnderAgeNote } from '../../components/BirthDate';
-import { GUEST_RESULTS, leaveStudyOnly } from '../../lib/age';
+import { leaveStudyOnly } from '../../lib/age';
 import { usePrefs } from '../../lib/i18n';
 import { ThemeToggle } from '../../lib/theme';
 import { tr, uiLang } from '../../lib/tr';
 import { FocusChip, FocusPage } from '../focus/FocusPage';
 import { pageHref } from '../public/routes';
 import { NotesReader } from './ChapterNotes';
+import { clearResults, equationCards, savedResults, saveResult, streak, type SavedResult } from './deviceStudy';
 import { ExamAPI } from './examApi';
 import { ExamResults } from './ExamResults';
 import { ExamRunner } from './ExamRunner';
 import { ExamsHome, type StartRequest } from './ExamsHome';
+import { FormulaCards } from './FormulaCards';
+import { deviceDeck, QuestionCards } from './QuestionCards';
 import { generatePracticeExam, generatePresetExam } from './engine';
 import type { ExamConfig, ExamResult } from './types';
 
-interface Saved { at: number; max: number; result: ExamResult }
-const KEEP = 10;
-const readSaved = (): Saved[] => { try { return JSON.parse(localStorage.getItem(GUEST_RESULTS) ?? '[]') as Saved[]; } catch { return []; } };
-/** Newest first; drops old results until it fits in the browser's storage. */
-function save(s: Saved): Saved[] {
-  let list = [s, ...readSaved()].slice(0, KEEP);
-  while (list.length) {
-    try { localStorage.setItem(GUEST_RESULTS, JSON.stringify(list)); return list; } catch { list = list.slice(0, -1); }
-  }
-  return list;
-}
-
 type View =
-  | { name: 'home' } | { name: 'focus' }
+  | { name: 'home' } | { name: 'focus' | 'flashcards' | 'formulas' }
   | { name: 'notes'; group: string; title: string }
   | { name: 'running'; config: ExamConfig; key: number }
   | { name: 'results'; result: ExamResult; max: number; retake?: () => void };
@@ -41,7 +32,7 @@ type View =
 export function GuestStudy() {
   const [view, setView] = useState<View>({ name: 'home' });
   const [busy, setBusy] = useState<string | null>(null);
-  const [saved, setSaved] = useState<Saved[]>(readSaved);
+  const [saved, setSaved] = useState<SavedResult[]>(savedResults);
   const [why, setWhy] = useState(false);
   const chosen = usePrefs().exam_track;
   const [picking, setPicking] = useState(!chosen);
@@ -65,7 +56,7 @@ export function GuestStudy() {
   };
   const finish = (result: ExamResult, max: number, config: ExamConfig) => {
     const slim = { ...result, originalConfig: undefined };
-    setSaved(save({ at: Date.now(), max, result: slim }));
+    setSaved(saveResult({ at: Date.now(), max, result: slim }));
     setView({ name: 'results', result, max, retake: () => run(config) });
     window.scrollTo({ top: 0 });
   };
@@ -79,6 +70,8 @@ export function GuestStudy() {
   }
   if (view.name === 'notes') return <NotesReader group={view.group} title={view.title} onBack={home} />;
   if (view.name === 'focus') return <FocusPage onBack={home} />;
+  if (view.name === 'flashcards') return <QuestionCards onBack={home} />;
+  if (view.name === 'formulas') return <FormulaCards onBack={home} />;
   return (
     <div className="min-h-screen bg-background text-foreground" data-testid="guest-study">
       <header className="border-b border-border bg-card">
@@ -97,6 +90,7 @@ export function GuestStudy() {
           </div>
           {why && <UnderAgeNote />}
         </div>
+        <Revise onOpen={(name) => { setView({ name }); window.scrollTo({ top: 0 }); }} />
       </div>
       <ExamsHome guest busy={busy} quota={null} onStart={start} onOpenAttempt={() => {}} />
       <TrackPickerDialog open={picking} onOpenChange={setPicking} />
@@ -106,7 +100,7 @@ export function GuestStudy() {
             <div className="flex items-center gap-2">
               <h2 className="flex flex-1 items-center gap-2 text-sm font-semibold"><History className="w-4 h-4" />{tr('Your last results')}</h2>
               <button type="button" className="text-xs text-muted-foreground hover:text-foreground"
-                onClick={() => { localStorage.removeItem(GUEST_RESULTS); setSaved([]); }}>{tr('Clear')}</button>
+                onClick={() => { clearResults(); setSaved([]); }}>{tr('Clear')}</button>
             </div>
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {saved.map((s) => (
@@ -130,6 +124,36 @@ export function GuestStudy() {
           <a className="underline" href={pageHref('privacy')}>{tr('Privacy Policy')}</a>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Streak, mistake flashcards and saved equations, worked out from what this browser has. */
+function Revise({ onOpen }: { onOpen: (name: 'flashcards' | 'formulas') => void }) {
+  const run = streak(), cards = deviceDeck(), eqs = equationCards();
+  const row = (name: 'flashcards' | 'formulas', icon: ReactNode, title: string, hint: string, due: number) => (
+    <button type="button" onClick={() => onOpen(name)} data-testid={`guest-${name}`} className="flex w-full items-center gap-3 p-3 text-left hover:bg-secondary/60">
+      <span className="text-primary">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      </span>
+      {due > 0 && <span className="shrink-0 rounded-full border border-primary px-2 py-0.5 text-xs font-semibold tabular-nums text-primary">{due}</span>}
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+  const hint = (total: number, due: number, none: string) => (total === 0 ? none : due > 0 ? tr('{n} to revise now', { n: due }) : tr('Nothing to revise right now'));
+  return (
+    <div className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="guest-revise">
+      <div className="flex items-center gap-3 p-3" data-testid="guest-streak">
+        <Flame className={`h-5 w-5 shrink-0 ${run.days ? 'text-primary' : 'text-muted-foreground'}`} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{tr('Study streak: {n}', { n: run.days })}</span>
+          <span className="block text-xs text-muted-foreground">{run.today ? tr('Done for today. Well done!') : tr('Finish a test or revise a card today.')}</span>
+        </span>
+      </div>
+      {row('flashcards', <Layers className="h-5 w-5" />, tr('Mistake flashcards'), hint(cards.total, cards.due.length, tr('Questions you get wrong turn into cards here.')), cards.due.length)}
+      {row('formulas', <Sigma className="h-5 w-5" />, tr('Saved equations'), hint(eqs.total, eqs.due, tr('Press and hold an equation to save it.')), eqs.due)}
     </div>
   );
 }

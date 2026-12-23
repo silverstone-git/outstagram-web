@@ -6,7 +6,6 @@ import { Check, Copy, Star, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ExamAPI, type FavoriteEquation } from './examApi';
 import { tr } from '../../lib/tr';
-import { studyOnly } from '../../lib/age';
 
 export interface PickedEquation { latex: string; display: boolean }
 
@@ -100,15 +99,14 @@ const copy = (text: string, what: string) =>
 function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; rect: DOMRect; host: HTMLElement; meta: EquationSource; onClose: () => void }) {
   const [saved, setSaved] = useState<FavoriteEquation | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const guest = studyOnly(); // no account to save it in: copy only
   const html = useMemo(() => katex.renderToString(eq.latex, { displayMode: true, throwOnError: false, strict: false }), [eq.latex]);
   useEffect(() => {
     let live = true;
-    if (!guest) savedEquations().then((list) => live && setSaved(list.find((f) => f.latex.trim() === eq.latex.trim()) ?? null));
+    savedEquations().then((list) => live && setSaved(list.find((f) => f.latex.trim() === eq.latex.trim()) ?? null));
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', key);
     return () => { live = false; window.removeEventListener('keydown', key); };
-  }, [eq.latex, onClose, guest]);
+  }, [eq.latex, onClose]);
 
   const toggle = async () => {
     setBusy(true);
@@ -137,8 +135,8 @@ function EquationMenu({ eq, rect, host, meta, onClose }: { eq: PickedEquation; r
   const height = box ? box.height : window.innerHeight;
   const top = Math.min(Math.max(12, rect.top - (box?.top ?? 0) - 8), height - 260);
   const items: { icon: ReactNode; label: string; on: () => void; disabled?: boolean }[] = [
-    ...(guest ? [] : [{ icon: saved ? <Check className="h-4 w-4 text-primary" /> : <Star className="h-4 w-4" />,
-      label: saved === undefined ? 'Checking…' : saved ? tr('Saved · tap to remove') : tr('Save equation'), on: toggle, disabled: busy || saved === undefined }]),
+    { icon: saved ? <Check className="h-4 w-4 text-primary" /> : <Star className="h-4 w-4" />,
+      label: saved === undefined ? 'Checking…' : saved ? tr('Saved · tap to remove') : tr('Save equation'), on: toggle, disabled: busy || saved === undefined },
     { icon: <Copy className="h-4 w-4" />, label: tr('Copy LaTeX'), on: () => { copy(eq.latex, 'LaTeX'); onClose(); } },
     { icon: <Copy className="h-4 w-4" />, label: tr('Copy for Markdown ($…$)'), on: () => { copy(eq.display ? `$$${eq.latex}$$` : `$${eq.latex}$`, tr('Markdown')); onClose(); } },
   ];

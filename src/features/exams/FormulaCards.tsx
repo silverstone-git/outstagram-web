@@ -3,6 +3,8 @@ import { ArrowLeft, Loader2, PartyPopper, Sigma } from 'lucide-react';
 import { toast } from 'sonner';
 import { ExamAPI, type EquationCard } from './examApi';
 import { Latex } from './Latex';
+import { EquationZone } from './EquationPicker';
+import { studyOnly } from '../../lib/age';
 import { tr } from '../../lib/tr';
 
 type Grade = 'again' | 'hard' | 'good';
@@ -56,7 +58,7 @@ export function FormulaCards({ onBack }: { onBack: () => void }) {
   return (
     <div className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4" data-testid="formula-cards-screen">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="w-4 h-4" />{tr('Exams')}
+        <ArrowLeft className="w-4 h-4" />{studyOnly() ? tr('Study') : tr('Exams')}
       </button>
       <header>
         <h1 className="text-2xl font-bold text-primary">{tr('Formulas to revise')}</h1>
@@ -67,7 +69,7 @@ export function FormulaCards({ onBack }: { onBack: () => void }) {
         : queue === null ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
           : counts.total === 0 ? (
             <Note icon={<Sigma className="w-10 h-10 text-primary" />}
-              text={tr('No formulas yet. When you miss a question, the formulas it needed show up here. Equations you save do too.')} />
+              text={studyOnly() ? tr('No saved equations yet. Press and hold an equation in an explanation to save it here.') : tr('No formulas yet. When you miss a question, the formulas it needed show up here. Equations you save do too.')} />
           ) : !c ? (
             <Note icon={<PartyPopper className="w-10 h-10 text-primary" />}
               text={done > 0 ? tr('Well done! {p0} formulas revised. Come back later for the next round.', { p0: done })
@@ -87,7 +89,7 @@ export function FormulaCards({ onBack }: { onBack: () => void }) {
                 </h2>
                 {when && <p className="text-sm text-muted-foreground">{tr('When: {when}', { when })}</p>}
                 <div className="rounded-xl bg-secondary/60 px-4 py-6 min-h-24 flex items-center justify-center overflow-x-auto">
-                  {back ? <div className="text-lg" data-testid="formula-back"><Latex>{`$$${c.latex}$$`}</Latex></div>
+                  {back ? <div className="text-lg" data-testid="formula-back"><EquationZone meta={{}}><Latex>{`$$${c.latex}$$`}</Latex></EquationZone></div>
                     : <p className="text-sm text-muted-foreground">{tr('Say it or write it down, then check.')}</p>}
                 </div>
               </div>

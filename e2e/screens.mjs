@@ -123,6 +123,28 @@ const screens = [
     await p.getByTestId('focus-chip').click(); await p.getByTestId('focus-start').click(); await p.getByTestId('focus-stop').click(); await p.waitForTimeout(300);
     await p.getByRole('button', { name: 'Learn' }).click(); await p.getByTestId('guest-results').scrollIntoViewIfNeeded();
     if (sent.length) throw new Error('sent something: ' + sent.join(', ')); }],
+  ['guest-revise', false, async (p) => { // flashcards, saved equations and streak live in this browser
+    const sent = await asKid(p);
+    await p.getByText('Study streak: 0').waitFor();
+    await p.getByRole('button', { name: 'Quantum Mechanics', exact: true }).click(); await p.getByText('Q1', { exact: false }).first().waitFor();
+    await answerCurrent(p); await p.getByRole('button', { name: 'Finish', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Submit', exact: true }).click(); await p.getByText('Score', { exact: true }).waitFor();
+    await p.evaluate(() => { // whichever option it was, make it a missed one with an equation in the question
+      const l = JSON.parse(localStorage.getItem('guest_results')); const r = l[0].result; const a = r.answers.find((x) => x.selectedOptionLabel != null || x.selectedOptionLabels?.length || x.enteredAnswer);
+      a.isCorrect = false; r.originalQuestions.find((q) => q.id === a.questionId).question = 'What does $E = mc^2$ say?'; localStorage.setItem('guest_results', JSON.stringify(l)); });
+    await p.reload({ waitUntil: 'networkidle' }); await p.getByText('Study streak: 1').waitFor();
+    await p.screenshot({ path: path.join(OUT, 'guest-revise-home.png'), fullPage: true });
+    await p.getByTestId('guest-flashcards').click(); await p.getByTestId('question-card').locator('.katex-html .mord').first().click({ button: 'right' });
+    await p.getByRole('button', { name: 'Save equation' }).click(); await p.getByRole('dialog').waitFor({ state: 'hidden' });
+    await p.getByTestId('question-card-show').click(); await p.screenshot({ path: path.join(OUT, 'guest-flashcard.png'), fullPage: true });
+    await p.getByTestId('question-card-good').click(); await p.getByText('Well done!').waitFor(); await p.getByRole('button', { name: 'Study' }).click();
+    await p.getByTestId('guest-formulas').getByText('1 to revise now').waitFor(); await p.getByTestId('guest-flashcards').getByText('Nothing to revise right now').waitFor();
+    await p.getByTestId('guest-formulas').click(); await p.getByTestId('formula-back').waitFor(); await p.screenshot({ path: path.join(OUT, 'guest-formula.png'), fullPage: true });
+    await p.getByTestId('formula-good').click(); await p.getByText('Well done!').waitFor();
+    await p.reload({ waitUntil: 'networkidle' }); await p.getByTestId('guest-formulas').getByText('Nothing to revise right now').waitFor();
+    if (sent.length) throw new Error('sent something: ' + sent.join(', '));
+    const left = await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('guest_')).length);
+    if (left < 4) throw new Error('not kept in the browser'); }],
   ['under-18-account', true, async (p) => {
     let gone = null;
     await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...notesMe, prefs: { ...notesMe.prefs, onboarded: true }, needs_birth_date: true, social: { enabled: false, reason: 'age_needed' } }) }));
@@ -465,7 +487,7 @@ for (const [vpName, vp] of Object.entries(viewports)) {
     try {
       if (steps) await steps(page);
     } catch (e) {
-      report.pageErrors.push(`${vpName}/${name}: step failed: ${e.message.split('\n')[0]}`);
+      report.pageErrors.push(`${vpName}/${name}: step failed: ${e.message.split("\n").slice(0, 12).join(" | ")}`);
     }
     await page.waitForTimeout(400);
     // Mobile-friendliness check: nothing should be wider than the viewport.
