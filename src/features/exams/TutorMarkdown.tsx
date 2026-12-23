@@ -21,7 +21,8 @@ export function normalizeMath(src: string): string {
     .split(/(\$\$[\s\S]*?\$\$)/g)
     .map((part, i) => (i % 2 === 1
       ? `\n\n$$\n${part.slice(2, -2).trim()}\n$$\n\n`
-      : part.replace(/\\begin\{([a-zA-Z*]+)\}[\s\S]*?\\end\{\1\}/g, (m) => `\n\n$$\n${m}\n$$\n\n`)))
+      // a bare environment gets its own block; one already inside $…$ stays where it is
+      : part.replace(/\$[^$]+?\$|\\begin\{([a-zA-Z*]+)\}[\s\S]*?\\end\{\1\}/g, (m) => (m.startsWith('$') ? m : `\n\n$$\n${m}\n$$\n\n`))))
     .join('');
 }
 

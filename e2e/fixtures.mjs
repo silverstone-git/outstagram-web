@@ -277,7 +277,7 @@ const lq = (i, ans) => ({ id: `lq${i}`, type: 'MCQ', topic: 'Angular momentum', 
   question: i === 0 ? 'What are the eigenvalues of $L^2$?' : `Which commutator is zero? (${i + 1})`,
   options: i === 0 ? [{ label: 1, value: '$\\hbar^2 l(l+1)$' }, { label: 2, value: '$\\hbar l$' }, { label: 3, value: '$\\hbar^2 l^2$' }, { label: 4, value: '$l(l+1)$' }]
     : [{ label: 1, value: '$[L^2, L_z]$' }, { label: 2, value: '$[L_x, L_y]$' }, { label: 3, value: '$[x, p_x]$' }, { label: 4, value: '$[L_z, x]$' }],
-  answer_label: ans, explanation: i === 0 ? 'For orbital angular momentum, $L^2 Y_{lm} = \\hbar^2 l(l+1) Y_{lm}$.' : '$L^2$ commutes with every component of $\\mathbf L$.' });
+  answer_label: ans, explanation: i === 0 ? '*AI-written solution (not an official solution).*\n\n**Idea:** for orbital angular momentum, $L^2 Y_{lm} = \\hbar^2 l(l+1) Y_{lm}$.\nThe two numbers do different jobs:\n\n- $l$ fixes the length\n- $m$ fixes the $z$ part, with $M = \\begin{pmatrix}1&0\\\\0&-1\\end{pmatrix}$ for spin\n\n| State | Value |\n|---|---|\n| $|1,0\\rangle$ | $2\\hbar^2$ |\n| $|2,0\\rangle$ | $6\\hbar^2$ |\n\n**Answer:** $\\hbar^2 l(l+1)$' : '$L^2$ commutes with every component of $\\mathbf L$.' });
 export const pathLesson = { kind: 'lesson', topic_ids: [13], config: { name: 'Angular momentum', duration_minutes: 15,
   sections: [{ name: 'Lesson', marking: { positive: 1, negative: 0 }, questions: [0, 1, 2, 3, 4].map((i) => lq(i, 1)) }] } };
 

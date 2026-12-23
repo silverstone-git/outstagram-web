@@ -28,8 +28,8 @@ export function TutorAnswers({ onOpen }: { onOpen: (attemptId: string, questionI
           <li key={a.id} className="flex items-stretch rounded-xl border border-primary/40 bg-card">
             <button type="button" onClick={() => { hide(a.id); onOpen(a.attempt_id, a.question_id); }} className="min-w-0 flex-1 flex items-center gap-3 p-3 text-left">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium line-clamp-1"><Latex>{a.question || a.exam_title}</Latex></div>
-                <div className="text-xs text-muted-foreground line-clamp-2"><Latex>{a.preview}</Latex></div>
+                <div className="text-sm font-medium line-clamp-1"><Latex plain>{a.question || a.exam_title}</Latex></div>
+                <div className="text-xs text-muted-foreground line-clamp-2"><Latex plain>{a.preview}</Latex></div>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">{a.exam_title} · {utc(a.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
               </div>
               <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
