@@ -143,7 +143,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
             onSaved={(u) => onUserUpdated?.(u)} />
         </div>
 
-        <StudyOnlyCard />
+        <StudyOnlyCard username={user.username} />
 
         {/* Stats */}
         {social && <div className="grid grid-cols-3 gap-4">

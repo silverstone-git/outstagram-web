@@ -32,7 +32,8 @@ const MODE_KEY = 'exams_mode';
 
 export type HomeSection = 'practice' | 'review';
 
-export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }: {
+export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice', guest = false }: {
+  guest?: boolean; // studying without an account (under 18): no plans, no attempts, nothing other people made
   busy: string | null;
   quota: Quota | null;
   section?: HomeSection;
@@ -44,9 +45,10 @@ export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }
   const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === 'pyq' ? 'pyq' : 'ai'));
   const setMode = (m: Mode) => { setModeState(m); localStorage.setItem(MODE_KEY, m); };
   useEffect(() => {
+    if (guest) return;
     ExamAPI.attempts().then(setAttempts).catch(() => setAttempts([]));
     ExamAPI.communityExams().then(setCommunity).catch(() => setCommunity([]));
-  }, []);
+  }, [guest]);
   const morePages = useMorePages();
   const track = trackById(usePrefs().exam_track);
   const [picking, setPicking] = useState(false);
@@ -72,7 +74,7 @@ export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }
         ))}
       </div>
 
-      <StudyPlans busy={busy} onStart={onStart} />
+      {!guest && <StudyPlans busy={busy} onStart={onStart} />}
 
       {mode === 'pyq' && <PastPapers busy={busy} onStart={onStart} track={track} onPractice={() => setMode('ai')} />}
 
@@ -116,7 +118,7 @@ export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }
 
       </>}
 
-      <Section icon={<Users className="w-4 h-4" />} title={tr('Community exams')}>
+      {!guest && <Section icon={<Users className="w-4 h-4" />} title={tr('Community exams')}>
         {community === null ? <Skeleton /> : community.length === 0 ? (
           <p className="text-sm text-muted-foreground">{tr('No community exams yet.')}</p>
         ) : (
@@ -138,7 +140,7 @@ export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice' }
             )}
           </ul>
         )}
-      </Section>
+      </Section>}
       </>}
 
       {section === 'review' && <>

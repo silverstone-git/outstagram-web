@@ -25,7 +25,7 @@ function Terms() {
       <p>{tr('These terms govern your use of Outstagram (the website, the web app and related services, together "the Service"). By creating an account or using the Service you agree to them. If you do not agree, please do not use the Service.')}</p>
       <p>{tr('Outstagram is operated by {p0}, an individual based in {p1} ("we", "us").', { p0: CONTACT.legalName, p1: CONTACT.country })}</p>
       <h2>{tr('1. Who can use Outstagram')}</h2>
-      <p>{tr('The Service is for students and learners. If you are under 18, you may use it only with the consent and supervision of a parent or guardian, who accepts these terms on your behalf.')}</p>
+      <p>{tr('The Service is for students and learners. You need to be 18 or over to have an account. If you are under 18, you can study without an account: practice questions, mock tests, past papers and notes. We may delete an account if we learn that its owner is under 18.')}</p>
       <h2>{tr('2. Your account')}</h2>
       <ul>
         <li>{tr('Give accurate details and keep your password safe. You are responsible for activity on your account.')}</li>
@@ -93,7 +93,8 @@ function Privacy() {
       <h2>{tr('Your rights')}</h2>
       <p>{tr('You can ask to access, correct or delete your personal data, withdraw consent, or nominate someone to act for you, by writing to')} <Email />{tr('. You can delete tutor chats and posts yourself in the app. If you are not satisfied with our reply, you may complain to the Data Protection Board of India.')}</p>
       <h2>{tr('Children')}</h2>
-      <p>{tr('If you are under 18, please use Outstagram with your parent\'s or guardian\'s consent. A parent or guardian can contact us to review or delete their child\'s data.')}</p>
+      <p>{tr('Section 9 of the Digital Personal Data Protection Act, 2023 protects the data of people under 18, so we do not give them accounts and do not collect their data. When someone says they are under 18, that answer, their settings and their results stay on their own device. They can only receive content from us, such as questions and notes. As with any website, our servers briefly log technical data such as the IP address to stay secure; we do not use it to identify or track anyone.')}</p>
+      <p>{tr('If you think someone under 18 has an account, write to us and we will delete it.')}</p>
       <h2>{tr('Security')}</h2>
       <p>{tr('Passwords are hashed, connections use HTTPS, and access to data is restricted. No system is perfectly secure, so please use a strong, unique password.')}</p>
       <h2>{tr('Grievance officer and contact')}</h2>

@@ -7,11 +7,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { LogIn, UserPlus } from 'lucide-react';
 import { BrandLogo, BrandMark } from './Brand';
 import { toast } from 'sonner';
-import { OutstagramAPI } from '../services/api';
+import { CodeError, OutstagramAPI } from '../services/api';
 import { EmailAuth } from './EmailAuth';
 import { pageHref } from '../features/public/routes';
 import type { User as ApiUser, RegisterData, LoginCredentials } from '../services/api';
 import { tr } from '../lib/tr';
+import { AskAge } from './BirthDate';
+import { adultDob, mustAskAge } from '../lib/age';
 
 interface LoginProps {
   onLoginSuccess: (user: ApiUser) => void;
@@ -31,6 +33,9 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [social, setSocial] = useState<{ supabase_url: string | null; providers: string[] }>({ supabase_url: null, providers: [] });
   const [socialBusy, setSocialBusy] = useState(false);
+  const [tab, setTab] = useState('login');
+  // Asked before anything that can make a new account: what to do once an adult has answered.
+  const [ask, setAsk] = useState<((dob: string) => void) | null>(null);
   const [emailMode, setEmailMode] = useState<'code' | 'reset' | null>(null);
 
   useEffect(() => {
@@ -44,12 +49,22 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
           onLoginSuccess(res.user);
         }
       })
-      .catch((e: Error) => toast.error(e.message || tr('Google sign-in failed')))
+      .catch((e: Error) => {
+        // New here, and we didn't ask on this device: ask, then go through Google again.
+        if (e instanceof CodeError && e.code === 'age_needed') {
+          setAsk(() => () => { void OutstagramAPI.getAuthProviders().then((s) => (s.supabase_url ? OutstagramAPI.startSocialLogin(s.supabase_url, 'google') : undefined)); });
+        } else toast.error(e.message || tr('Google sign-in failed'));
+      })
       .finally(() => setSocialBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleGoogle = async () => {
+    if (!social.supabase_url) return;
+    if (mustAskAge()) { setAsk(() => () => { void google(); }); return; }
+    await google();
+  };
+  const google = async () => {
     if (!social.supabase_url) return;
     setSocialBusy(true);
     try {
@@ -69,8 +84,14 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
     bio: '',
     email: '',
     password: '',
-    date_of_birth: '',
+    date_of_birth: adultDob() ?? '',
   });
+  const openTab = (t: string) => {
+    const dob = adultDob();
+    if (t !== 'register' || dob) { if (dob) setRegisterForm((f) => ({ ...f, date_of_birth: dob })); setTab(t); return; }
+    setAsk(() => (d: string) => { setRegisterForm((f) => ({ ...f, date_of_birth: d })); setTab('register'); });
+  };
+  const emailCode = () => { if (mustAskAge()) setAsk(() => () => setEmailMode('code')); else setEmailMode('code'); };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +156,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
           {emailMode ? (
             <EmailAuth mode={emailMode} onDone={onLoginSuccess} onCancel={() => setEmailMode(null)} />
           ) : (<>
-          <Tabs defaultValue="login" className="space-y-4">
+          <Tabs value={tab} onValueChange={openTab} className="space-y-4">
             <TabsList className="grid w-full grid-cols-2 bg-secondary">
               <TabsTrigger value="login" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <LogIn className="w-4 h-4 mr-2" />
@@ -192,7 +213,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                     )}
                   </Button>
                   <div className="flex justify-between text-sm">
-                    <button type="button" className="text-primary hover:underline" onClick={() => setEmailMode('code')}>
+                    <button type="button" className="text-primary hover:underline" onClick={emailCode}>
                       {tr('Email me a sign-in code')}
                     </button>
                     <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setEmailMode('reset')}>
@@ -271,20 +292,9 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
                       required
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="register-dob">{tr('Date of Birth')}</Label>
-                    <p className="text-xs text-muted-foreground">{tr('Under 18? Posts, groups, following and other social features will be off for now. Everything for studying works: practice, notes, the AI tutor and streaks.')}</p>
-                    <Input
-                      id="register-dob"
-                      type="date"
-                      min="1920-01-01"
-                      max={new Date().toISOString().slice(0, 10)}
-                      value={registerForm.date_of_birth}
-                      onChange={(e) => setRegisterForm(prev => ({ ...prev, date_of_birth: e.target.value }))}
-                      className="border-border bg-input-background text-foreground placeholder:text-muted-foreground"
-                      required
-                    />
-                  </div>
+                  <p className="text-xs text-muted-foreground" data-testid="register-dob">{tr('Date of Birth')}: {registerForm.date_of_birth}{' '}
+                    <button type="button" className="text-primary hover:underline" onClick={() => setAsk(() => (d: string) => setRegisterForm((f) => ({ ...f, date_of_birth: d })))}>{tr('Change')}</button>
+                  </p>
                   <Button 
                     type="submit" 
                     className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
@@ -325,6 +335,7 @@ function Login({ onLoginSuccess, onBack }: LoginProps) {
           <a className="underline" href={pageHref('privacy')}>{tr('Privacy Policy')}</a>.
         </p>
       </div>
+      {ask && <AskAge onClose={() => setAsk(null)} then={(d) => { setAsk(null); ask(d); }} />}
     </div>
   );
 }

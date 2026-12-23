@@ -3,6 +3,7 @@ import { ArrowLeft, Bell, Coffee, Flame, Loader2, Pause, Play, Settings2, Square
 import { toast } from 'sonner';
 import { savePrefs, useAccount } from '../../lib/i18n';
 import { tr, uiLang } from '../../lib/tr';
+import { studyOnly } from '../../lib/age';
 import { askNotify, canNotify, FocusAPI, focusTimer, fmtMinutes, kindTitle, LIMITS, minutesFor, mmss, remaining, useFinished, useFocus, useFocusSettings, useNow,
   type Board, type BoardRow, type FocusSettings, type FocusStats } from './focusTimer';
 
@@ -25,12 +26,14 @@ export function FocusPage({ onBack }: { onBack: () => void }) {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => { FocusAPI.stats().then((s) => { setStats(s); setFailed(!s); }).catch(() => setFailed(true)); }, []);
+  const guest = studyOnly();
   useEffect(() => {
+    if (guest) return; // no account: the timer just runs here
     load();
     void focusTimer.sync();
     window.addEventListener('focuslogged', load);
     return () => window.removeEventListener('focuslogged', load);
-  }, [load]);
+  }, [load, guest]);
 
   const R = 110, C = 2 * Math.PI * R;
   return (
@@ -87,7 +90,7 @@ export function FocusPage({ onBack }: { onBack: () => void }) {
         <button type="button" onClick={() => void askNotify()} className="w-full inline-flex items-center justify-center gap-2 text-sm text-primary py-1"><Bell className="w-4 h-4" />{tr('Notify me when a block ends')}</button>
       )}
 
-      {stats ? <Stats s={stats} /> : failed ? <Card><p className="text-sm text-muted-foreground">{tr('Could not load your stats. Your blocks are saved in this browser and upload later.')}</p></Card>
+      {guest ? null : stats ? <Stats s={stats} /> : failed ? <Card><p className="text-sm text-muted-foreground">{tr('Could not load your stats. Your blocks are saved in this browser and upload later.')}</p></Card>
         : <div className="flex justify-center py-6"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}
       {social && <Boards isPrivate={!!stats?.private} onPrivacy={load} />}
     </div>

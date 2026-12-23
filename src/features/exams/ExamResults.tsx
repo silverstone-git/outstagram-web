@@ -14,6 +14,8 @@ import { ResultCardDialog } from './ResultCard';
 import { langFor, offerMakeDefault, useLanguages, usePrefs, useQuestionTexts } from '../../lib/i18n';
 import { AiTranslatedBadge, LanguageMenu, ReportTranslationButton, ReportTranslationDialog } from '../../components/LanguageUI';
 import { tr } from '../../lib/tr';
+import { studyOnly, studyOnlyTeen } from '../../lib/age';
+import { AskOtherAI } from './AskOtherAI';
 import { fmtAnswer } from './format';
 
 type Filter = 'all' | 'wrong' | 'skipped' | 'flagged';
@@ -38,6 +40,8 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
   focus?: FavoriteEquation | null; // from "Saved equations": open where it was saved and flash it
   tutorQuestions?: string[]; // asked the AI tutor about these (badge)
 }) {
+  const guest = studyOnly(); // no account: no tutor, no reports
+  const askOther = studyOnlyTeen();
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpenState] = useState<string | null>(null);
   // Resumable review (user 2026-12-21): questions opened so far, per attempt, so a review left halfway resumes.
@@ -161,7 +165,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                   <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(100 * (mistakes.length - todo.length)) / mistakes.length}%` }} />
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {todo.length === 0 ? tr('They will come back in your daily review, so they stick.')
+                  {todo.length === 0 ? (guest ? tr('Try a new set on the same subject to make them stick.') : tr('They will come back in your daily review, so they stick.'))
                     : todo.length === mistakes.length ? tr('Each one you open is a mark you can win back.') : tr('Nice progress. Pick up where you stopped.')}
                 </p>
               </div>
@@ -229,8 +233,8 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                       const explanation = on('explanation') ? t!.fields.explanation ?? q.explanation : q.explanation;
                       const marker = (field: string) => !on(field) ? null : t!.ai_translated
                         ? <AiTranslatedBadge lang={t!.lang} onShowOriginal={() => setOriginal((s) => new Set(s).add(q.id))}
-                            onReport={() => setReporting({ id: q.id, field })} />
-                        : <ReportTranslationButton entityId={q.id} lang={lang} field={field} />;
+                            onReport={guest ? undefined : () => setReporting({ id: q.id, field })} />
+                        : guest ? null : <ReportTranslationButton entityId={q.id} lang={lang} field={field} />;
                       return (
                         <>
                           {hints.length > 0 && (
@@ -257,16 +261,17 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                         </>
                       );
                     })()}
-                    <p className="text-[11px] text-muted-foreground">{tr('Long-press (or right-click) an equation to save or copy it.')}</p>
+                    <p className="text-[11px] text-muted-foreground">{guest ? tr('Long-press (or right-click) an equation to copy it.') : tr('Long-press (or right-click) an equation to save or copy it.')}</p>
                 {status === 'wrong' && q.type !== 'NAT' && attemptId && (
                       <Button className="w-full h-11" variant="outline" data-testid="why-not-mine"
                         onClick={() => { setCoachFor(q.id); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
                         <FlaskConical className="w-4 h-4" /> {tr('Why not my answer?')}
                       </Button>
                     )}
-                <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => { setCoachFor(null); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
+                {askOther && status !== 'correct' && <AskOtherAI q={q} a={a} lang={lang} />}
+                {!guest && <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => { setCoachFor(null); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
                       <MessageCircle className="w-4 h-4" /> {tr('Ask the AI tutor')}
-                    </Button>
+                    </Button>}
                   </div>
                 )}
               </article>
