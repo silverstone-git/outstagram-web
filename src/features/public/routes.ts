@@ -37,6 +37,11 @@ export function emailLink(): EmailLink | null {
   if (rest === 'signin') return { error: frag.get('error_description')?.replace(/\+/g, ' ') || tr('This sign-in link is incomplete.') };
   return null;
 }
+/** <base>/parent/#<token>: the link mailed to a parent of an under-18 account. Null when this page isn't one. */
+export function parentToken(): string | null {
+  const rest = window.location.pathname.slice(base.length).replace(/^\/|\/$/g, '');
+  return rest === 'parent' ? window.location.hash.slice(1) : null;
+}
 export const profileHref = (name: string) => `${window.location.origin}${base}/u/?name=${encodeURIComponent(name)}`;
 export const postHref = (id: string) => `${window.location.origin}${base}/p/?id=${encodeURIComponent(id)}`;
 

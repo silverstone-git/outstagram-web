@@ -17,8 +17,9 @@ import { ExamsTab } from './features/exams/ExamsTab';
 import { Paywall } from './features/billing/Paywall';
 import { Landing } from './features/public/Landing';
 import { PolicyPage } from './features/public/PolicyPages';
+import { ParentConsentPage } from './components/ParentConsentPage';
 import { PublicLayout } from './features/public/PublicLayout';
-import { currentGroupLink, currentPublicPage, emailLink, herePath, pageHref, sharedPostId, sharedProfileName } from './features/public/routes';
+import { currentGroupLink, currentPublicPage, emailLink, herePath, pageHref, parentToken, sharedPostId, sharedProfileName } from './features/public/routes';
 import { GroupPage } from './features/public/GroupPage';
 import { EmailLinkPage } from './components/EmailLinkPage';
 import { UserProfileView } from './components/UserProfile';
@@ -203,6 +204,10 @@ export default function App() {
     if (isLoading) {
       return <LoadingSpinner />;
     }
+
+    // A parent's emailed link: their own page, whoever is signed in on this device.
+    const parent = parentToken();
+    if (parent !== null) return <ParentConsentPage token={parent} />;
 
     // Magic link from the code email (/signin/?h=…), signed in or out: it signs in as that address.
     const link = emailLink();

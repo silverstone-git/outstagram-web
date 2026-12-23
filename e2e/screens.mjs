@@ -38,6 +38,19 @@ const nav = (label) => async (page) => {
   await page.getByRole('button', { name: label, exact: true }).click();
   await page.waitForLoadState('networkidle');
 };
+const PARENT_TOKEN = 'tok_' + 'x'.repeat(39);
+const openParent = async (p) => {
+  const sent = [];
+  await p.context().route('**/parent-consent', (r) => {
+    const q = JSON.parse(r.request().postData()); sent.push(q);
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ username: 'riya_9', status: q.action === 'approve' ? 'approved' : 'pending', verified: false, notice: {
+      version: '2026-12-23', keep: ['Name, username, email address and date of birth', 'Practice: answers, scores, streaks and study time', 'Questions asked to the AI tutor, and notes and flashcards saved', 'Your email address, and your answer on this page'],
+      why: ['To run the account and show which topics need more practice', 'To answer questions through AI services that process the text for us'],
+      never: ['No advertising', 'No public profile, posts, groups or messages before the age of 18', 'We never ask you for an identity number or document by email'] } }) });
+  });
+  await p.goto(ORIGIN + BASE + 'parent/#' + PARENT_TOKEN); await p.getByTestId('parent-no').waitFor();
+  return sent;
+};
 const startPractice = async (page) => {
   await nav('Exams')(page);
   await page.getByRole('button', { name: 'Quantum Mechanics', exact: true }).click();
@@ -80,6 +93,27 @@ const screens = [
     await p.getByRole('button', { name: 'Home', exact: true }).waitFor();
     if (new URL(p.url()).search) throw new Error('link params left in the URL: ' + p.url());
   }],
+  // Parental consent (under 18): the parent's emailed page, their yes, the check before a no; the child's card
+  ['parent-page', false, async (p) => { await openParent(p); }],
+  ['parent-yes', false, async (p) => {
+    const sent = await openParent(p);
+    if (await p.getByTestId('parent-yes').isEnabled()) throw new Error('yes is open before the adult box is ticked');
+    await p.locator('#pc-adult').click(); await p.getByTestId('parent-yes').click(); await p.getByTestId('parent-answer').waitFor();
+    const last = sent.at(-1); if (last.action !== 'approve' || last.adult !== true || last.token !== PARENT_TOKEN) throw new Error(JSON.stringify(last)); }],
+  ['parent-no', false, async (p) => {
+    const sent = await openParent(p); await p.getByTestId('parent-no').click(); await p.getByTestId('parent-stop').waitFor();
+    if (sent.some((s) => s.action)) throw new Error('stopped without a second tap'); await p.getByTestId('parent-stop').scrollIntoViewIfNeeded(); }],
+  ['parent-bad-link', false, async (p) => {
+    await p.context().route('**/parent-consent', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ detail: 'This link has expired or was replaced by a newer one. Ask your child to send it again.' }) }));
+    await p.goto(ORIGIN + BASE + 'parent/#' + PARENT_TOKEN); await p.getByText('This link has expired').waitFor(); }],
+  ['ask-parent', true, async (p) => {
+    let state = { needed: true, status: 'none', parent_email: null };
+    await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...notesMe, social: { enabled: false, reason: 'under_18' } }) }));
+    await p.context().route('**/me/parent-consent', (r) => { if (r.request().method() === 'POST') state = { needed: true, status: 'pending', parent_email: 'p***@example.com' };
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(state) }); });
+    await p.reload({ waitUntil: 'networkidle' }); await nav('Profile')(p);
+    await p.getByRole('button', { name: 'Tell a parent' }).click(); await p.locator('#parent-email').fill('parent@example.com');
+    await p.getByRole('button', { name: 'Send', exact: true }).click(); await p.getByText('Waiting for their answer').waitFor(); }],
   ['contact', false, async (p) => { await p.goto(ORIGIN + BASE + 'contact/', { waitUntil: 'networkidle' }); }],
   // Study-group invite page beforehand: signed out ("Log in to join") and as a member ("You're in!")
   ['group', false, async (p) => {

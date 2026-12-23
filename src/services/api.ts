@@ -206,6 +206,15 @@ export interface TrendingTag { tag: string; posts: number }
 
 /** Upload refused for size; the paywall has been opened if upgrading would help. */
 /** GET /me: the account's email and whether it's confirmed (posting and the AI tutor need it). */
+export interface MyParentConsent {
+  needed: boolean; status?: 'none' | 'pending' | 'approved' | 'declined' | 'withdrawn' | 'not_parent' | 'expired' | 'failed' | 'replaced';
+  verified?: boolean; parent_email?: string | null; asked_at?: string | null; required_from?: string;
+}
+export interface ParentConsentView {
+  username: string; status: 'pending' | 'approved' | 'declined' | 'withdrawn' | 'not_parent'; verified: boolean;
+  decided_at?: string | null; notice: { version: string; keep: string[]; why: string[]; never: string[] };
+}
+
 export interface Me {
   user_id: number;
   username: string;
@@ -566,6 +575,27 @@ export class OutstagramAPI {
   static async getMe(): Promise<Me> {
     const r = await fetchWithHandling(`${API_BASE_URL}/me`, { headers: this.getAuthHeaders() });
     return (await handleResponse<Me>(r))!;
+  }
+
+  /** Under 18: whether a parent was asked, and their answer. */
+  static async myParentConsent(): Promise<MyParentConsent> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/parent-consent`, { headers: this.getAuthHeaders() });
+    return (await handleResponse<MyParentConsent>(r))!;
+  }
+
+  static async askParent(email: string): Promise<MyParentConsent> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/me/parent-consent`, {
+      method: 'POST', headers: { ...this.getAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ parent_email: email }),
+    });
+    return (await handleResponse<MyParentConsent>(r))!;
+  }
+
+  /** The parent's page: no action = read it, else the parent's answer. No sign-in; the token is the key. */
+  static async parentConsent(token: string, action?: string, adult = false): Promise<ParentConsentView> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/parent-consent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, action, adult }),
+    });
+    return (await handleResponse<ParentConsentView>(r))!;
   }
 
   /** Answers needs_birth_date (once; later changes go through support). */
