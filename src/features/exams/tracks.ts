@@ -3,7 +3,7 @@
 import { tr } from '../../lib/tr';
 
 // soon: listed but can't be picked yet (UPSC until its past papers are live; user decision 2026-12-22).
-// hidden: not listed at all (Classes 6-9 until opening to under-14s is decided).
+// hidden: not listed at all (Classes 6-9 were, until the user opened them on 2026-12-23).
 // school: subject-group structure (not the PG physics lists). kid: friendly school-age copy (default = school).
 export interface ExamTrack { id: string; subjects: string[]; school: boolean; kid?: boolean; soon?: boolean; hidden?: boolean }
 
@@ -13,7 +13,7 @@ const humanities = (t: string) =>
 export const PG_TRACK: ExamTrack = { id: 'pg_physics', subjects: [], school: false };
 
 const junior = (cls: number): ExamTrack => ({
-  id: `school_class_${cls}`, school: true, hidden: true,
+  id: `school_class_${cls}`, school: true,
   subjects: ['science', 'maths', 'social_science'].map((s) => `school_class_${cls}_${s}`),
 });
 
