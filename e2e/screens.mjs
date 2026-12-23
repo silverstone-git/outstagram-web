@@ -116,7 +116,7 @@ const screens = [
     if (await p.getByTestId('ask-other-ai').count()) { // only under a missed question
       const url = new URL(await p.getByTestId('ask-chatgpt').getAttribute('href')); const said = url.searchParams.get('q');
       for (const part of ['Question: ', 'My answer: ', 'Correct answer: ']) if (!said.includes(part)) throw new Error('prompt lacks ' + part);
-      if (await p.getByTestId('ask-claude').count()) throw new Error('Claude is 18+');
+      if (!(await p.getByTestId('ask-claude').count()) || !(await p.getByText('Claude is for adults (18+)').count())) throw new Error('Claude link or its 18+ note missing');
       await p.getByTestId('ask-other-ai').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'ask-other-ai.png') });
     } else if (!(await p.locator('article .bg-primary\\/20').count())) throw new Error('no AI app links under a missed question');
     await p.getByRole('button', { name: 'Back to exams' }).click(); await p.getByTestId('guest-results').waitFor();
