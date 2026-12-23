@@ -17,9 +17,11 @@ import { ExamsTab } from './features/exams/ExamsTab';
 import { Paywall } from './features/billing/Paywall';
 import { Landing } from './features/public/Landing';
 import { PolicyPage } from './features/public/PolicyPages';
-import { ParentConsentPage } from './components/ParentConsentPage';
+import { GuestStudy } from './features/exams/GuestStudy';
+import { signedInHere, studyOnly } from './lib/age';
+import { AskAge } from './components/BirthDate';
 import { PublicLayout } from './features/public/PublicLayout';
-import { currentGroupLink, currentPublicPage, emailLink, herePath, pageHref, parentToken, sharedPostId, sharedProfileName } from './features/public/routes';
+import { currentGroupLink, currentPublicPage, emailLink, herePath, pageHref, sharedPostId, sharedProfileName } from './features/public/routes';
 import { GroupPage } from './features/public/GroupPage';
 import { EmailLinkPage } from './components/EmailLinkPage';
 import { UserProfileView } from './components/UserProfile';
@@ -105,6 +107,7 @@ export default function App() {
     // Signing in from a study-group invite comes back to that group (survives the Google redirect too).
     const next = params.get('next') || OutstagramAPI.takeLoginNext();
     if (params.has('login')) window.history.replaceState(null, '', pageHref(''));
+    signedInHere();
     setIsAuthenticated(true);
     setCurrentUser(user);
     localStorage.setItem('outstagram_user', JSON.stringify(user));
@@ -152,6 +155,7 @@ export default function App() {
   const AppContent = () => {
     // Lives inside AppContent: App re-creates AppContent on every App state change, so state kept in
     // App would remount the exam mid-attempt.
+    const [askAge, setAskAge] = useState(false); // landing: "Under 18?"
     const [immersive, setImmersive] = useState(false); // exam runner/results take the full screen
     const onImmersive = useCallback((on: boolean) => setImmersive(on), []);
     const { isSessionExpired, showSessionExpiredDialog, hideSessionExpiredDialog } = useSessionExpired();
@@ -205,10 +209,6 @@ export default function App() {
       return <LoadingSpinner />;
     }
 
-    // A parent's emailed link: their own page, whoever is signed in on this device.
-    const parent = parentToken();
-    if (parent !== null) return <ParentConsentPage token={parent} />;
-
     // Magic link from the code email (/signin/?h=…), signed in or out: it signs in as that address.
     const link = emailLink();
     if (link) {
@@ -227,7 +227,7 @@ export default function App() {
     // Study-group invite links (/g/<slug>?ref=…[&code=…]): work signed in or out. On Vercel the edge
     // function api/group.ts serves this shell with Open Graph tags; the page itself renders here.
     const groupLink = currentGroupLink();
-    if (groupLink) {
+    if (groupLink && !studyOnly()) {
       return (
         <>
           <PublicLayout loggedIn={isAuthenticated} onLogin={toApp}>
@@ -247,6 +247,8 @@ export default function App() {
       );
     }
 
+    if (!isAuthenticated && studyOnly()) return <><GuestStudy /><Toaster /></>;
+
     if (!isAuthenticated) {
       // Returning from Google (?code=) or ?login goes straight to the sign-in form; otherwise the landing page.
       const params = new URLSearchParams(window.location.search);
@@ -257,7 +259,8 @@ export default function App() {
         <>
           {wantsLogin
             ? <Login onLoginSuccess={handleLoginSuccess} onBack={() => navigate(pageHref(''))} />
-            : <PublicLayout onLogin={openLogin}><Landing onStart={openLogin} /></PublicLayout>}
+            : <PublicLayout onLogin={openLogin}><Landing onStart={openLogin} onUnder18={() => setAskAge(true)} /></PublicLayout>}
+          {askAge && <AskAge then={openLogin} onClose={() => setAskAge(false)} />}
           <Toaster />
         </>
       );
@@ -310,7 +313,7 @@ export default function App() {
         <div className={immersive ? '' : 'pb-20 md:pb-0 md:pl-20 lg:pl-60'}>
           {!immersive && <VerifyEmailBanner />}
           <Onboarding />
-          <BirthDatePrompt />
+          <BirthDatePrompt username={currentUser?.username ?? ''} />
           {renderScreen()}
         </div>
 

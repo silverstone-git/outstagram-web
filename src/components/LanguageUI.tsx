@@ -32,7 +32,7 @@ export function LanguageMenu({ value, onChange, label = tr('Language') }: { valu
 }
 
 /** Amber "AI-translated" pill on translations of official papers; opens the disclaimer in the reader's language. */
-export function AiTranslatedBadge({ lang, onShowOriginal, onReport }: { lang: string; onShowOriginal: () => void; onReport: () => void }) {
+export function AiTranslatedBadge({ lang, onShowOriginal, onReport }: { lang: string; onShowOriginal: () => void; onReport?: () => void }) {
   const all = useLanguages();
   const d = disclaimerOf(languageOf(all, lang));
   const [open, setOpen] = useState(false);
@@ -49,7 +49,7 @@ export function AiTranslatedBadge({ lang, onShowOriginal, onReport }: { lang: st
             <DialogDescription className="text-base text-foreground/90">{d.body}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button variant="ghost" onClick={() => { setOpen(false); onReport(); }}>{d.report}</Button>
+            {onReport && <Button variant="ghost" onClick={() => { setOpen(false); onReport(); }}>{d.report}</Button>}
             <Button onClick={() => { setOpen(false); onShowOriginal(); }}>{d.show_original}</Button>
           </DialogFooter>
         </DialogContent>

@@ -18,6 +18,7 @@ import {
   scoreExam, sectionOf,
 } from './engine';
 import { tr } from '../../lib/tr';
+import { studyOnly } from '../../lib/age';
 
 const LETTERS = 'ABCDEFGH';
 const TEXT_FIELDS = ['question', 'options'];
@@ -152,7 +153,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
             </button>
           )}
           {t?.ai_translated && t.translated.length > 0 && (
-            <AiTranslatedBadge lang={qLang} onShowOriginal={() => setQLang('en')} onReport={() => setReporting(true)} />
+            <AiTranslatedBadge lang={qLang} onShowOriginal={() => setQLang('en')} onReport={studyOnly() ? undefined : () => setReporting(true)} />
           )}
           <button
             type="button" onClick={() => setA({ isFlagged: !a.isFlagged })} aria-pressed={!!a.isFlagged}

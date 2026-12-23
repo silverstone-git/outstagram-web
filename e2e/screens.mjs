@@ -26,8 +26,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 });
-await new Promise((r) => server.listen(4173, '127.0.0.1', r));
-const ORIGIN = 'http://127.0.0.1:4173';
+const PORT = Number(process.env.PORT || 4173); // set it to run two groups of screens side by side
+await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const viewports = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
@@ -38,17 +39,15 @@ const nav = (label) => async (page) => {
   await page.getByRole('button', { name: label, exact: true }).click();
   await page.waitForLoadState('networkidle');
 };
-const PARENT_TOKEN = 'tok_' + 'x'.repeat(39);
-const openParent = async (p) => {
+const giveAge = async (p, dob) => { await p.locator('#birth-date-input').fill(dob); await p.getByTestId('birth-date-save').click(); };
+const KID = `${new Date().getFullYear() - 14}-06-15`;
+/** Under 18, no account: every request to the API must only fetch (translated text is a lookup by question id). */
+const asKid = async (p, track = 'PG Physics') => {
   const sent = [];
-  await p.context().route('**/parent-consent', (r) => {
-    const q = JSON.parse(r.request().postData()); sent.push(q);
-    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ username: 'riya_9', status: q.action === 'approve' ? 'approved' : 'pending', verified: false, notice: {
-      version: '2026-12-23', keep: ['Name, username, email address and date of birth', 'Practice: answers, scores, streaks and study time', 'Questions asked to the AI tutor, and notes and flashcards saved', 'Your email address, and your answer on this page'],
-      why: ['To run the account and show which topics need more practice', 'To answer questions through AI services that process the text for us'],
-      never: ['No advertising', 'No public profile, posts, groups or messages before the age of 18', 'We never ask you for an identity number or document by email'] } }) });
-  });
-  await p.goto(ORIGIN + BASE + 'parent/#' + PARENT_TOKEN); await p.getByTestId('parent-no').waitFor();
+  p.on('request', (r) => { if (r.url().startsWith(API.origin) && r.method() !== 'GET' && !r.url().endsWith('/i18n/questions')) sent.push(`${r.method()} ${r.url()}`); });
+  await p.getByTestId('under-18').click(); await giveAge(p, KID); await p.getByTestId('under-18-go').click();
+  await p.getByTestId('guest-study').waitFor(); await p.getByRole('dialog').getByText(track, { exact: true }).click();
+  await p.getByRole('dialog').waitFor({ state: 'hidden' });
   return sent;
 };
 const startPractice = async (page) => {
@@ -90,30 +89,46 @@ const screens = [
   ['magic-link-done', false, async (p) => {
     await p.goto(ORIGIN + BASE + 'signin/?h=' + 'ab'.repeat(28), { waitUntil: 'networkidle' });
     await p.getByRole('button', { name: 'Continue to Outstagram' }).click();
+    await giveAge(p, '1999-03-04'); // a new address would make an account
     await p.getByRole('button', { name: 'Home', exact: true }).waitFor();
     if (new URL(p.url()).search) throw new Error('link params left in the URL: ' + p.url());
   }],
-  // Parental consent (under 18): the parent's emailed page, their yes, the check before a no; the child's card
-  ['parent-page', false, async (p) => { await openParent(p); }],
-  ['parent-yes', false, async (p) => {
-    const sent = await openParent(p);
-    if (await p.getByTestId('parent-yes').isEnabled()) throw new Error('yes is open before the adult box is ticked');
-    await p.locator('#pc-adult').click(); await p.getByTestId('parent-yes').click(); await p.getByTestId('parent-answer').waitFor();
-    const last = sent.at(-1); if (last.action !== 'approve' || last.adult !== true || last.token !== PARENT_TOKEN) throw new Error(JSON.stringify(last)); }],
-  ['parent-no', false, async (p) => {
-    const sent = await openParent(p); await p.getByTestId('parent-no').click(); await p.getByTestId('parent-stop').waitFor();
-    if (sent.some((s) => s.action)) throw new Error('stopped without a second tap'); await p.getByTestId('parent-stop').scrollIntoViewIfNeeded(); }],
-  ['parent-bad-link', false, async (p) => {
-    await p.context().route('**/parent-consent', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ detail: 'This link has expired or was replaced by a newer one. Ask your child to send it again.' }) }));
-    await p.goto(ORIGIN + BASE + 'parent/#' + PARENT_TOKEN); await p.getByText('This link has expired').waitFor(); }],
-  ['ask-parent', true, async (p) => {
-    let state = { needed: true, status: 'none', parent_email: null };
-    await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...notesMe, social: { enabled: false, reason: 'under_18' } }) }));
-    await p.context().route('**/me/parent-consent', (r) => { if (r.request().method() === 'POST') state = { needed: true, status: 'pending', parent_email: 'p***@example.com' };
-      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(state) }); });
-    await p.reload({ waitUntil: 'networkidle' }); await nav('Profile')(p);
-    await p.getByRole('button', { name: 'Tell a parent' }).click(); await p.locator('#parent-email').fill('parent@example.com');
-    await p.getByRole('button', { name: 'Send', exact: true }).click(); await p.getByText('Waiting for their answer').waitFor(); }],
+  // Age first, then an account; under 18: no account, nothing stored on the server (lib/age.ts)
+  ['age-ask', false, async (p) => { await p.getByRole('button', { name: 'Log in' }).click(); await p.getByRole('tab', { name: 'Register' }).click();
+    await p.getByText('Section 9 of India').waitFor(); }],
+  ['register', false, async (p) => { await p.getByRole('button', { name: 'Log in' }).click(); await p.getByRole('tab', { name: 'Register' }).click();
+    await giveAge(p, '1999-03-04'); await p.getByTestId('register-dob').waitFor(); await p.getByText('1999-03-04').waitFor(); }],
+  ['under-18', false, async (p) => { await p.getByTestId('under-18').click(); await giveAge(p, KID); await p.getByText('stay in this browser').waitFor(); }],
+  ['guest-home', false, async (p) => { await asKid(p, 'NEET UG'); await p.getByText('Practise a subject').waitFor(); await p.getByRole('button', { name: 'Why?' }).click();
+    for (const t of ['Community exams', 'AI tutor', 'Study plans']) if (await p.getByText(t, { exact: true }).count()) throw new Error('shown without an account: ' + t);
+    await p.reload({ waitUntil: 'networkidle' }); await p.getByText('Preparing for NEET UG').waitFor(); }],
+  ['guest-result', false, async (p) => {
+    const sent = await asKid(p);
+    await p.getByRole('button', { name: 'Quantum Mechanics', exact: true }).click(); await p.getByText('Q1', { exact: false }).first().waitFor();
+    await answerCurrent(p); await p.getByRole('button', { name: 'Next' }).click(); await p.getByRole('button', { name: 'Finish', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Submit', exact: true }).click(); await p.getByText('Score', { exact: true }).waitFor();
+    await p.locator('article button').first().click(); await p.waitForLoadState('networkidle');
+    if (await p.getByText('Ask the AI tutor').count()) throw new Error('tutor offered without an account');
+    if (await p.getByTestId('ask-other-ai').count()) { // only under a missed question
+      const url = new URL(await p.getByTestId('ask-chatgpt').getAttribute('href')); const said = url.searchParams.get('q');
+      for (const part of ['Question: ', 'My answer: ', 'Correct answer: ']) if (!said.includes(part)) throw new Error('prompt lacks ' + part);
+      if (await p.getByTestId('ask-claude').count()) throw new Error('Claude is 18+');
+      await p.getByTestId('ask-other-ai').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, 'ask-other-ai.png') });
+    } else if (!(await p.locator('article .bg-primary\\/20').count())) throw new Error('no AI app links under a missed question');
+    await p.getByRole('button', { name: 'Back to exams' }).click(); await p.getByTestId('guest-results').waitFor();
+    await p.getByTestId('focus-chip').click(); await p.getByTestId('focus-start').click(); await p.getByTestId('focus-stop').click(); await p.waitForTimeout(300);
+    await p.getByRole('button', { name: 'Learn' }).click(); await p.getByTestId('guest-results').scrollIntoViewIfNeeded();
+    if (sent.length) throw new Error('sent something: ' + sent.join(', ')); }],
+  ['under-18-account', true, async (p) => {
+    let gone = null;
+    await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...notesMe, prefs: { ...notesMe.prefs, onboarded: true }, needs_birth_date: true, social: { enabled: false, reason: 'age_needed' } }) }));
+    await p.context().route('**/me/delete', (r) => { gone = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{"deleted": true}' }); });
+    await p.context().route('**/me/birth-date', () => { throw new Error('an under-18 date was sent'); });
+    await p.reload({ waitUntil: 'networkidle' }); await giveAge(p, KID); await p.getByTestId('under-18-delete').waitFor();
+    await p.screenshot({ path: path.join(OUT, 'under-18-delete.png') });
+    if (gone) throw new Error('deleted before the second tap');
+    await p.getByTestId('under-18-go').click(); await p.getByTestId('guest-study').waitFor();
+    if (gone?.confirm_username !== user.username) throw new Error(JSON.stringify(gone)); }],
   ['contact', false, async (p) => { await p.goto(ORIGIN + BASE + 'contact/', { waitUntil: 'networkidle' }); }],
   // Study-group invite page beforehand: signed out ("Log in to join") and as a member ("You're in!")
   ['group', false, async (p) => {

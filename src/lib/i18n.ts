@@ -10,6 +10,7 @@ import { focusTimer } from '../features/focus/focusTimer';
 import { setTheme } from './theme';
 import { setUiLang } from './tr';
 import { tr } from './tr';
+import { GUEST_PREFS, studyOnly } from './age';
 
 export interface Language {
   code: string;
@@ -57,7 +58,9 @@ export const shortName = (l: Language) => (l.code === 'en' ? 'EN' : l.name);
 export const disclaimerOf = (l: Language) => ({ ...ENGLISH.disclaimer, ...l.disclaimer });
 
 // --- synced preferences (a tiny store, so every component sees the same prefs) --------------------
-let prefs: Prefs = {};
+// Studying without an account: preferences stay in this browser.
+const guestPrefs = (): Prefs => { try { return JSON.parse(localStorage.getItem(GUEST_PREFS) ?? '{}') as Prefs; } catch { return {}; } };
+let prefs: Prefs = studyOnly() ? guestPrefs() : {};
 let loaded: 'no' | 'loading' | 'yes' = 'no';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
@@ -65,7 +68,7 @@ const emit = () => listeners.forEach((f) => f());
 /** Which features the account has, from GET /me. Under 18 = studying only, nothing social. */
 export interface Account { social: boolean; reason: 'under_18' | 'age_needed' | null; needsBirthDate: boolean }
 const OPEN: Account = { social: true, reason: null, needsBirthDate: false };
-let account: Account = OPEN;
+let account: Account = studyOnly() ? { social: false, reason: 'under_18', needsBirthDate: false } : OPEN;
 const readAccount = (me: Me) => {
   account = { social: me.social?.enabled !== false, reason: me.social?.reason ?? null, needsBirthDate: me.needs_birth_date === true };
 };
@@ -123,7 +126,10 @@ export async function savePrefs(patch: Record<string, string | boolean | string[
   for (const [k, v] of Object.entries(patch)) { if (v == null) delete next[k]; else next[k] = v as string; }
   prefs = next; emit();
   if ('ui_lang' in patch || 'lang' in patch) void setUiLang(next.ui_lang || next.lang || 'en');
-  if (!signedIn()) return;
+  if (!signedIn()) {
+    if (studyOnly()) { try { localStorage.setItem(GUEST_PREFS, JSON.stringify(next)); } catch { /* storage full */ } }
+    return;
+  }
   try {
     const r = await fetchWithHandling(`${API_BASE_URL}/me/preferences`, {
       method: 'PATCH', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(patch),
@@ -140,7 +146,7 @@ export async function savePrefs(patch: Record<string, string | boolean | string[
 
 /** "Explanations in Hinglish · Make this my default" after switching on one page. */
 export function offerMakeDefault(all: Language[], surface: Surface, code: string, what: string): void {
-  if (langFor(prefs, surface) === code || !signedIn()) return;
+  if (langFor(prefs, surface) === code || !(signedIn() || studyOnly())) return;
   toast(`${what} in ${languageOf(all, code).name}`, {
     action: {
       label: tr('Make this my default'),

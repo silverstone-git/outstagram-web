@@ -3,9 +3,10 @@ import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { OutstagramAPI } from '../services/api';
+import { CodeError, OutstagramAPI } from '../services/api';
 import type { User as ApiUser } from '../services/api';
 import { tr } from '../lib/tr';
+import { AskAge } from './BirthDate';
 
 type Mode = 'code' | 'reset';
 
@@ -24,10 +25,13 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
   const [password, setPassword] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false); // new here on a device where we didn't ask the age: ask, then send a new code
 
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
-    try { await f(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+    try { await f(); } catch (e) {
+      if (e instanceof CodeError && e.code === 'age_needed') setAsk(true); else toast.error((e as Error).message);
+    } finally { setBusy(false); }
   };
 
   const send = (e?: React.FormEvent) => {
@@ -101,6 +105,7 @@ export function EmailAuth({ mode, onDone, onCancel }: Props) {
       <button type="button" onClick={onCancel} className="text-sm text-muted-foreground hover:text-foreground">
         {tr('← Back to password sign-in')}
       </button>
+      {ask && <AskAge onClose={() => setAsk(false)} then={() => { setAsk(false); setCode(''); send(); }} />}
     </div>
   );
 }

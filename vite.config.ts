@@ -9,7 +9,7 @@ import path from 'node:path'
 // p/ and u/ hold share links (/p/?id=..., /u/?name=...), which the Android app also opens (App Links).
 // admin/ is the admin panel (src/features/admin, lazily loaded).
 // signin/ is the magic link in the code email (/signin/?h=...), also an Android App Link.
-const PUBLIC_PAGES = ['pricing', 'terms', 'privacy', 'refunds', 'contact', 'p', 'u', 'signin', 'parent', 'admin'];
+const PUBLIC_PAGES = ['pricing', 'terms', 'privacy', 'refunds', 'contact', 'p', 'u', 'signin', 'admin'];
 const publicPages = (): Plugin => ({
   name: 'public-pages',
   apply: 'build',

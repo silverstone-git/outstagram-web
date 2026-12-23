@@ -1,7 +1,14 @@
 import Cookies from 'js-cookie';
+import { adultDob } from '../lib/age';
 
 import { fetchWithHandling, handleResponse } from './handle-response';
 import { tr } from '../lib/tr';
+
+/** A refusal with the server's machine-readable code, e.g. `age_needed` (new account, no birth date yet). */
+export class CodeError extends Error {
+  code: string;
+  constructor(message: string, code: string) { super(message); this.code = code; }
+}
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
 
@@ -204,17 +211,7 @@ export interface MyStats {
 }
 export interface TrendingTag { tag: string; posts: number }
 
-/** Upload refused for size; the paywall has been opened if upgrading would help. */
 /** GET /me: the account's email and whether it's confirmed (posting and the AI tutor need it). */
-export interface MyParentConsent {
-  needed: boolean; status?: 'none' | 'pending' | 'approved' | 'declined' | 'withdrawn' | 'not_parent' | 'expired' | 'failed' | 'replaced';
-  verified?: boolean; parent_email?: string | null; asked_at?: string | null; required_from?: string;
-}
-export interface ParentConsentView {
-  username: string; status: 'pending' | 'approved' | 'declined' | 'withdrawn' | 'not_parent'; verified: boolean;
-  decided_at?: string | null; notice: { version: string; keep: string[]; why: string[]; never: string[] };
-}
-
 export interface Me {
   user_id: number;
   username: string;
@@ -505,12 +502,13 @@ export class OutstagramAPI {
     const r = await fetch(`${API_BASE_URL}/auth/supabase`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+      body: JSON.stringify({ auth_code: code, code_verifier: verifier, date_of_birth: adultDob() }),
     });
     if (!r.ok) {
       let detail = tr('Sign-in failed, please try again');
-      try { const j = await r.json(); if (typeof j.detail === 'string') detail = j.detail; } catch { /* not JSON */ }
-      throw new Error(detail);
+      let code = '';
+      try { const j = await r.json(); detail = typeof j.detail === 'string' ? j.detail : j.detail?.message ?? detail; code = j.detail?.code ?? ''; } catch { /* not JSON */ }
+      throw new CodeError(detail, code);
     }
     const data = (await r.json()) as AuthResponse;
     this.setAuthToken(data);
@@ -527,11 +525,13 @@ export class OutstagramAPI {
     });
     if (!r.ok) {
       let detail = tr('Request failed ({p0})', { p0: r.status });
+      let code = '';
       try {
         const j = await r.json();
+        code = j.detail?.code ?? '';
         detail = typeof j.detail === 'string' ? j.detail : (j.detail?.message ?? (Array.isArray(j.detail) ? j.detail[0]?.msg : detail));
       } catch { /* not JSON */ }
-      throw new Error(detail);
+      throw new CodeError(detail, code);
     }
     return r.status === 204 ? null : ((await r.json()) as T);
   }
@@ -541,7 +541,7 @@ export class OutstagramAPI {
   }
 
   static async emailCodeSignIn(email: string, code: string): Promise<AuthResponse> {
-    const data = (await this.json<AuthResponse>('/auth/email/verify', { email: email.trim().toLowerCase(), code }))!;
+    const data = (await this.json<AuthResponse>('/auth/email/verify', { email: email.trim().toLowerCase(), code, date_of_birth: adultDob() }))!;
     this.setAuthToken(data);
     return data;
   }
@@ -549,7 +549,7 @@ export class OutstagramAPI {
   /** Magic link from the code email: signs in (a forgot-password link also returns reset_token), or for a
    * change-email link, changes that account's email without signing in. */
   static async emailLinkSignIn(link: { token_hash?: string; access_token?: string }): Promise<EmailLinkResult> {
-    const data = (await this.json<EmailLinkResult>('/auth/email/link', link))!;
+    const data = (await this.json<EmailLinkResult>('/auth/email/link', { ...link, date_of_birth: adultDob() }))!;
     if (data.access_token) this.setAuthToken(data);
     return data;
   }
@@ -575,27 +575,6 @@ export class OutstagramAPI {
   static async getMe(): Promise<Me> {
     const r = await fetchWithHandling(`${API_BASE_URL}/me`, { headers: this.getAuthHeaders() });
     return (await handleResponse<Me>(r))!;
-  }
-
-  /** Under 18: whether a parent was asked, and their answer. */
-  static async myParentConsent(): Promise<MyParentConsent> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/me/parent-consent`, { headers: this.getAuthHeaders() });
-    return (await handleResponse<MyParentConsent>(r))!;
-  }
-
-  static async askParent(email: string): Promise<MyParentConsent> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/me/parent-consent`, {
-      method: 'POST', headers: { ...this.getAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ parent_email: email }),
-    });
-    return (await handleResponse<MyParentConsent>(r))!;
-  }
-
-  /** The parent's page: no action = read it, else the parent's answer. No sign-in; the token is the key. */
-  static async parentConsent(token: string, action?: string, adult = false): Promise<ParentConsentView> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/parent-consent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, action, adult }),
-    });
-    return (await handleResponse<ParentConsentView>(r))!;
   }
 
   /** Answers needs_birth_date (once; later changes go through support). */

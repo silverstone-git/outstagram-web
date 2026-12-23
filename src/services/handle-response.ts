@@ -1,6 +1,7 @@
 
 import { OutstagramAPI } from './api';
 import { tr } from '../lib/tr';
+import { studyOnly } from '../lib/age';
 
 // Create a custom event dispatcher
 const dispatchSessionExpiredEvent = () => {
@@ -58,6 +59,10 @@ function withCurrentToken(options?: RequestInit): RequestInit | undefined {
 /** fetch + session upkeep: refreshes the access token when it is about to expire, and once more after a
  * 401 (then retries). Only a failed refresh signs the user out. */
 export async function fetchWithHandling(url: string, options?: RequestInit): Promise<Response> {
+  // Under 18, no account: content comes in, nothing about them goes out (translated text is a lookup by question id).
+  if ((options?.method ?? 'GET') !== 'GET' && !url.endsWith('/i18n/questions') && studyOnly() && !OutstagramAPI.getAuthToken()) {
+    throw new Error(tr('This needs an account, and accounts are for people aged 18 or over.'));
+  }
   if (OutstagramAPI.hasRefreshToken()) {
     const ttl = OutstagramAPI.accessTokenTtl();
     if (ttl == null || ttl < 120) await OutstagramAPI.refreshSession();

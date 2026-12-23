@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { API_BASE_URL, OutstagramAPI } from '../../services/api';
 import { fetchWithHandling, handleResponse } from '../../services/handle-response';
 import { tr } from '../../lib/tr';
+import { studyOnly } from '../../lib/age';
 
 export type FocusKind = 'focus' | 'short' | 'long' | 'custom';
 export interface FocusSettings { focus: number; short: number; long: number; longEvery: number }
@@ -94,7 +95,7 @@ function finish(minutes: number, rang: boolean) {
   const next = rang ? nextAfter(s.kind, done, settings) : 'focus';
   if (rang) finished = { kind: s.kind, next };
   set({ ...IDLE, done, next });
-  if (minutes >= 1) {
+  if (minutes >= 1 && !studyOnly()) {
     write(QUEUE, [...read<Block[]>(QUEUE, []), {
       client_id: s.id || newId(), kind: s.kind === 'focus' ? 'focus' : 'break', minutes,
       started_at: new Date(s.startedAt).toISOString(), ...(s.label ? { label: s.label } : {}),

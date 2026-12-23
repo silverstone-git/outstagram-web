@@ -6,10 +6,12 @@ import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BrandMark } from './Brand';
-import { OutstagramAPI } from '../services/api';
+import { CodeError, OutstagramAPI } from '../services/api';
 import type { User as ApiUser } from '../services/api';
 import { pageHref, type EmailLink } from '../features/public/routes';
 import { tr } from '../lib/tr';
+import { AskAge } from './BirthDate';
+import { mustAskAge } from '../lib/age';
 
 interface Props {
   link: EmailLink;
@@ -29,11 +31,13 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
   const [state, setState] = useState<State>(link.error ? { kind: 'error', message: link.error } : { kind: 'ready' });
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
+  const [ask, setAsk] = useState<'before' | 'after' | null>(null); // after = the link is used up, so ask for a new one
 
   // Leave the link's URL so a refresh or Back doesn't reuse it.
   const clearUrl = () => window.history.replaceState(null, '', pageHref(''));
 
-  const go = async () => {
+  const go = () => { if (mustAskAge()) setAsk('before'); else void use(); };
+  const use = async () => {
     setState({ kind: 'busy' });
     try {
       const r = await OutstagramAPI.emailLinkSignIn({ token_hash: link.token_hash, access_token: link.access_token });
@@ -48,6 +52,7 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
         onSignedIn(r.user);
       }
     } catch (e) {
+      if (e instanceof CodeError && e.code === 'age_needed') setAsk('after');
       setState({ kind: 'error', message: (e as Error).message });
     }
   };
@@ -129,6 +134,7 @@ export function EmailLinkPage({ link, onSignedIn }: Props) {
           )}
         </Card>
       </div>
+      {ask && <AskAge onClose={() => setAsk(null)} then={() => { setAsk(null); if (ask === 'before') void use(); else window.location.href = `${pageHref('')}?login`; }} />}
     </div>
   );
 }

@@ -29,7 +29,7 @@ const faqs = [
   [t_('Can I use it on my phone?'), t_('Yes. The web version works in any modern mobile browser, and there is an Android app you can download from the "Use it anywhere" section above. The iOS app is in the works.')],
 ];
 
-export function Landing({ onStart }: { onStart: () => void }) {
+export function Landing({ onStart, onUnder18 }: { onStart: () => void; onUnder18?: () => void }) {
   const bank = useBankSize();
   const [theme] = useTheme();
   return (
@@ -62,6 +62,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
               <a href="#how">{tr('See how it works')}</a>
             </Button>
           </div>
+          {onUnder18 && <button type="button" onClick={onUnder18} data-testid="under-18" className="mt-4 text-sm font-medium text-primary hover:underline">{tr('Under 18? Study without an account')}</button>}
           <p className="mt-6 text-sm text-muted-foreground">
             {tr('PG physics (GATE, CSIR NET, TIFR) · JEE · NEET · CUET · CBSE')}
           </p>
