@@ -112,7 +112,7 @@ function Profile({ user, onLogout, onNavigateToPost, onUserUpdated }: ProfilePro
           <div className="relative inline-block">
             <label className={social ? 'cursor-pointer' : ''} aria-label={tr('Change profile photo')}>
               <Avatar className={`w-24 h-24 md:w-36 md:h-36 ring-4 ring-primary/30 ${photoBusy ? 'opacity-50' : ''}`}>
-                <AvatarImage src={photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} />
+                <AvatarImage src={photo || undefined} />
                 <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               {social && <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center">

@@ -209,7 +209,7 @@ export function PostView({ postId, onBack }: PostViewProps) {
               {comments.map(comment => (
                 <li key={comment.comment_id} className="group flex items-start gap-2">
                   <Avatar className="w-8 h-8 shrink-0">
-                    <AvatarImage src={comment.author_avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.author ?? comment.author_user_id}`} />
+                    <AvatarImage src={comment.author_avatar_url || undefined} />
                     <AvatarFallback>{(comment.author ?? '?').charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <p className="min-w-0 flex-1 break-words">
