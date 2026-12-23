@@ -1,29 +1,38 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Layers, Loader2, PartyPopper } from 'lucide-react';
 import { toast } from 'sonner';
+import { EquationZone } from './EquationPicker';
 import { ExamAPI } from './examApi';
 import { Latex } from './Latex';
-import type { ShuffledQuestion, UserAnswer } from './types';
+import type { ExamResult, ShuffledQuestion, UserAnswer } from './types';
 import { MeAPI, utc } from '../me/meApi';
+import { studyOnly } from '../../lib/age';
 import { tr } from '../../lib/tr';
+import * as device from './deviceStudy';
 
 /** Mistake flashcards on the web, same deck as the app (outstagram_mobile lib/features/exams/flashcards.dart): the
  *  questions you got wrong in your recent saved attempts, scheduled by the server's recall cards (Leitner boxes,
  *  GET /me/recall). "Got it" moves a card up a box, "Again" sends it back. The app's one-time /me/recall/import
- *  only uploads its old local progress, so the web never needs it. */
-interface Card { q: ShuffledQuestion; a: UserAnswer; exam: string }
+ *  only uploads its old local progress, so the web never needs it. Without an account both the results and the
+ *  schedule are this browser's (deviceStudy.ts). */
+export interface Card { q: ShuffledQuestion; a: UserAnswer; exam: string }
 
 const ATTEMPTS = 15;
 const PER_SESSION = 20;
 const attempted = (a: UserAnswer) => a.selectedOptionLabel != null || !!a.selectedOptionLabels?.length || !!a.enteredAnswer;
 
-async function loadDeck(): Promise<{ due: Card[]; total: number; learnt: number }> {
-  const [list, recall] = await Promise.all([ExamAPI.attempts(1), MeAPI.questionCards()]);
-  const details = await Promise.all(list.slice(0, ATTEMPTS).map((s) => ExamAPI.attempt(s.attempt_id).catch(() => null)));
+/** Cards from the results kept in this browser: missed questions, newest first. */
+export function deviceDeck(): { due: Card[]; total: number; learnt: number } {
+  const all = missed(device.savedResults().map((s) => s.result)), slots = device.schedule(), now = Date.now();
+  const learnt = all.filter((c) => device.isLearnt(slots[c.q.id]?.box ?? 0)).length;
+  const due = all.filter((c) => { const s = slots[c.q.id]; return !s || (!device.isLearnt(s.box) && s.due <= now); });
+  return { due, total: all.length, learnt };
+}
+
+function missed(results: (ExamResult | undefined)[]): Card[] {
   const seen = new Set<string>();
   const all: Card[] = [];
-  for (const d of details) {
-    const r = d?.result;
+  for (const r of results) {
     if (!r) continue;
     const byId = new Map(r.originalQuestions.map((q) => [q.id, q]));
     for (const a of r.answers) {
@@ -34,6 +43,14 @@ async function loadDeck(): Promise<{ due: Card[]; total: number; learnt: number 
       all.push({ q, a, exam: r.examName });
     }
   }
+  return all;
+}
+
+async function loadDeck(): Promise<{ due: Card[]; total: number; learnt: number }> {
+  if (studyOnly()) { const d = deviceDeck(); return { ...d, due: d.due.slice(0, PER_SESSION) }; }
+  const [list, recall] = await Promise.all([ExamAPI.attempts(1), MeAPI.questionCards()]);
+  const details = await Promise.all(list.slice(0, ATTEMPTS).map((s) => ExamAPI.attempt(s.attempt_id).catch(() => null)));
+  const all = missed(details.map((d) => d?.result));
   const cards = new Map(recall.cards.map((c) => [c.ref, c]));
   const now = Date.now();
   let learnt = 0;
@@ -77,6 +94,10 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
     if (gotIt) setDone((d) => d + 1);
     setShown(false);
     window.scrollTo({ top: 0 });
+    if (studyOnly()) {
+      try { device.gradeQuestion(c.q.id, gotIt ? 'good' : 'again'); } catch { toast.error(tr('Your browser is out of space.')); }
+      return;
+    }
     MeAPI.gradeQuestion(gotIt ? 'good' : 'again', { question_id: c.q.id })
       .catch(() => toast.error(tr('Could not save that grade. Check your connection.')));
   };
@@ -95,7 +116,7 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
   return (
     <div className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4" data-testid="question-cards-screen">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="w-4 h-4" />{tr('Review')}
+        <ArrowLeft className="w-4 h-4" />{studyOnly() ? tr('Study') : tr('Review')}
       </button>
       <header>
         <h1 className="text-2xl font-bold text-primary">{tr('Mistake flashcards')}</h1>
@@ -119,7 +140,7 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
               </div>
               <div className="rounded-2xl border border-border bg-card p-5 space-y-4" data-testid="question-card">
                 <p className="text-xs text-muted-foreground truncate">{c.exam}{c.q.topic ? ` · ${c.q.topic}` : ''}</p>
-                <div className="leading-relaxed"><Latex>{c.q.question}</Latex></div>
+                <EquationZone className="leading-relaxed" meta={{ source: 'question', question_id: c.q.id }}><Latex>{c.q.question}</Latex></EquationZone>
                 {c.q.type !== 'NAT' && (c.q.options?.length ?? 0) > 0 && (
                   <ol className="space-y-1.5">
                     {c.q.options!.map((o, i) => (
@@ -141,7 +162,7 @@ export function QuestionCards({ onBack }: { onBack: () => void }) {
                       <div className="text-sm font-medium"><Latex>{answerText(c.q) || '—'}</Latex></div>
                     </div>
                     {c.q.explanation?.trim() && (
-                      <div className="rounded-xl bg-secondary/60 p-3 text-sm leading-relaxed"><Latex>{c.q.explanation}</Latex></div>
+                      <EquationZone className="rounded-xl bg-secondary/60 p-3 text-sm leading-relaxed" meta={{ source: 'explanation', question_id: c.q.id }}><Latex>{c.q.explanation}</Latex></EquationZone>
                     )}
                   </div>
                 )}

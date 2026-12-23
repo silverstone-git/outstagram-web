@@ -35,9 +35,10 @@ export const studyOnlyTeen = (): boolean => studyOnly() && ageAtLeast(13, get(UN
 export function enterStudyOnly(dob: string): void { put(ADULT, null); put(KNOWN, null); put(UNDER, dob); }
 
 /** Someone else uses this browser now (or they turned 18): forget the birth date and everything saved with it. */
-export function leaveStudyOnly(): void { for (const k of [UNDER, GUEST_PREFS, GUEST_RESULTS]) put(k, null); }
+export function leaveStudyOnly(): void { for (const k of [UNDER, GUEST_PREFS, GUEST_RESULTS, GUEST_SCHEDULE, GUEST_EQUATIONS, GUEST_DAYS]) put(k, null); }
 
-export const GUEST_PREFS = 'guest_prefs', GUEST_RESULTS = 'guest_results';
+export const GUEST_PREFS = 'guest_prefs', GUEST_RESULTS = 'guest_results',
+  GUEST_SCHEDULE = 'guest_card_schedule', GUEST_EQUATIONS = 'guest_equations', GUEST_DAYS = 'guest_study_days'; // exams/deviceStudy.ts
 
 export const rememberAdult = (dob: string): void => put(ADULT, JSON.stringify({ dob, at: Date.now() }));
 /** The birth date an adult just gave, for the request that may create their account. */
