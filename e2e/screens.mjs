@@ -145,6 +145,7 @@ const screens = [
   ['landing-hindi', false, async (p) => { await p.evaluate(() => localStorage.setItem('ui_lang', 'hi')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(300); }],
   ['profile-tamil', true, async (p) => { await nav('Profile')(p); await p.evaluate(() => localStorage.setItem('ui_lang', 'ta')); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(500); }],
   ['exams', true, nav('Exams')],
+  ['exam-picker', true, async (p) => { await nav('Exams')(p); await p.getByRole('button', { name: /Preparing for/ }).click({ timeout: 5000 }); for (const c of [9, 8, 7, 6]) await p.getByText(`Class ${c}`, { exact: true }).first().waitFor({ timeout: 5000 }); await p.waitForTimeout(400); }],
   // Learning path (2026-12-21): units of chapter nodes, a chapter sheet, then a 5-question lesson
   ['exams-path', true, async (p) => { await nav('Exams')(p); await p.getByTestId('learning-path').getByTestId('unit-0').waitFor(); }],
   ['exams-review', true, nav('Exams')],
