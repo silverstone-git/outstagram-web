@@ -439,11 +439,11 @@ const screens = [
     if (!(await p.locator('.stream-dot').count())) throw new Error('no streaming dot');
     await p.getByTestId('chat-jump').click();
     await p.waitForTimeout(1500);
-    q = await pos();
-    if (q.gap > 40) throw new Error(`jump to bottom did not follow the stream: ${JSON.stringify(q)}`);
+    // each new line is below the view for a moment before the view follows: look for up to 2 s, not once
+    const atEnd = async () => { for (let i = 0; i < 25; i++) { q = await pos(); if (q.gap <= 40) return true; await p.waitForTimeout(80); } return false; };
+    if (!(await atEnd())) throw new Error(`jump to bottom did not follow the stream: ${JSON.stringify(q)}`);
     await p.getByText('Paragraph 45:', { exact: false }).waitFor();
-    q = await pos();
-    if (q.gap > 40) throw new Error(`stopped following: ${JSON.stringify(q)}`);
+    if (!(await atEnd())) throw new Error(`stopped following: ${JSON.stringify(q)}`);
   }],
   ['exam-chat-favourite', true, async (p) => {
     await answerAndSubmit(p);
