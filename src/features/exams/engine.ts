@@ -63,13 +63,17 @@ export const normalizeExamConfig = (config: ExamConfig): ExamConfig => {
   return { ...config, sections: [normalizedSection] };
 };
 
+/** The option is (part of) the right answer. An official key can accept several options of an MCQ: any one of them is right. */
+export const isRightOption = (q: Pick<Question, 'type' | 'answer_label' | 'answer_labels'>, label: number | null | undefined): boolean =>
+  label != null && ((q.type || 'MCQ') === 'MSQ' || q.answer_labels?.length ? !!q.answer_labels?.includes(label) : q.answer_label === label);
+
 export const isQuestionCorrect = (
   question: Question,
   answer: { selectedOptionLabel?: number | null; selectedOptionLabels?: number[]; enteredAnswer?: string },
 ): boolean => {
   switch (question.type || 'MCQ') {
     case 'MCQ':
-      return answer.selectedOptionLabel === question.answer_label;
+      return isRightOption(question, answer.selectedOptionLabel);
     case 'MSQ': {
       if (!answer.selectedOptionLabels || !question.answer_labels) return false;
       const u = [...answer.selectedOptionLabels].sort();
