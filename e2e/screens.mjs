@@ -390,7 +390,7 @@ const screens = [
   ['pyq-question', true, async (p) => {
     await nav('Exams')(p);
     await p.getByRole('tab', { name: /Past papers/ }).click();
-    await p.getByRole('button', { name: /GATE Physics 2010/ }).click();
+    await p.getByRole('button', { name: /^GATE Physics 2010/ }).click();
     await p.getByText('Laplace transform', { exact: false }).first().waitFor();
   }],
   ['exam-chat', true, async (p) => {
