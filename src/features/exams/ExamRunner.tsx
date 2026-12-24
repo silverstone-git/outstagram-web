@@ -144,7 +144,7 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-sm">Q{idx + 1}<span className="text-muted-foreground font-normal">/{questions.length}</span></span>
           {section && config.sections!.length > 1 && <Badge variant="secondary">{section.name}</Badge>}
-          <Badge variant="outline">{type === 'MSQ' ? 'Multiple select' : type === 'NAT' ? tr('Numerical') : tr('Single choice')}</Badge>
+          <Badge variant="outline">{type === 'MSQ' ? 'Multiple select' : type === 'NAT' ? tr('Numerical') : type === 'SUBJECTIVE' ? tr('Written answer') : tr('Single choice')}</Badge>
           {section && <span className="text-muted-foreground">+{Number(section.marking.positive.toFixed(2))}{section.marking.negative ? ` / −${Number(section.marking.negative.toFixed(2))}` : ''}</span>}
           {canSwitch && (
             <button type="button" data-testid="question-language" onClick={() => setQLang(qLang === 'en' ? null : 'en')}
@@ -168,7 +168,16 @@ export function ExamRunner({ config: raw, onFinish, onQuit }: {
           <StemFigures q={q} />
         </div>
 
-        {type === 'NAT' ? (
+        {type === 'SUBJECTIVE' ? (
+          <label className="block space-y-2">
+            <span className="text-sm text-muted-foreground">{tr('Your answer. You can also write it on paper; the official answer comes after you finish.')}</span>
+            <textarea
+              rows={7} maxLength={8000} value={a.text ?? ''} onChange={(e) => setA({ text: e.target.value })} data-testid="written-input"
+              className="w-full rounded-lg bg-input-background border border-border px-4 py-3 text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary"
+              placeholder={tr('Write your steps here')}
+            />
+          </label>
+        ) : type === 'NAT' ? (
           <label className="block space-y-2">
             <span className="text-sm text-muted-foreground">{tr('Your numerical answer')}</span>
             <input

@@ -104,6 +104,7 @@ export const prepareQuestions = (config: ExamConfig): ShuffledQuestion[] => {
     all.push(...qs.map((q, idx) => ({
       ...q,
       id: q.id || `${section.id}-q-${idx}`,
+      ...(q.type === 'SUBJECTIVE' ? { marks: q.marks ?? section.marking.positive } : {}),
       shuffledOptions: q.options && config.settings?.shuffleOptions ? shuffleArray(q.options) : [...(q.options || [])],
     }) as ShuffledQuestion));
   });
@@ -114,8 +115,11 @@ export const prepareQuestions = (config: ExamConfig): ShuffledQuestion[] => {
 export const sectionOf = (config: ExamConfig, questionId: string): ExamSection | undefined =>
   config.sections?.find((s) => s.questions.some((q) => q.id === questionId));
 
+/** Written answers have no right or wrong the app can tell: they stay out of the score, the accuracy and the mistakes. */
+export const autoScored = <T extends Pick<Question, 'type'>>(questions: T[]): T[] => questions.filter((q) => q.type !== 'SUBJECTIVE');
+
 export const maxScore = (config: ExamConfig, questions: ShuffledQuestion[]): number =>
-  questions.reduce((sum, q) => sum + (sectionOf(config, q.id)?.marking.positive ?? 1), 0);
+  autoScored(questions).reduce((sum, q) => sum + (sectionOf(config, q.id)?.marking.positive ?? 1), 0);
 
 const generateSwot = (r: ExamResult): SWOTAnalysis => {
   const swot: SWOTAnalysis = { strengths: [], weaknesses: [], opportunities: [], threats: [] };
@@ -124,7 +128,7 @@ const generateSwot = (r: ExamResult): SWOTAnalysis => {
   const avg = r.totalQuestions > 0 ? r.totalTimeTaken / r.totalQuestions : 0;
   topics.forEach((topic) => {
     const acc = (r.accuracyPerTopic[topic] || 0) * 100;
-    const n = r.originalQuestions.filter((q) => q.topic === topic).length;
+    const n = autoScored(r.originalQuestions).filter((q) => q.topic === topic).length;
     const perQ = n > 0 ? (r.timePerTopic[topic] || 0) / n : 0;
     const high = acc >= 80, low = acc <= 50, fast = perQ < avg, slow = perQ > avg * 1.5;
     if (high && fast) swot.strengths.push(`${topic}: Mastered. High accuracy with excellent pace.`);
@@ -141,10 +145,11 @@ const generateSwot = (r: ExamResult): SWOTAnalysis => {
 
 /** Pariksha's scoring: per-section marking, negative marks, and maxAttempts caps. */
 export const scoreExam = (
-  config: ExamConfig, questions: ShuffledQuestion[], answers: Record<string, DraftAnswer>,
+  config: ExamConfig, all: ShuffledQuestion[], answers: Record<string, DraftAnswer>,
   questionTimers: Record<string, number>, startedAt: number,
 ): ExamResult => {
-  const processed: UserAnswer[] = questions.map((q) => {
+  const questions = autoScored(all);
+  const processed: UserAnswer[] = all.map((q) => {
     const a = answers[q.id] || {};
     return {
       questionId: q.id, type: q.type || 'MCQ',
@@ -158,7 +163,7 @@ export const scoreExam = (
   const sectionScores: Record<string, number> = {};
   config.sections?.forEach((section) => {
     let score = 0, correct = 0, attempted = 0;
-    const ids = new Set(section.questions.map((q) => q.id));
+    const ids = new Set(autoScored(section.questions).map((q) => q.id));
     processed.filter((p) => ids.has(p.questionId)).forEach((p) => {
       const tried = p.selectedOptionLabel != null || (p.selectedOptionLabels?.length ?? 0) > 0 || (p.enteredAnswer !== undefined && p.enteredAnswer !== '');
       if (!tried) return;
@@ -183,7 +188,7 @@ export const scoreExam = (
     totalQuestions: questions.length, correctAnswers: totalCorrect, incorrectAnswers: questions.length - totalCorrect,
     accuracy: questions.length ? (totalCorrect / questions.length) * 100 : 0,
     totalTimeTaken: (Date.now() - startedAt) / 1000, timePerTopic, accuracyPerTopic, answers: processed,
-    originalQuestions: questions, sectionScores, originalConfig: config,
+    originalQuestions: all, sectionScores, originalConfig: config,
     swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] },
   };
   result.swot = generateSwot(result);

@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import markUrl from '../../assets/brand/mark.svg';
 import type { ExamResult, UserAnswer } from './types';
+import { autoScored } from './engine';
 import { tr } from '../../lib/tr';
 
 /** The same card the Android app shares (lib/features/exams/result_card.dart): 4:5, laid out at 360×450
@@ -32,8 +33,9 @@ interface ResultSummary {
 
 function summarize(r: ExamResult, maxScore: number): ResultSummary {
   const byId = new Map(r.answers.map((a) => [a.questionId, a]));
-  const total = r.originalQuestions.length;
-  const skipped = r.originalQuestions.filter((q) => !attempted(byId.get(q.id))).length;
+  const scored = autoScored(r.originalQuestions);
+  const total = scored.length;
+  const skipped = scored.filter((q) => !attempted(byId.get(q.id))).length;
   const pct = maxScore > 0 ? Math.min(1, Math.max(0, r.score / maxScore)) : r.accuracy / 100;
   const percent = Math.round(pct * 100);
   const bestTopics = Object.entries(r.accuracyPerTopic).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);

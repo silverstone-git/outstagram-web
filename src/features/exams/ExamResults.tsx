@@ -7,7 +7,9 @@ import { Latex } from './Latex';
 import { OptionBody, StemFigures } from './figures';
 import { QuestionChat } from './QuestionChat';
 import type { ExamResult, ShuffledQuestion, UserAnswer } from './types';
-import { formatTime, isRightOption } from './engine';
+import { autoScored, formatTime, isRightOption } from './engine';
+import { WrittenAnswer } from './WrittenAnswer';
+import { isWritten, loadWrittenMarks, saveWrittenMarks } from './written';
 import type { FavoriteEquation, Quota } from './examApi';
 import { EquationZone, focusEquation, type EquationSource } from './EquationPicker';
 import { ResultCardDialog } from './ResultCard';
@@ -18,7 +20,7 @@ import { studyOnly, studyOnlyTeen } from '../../lib/age';
 import { AskOtherAI } from './AskOtherAI';
 import { fmtAnswer } from './format';
 
-type Filter = 'all' | 'wrong' | 'skipped' | 'flagged';
+type Filter = 'all' | 'written' | 'wrong' | 'skipped' | 'flagged';
 const attempted = (a?: UserAnswer) =>
   !!a && (a.selectedOptionLabel != null || (a.selectedOptionLabels?.length ?? 0) > 0 || (a.enteredAnswer ?? '') !== '');
 
@@ -82,13 +84,24 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
   }, [focus]);
   const eq = (q: ShuffledQuestion, source: 'question' | 'option' | 'explanation') => (): EquationSource => ({
     source, attempt_id: attemptId, question_id: q.id, context: String(q.question ?? '').slice(0, 300), skill: null, message_id: null, post_id: null });
-  const skipped = result.originalQuestions.filter((q) => !attempted(byId.get(q.id))).length;
-  const wrong = result.originalQuestions.length - result.correctAnswers - skipped;
+  const scored = autoScored(result.originalQuestions);
+  const written = result.originalQuestions.filter(isWritten);
+  const marksKey = attemptId ?? result.id;
+  const [marks, setMarks] = useState<Record<string, number>>(() => ({ ...loadWrittenMarks(result.id), ...loadWrittenMarks(marksKey) }));
+  const setMark = (id: string, m: number | undefined) => setMarks((old) => {
+    const next = { ...old };
+    if (m == null) delete next[id]; else next[id] = m;
+    saveWrittenMarks(marksKey, next);
+    return next;
+  });
+  const skipped = scored.filter((q) => !attempted(byId.get(q.id))).length;
+  const wrong = scored.length - result.correctAnswers - skipped;
   const topics = Object.entries(result.accuracyPerTopic).sort((a, b) => a[1] - b[1]);
-  const list = result.originalQuestions.map((q, i) => ({ q, i, a: byId.get(q.id) })).filter(({ a }) =>
-    filter === 'all' ? true : filter === 'wrong' ? attempted(a) && !a!.isCorrect : filter === 'skipped' ? !attempted(a) : !!a?.isFlagged);
+  const list = result.originalQuestions.map((q, i) => ({ q, i, a: byId.get(q.id) })).filter(({ q, a }) =>
+    filter === 'all' ? true : filter === 'written' ? isWritten(q) : filter === 'flagged' ? !!a?.isFlagged
+      : !isWritten(q) && (filter === 'wrong' ? attempted(a) && !a!.isCorrect : !attempted(a)));
   const pct = maxScore > 0 ? Math.max(0, (result.score / maxScore) * 100) : result.accuracy;
-  const mistakes = result.originalQuestions.filter((q) => !byId.get(q.id)?.isCorrect);
+  const mistakes = scored.filter((q) => !byId.get(q.id)?.isCorrect);
   const todo = mistakes.filter((q) => !seen.has(q.id));
   const continueReview = () => {
     const q = todo[0];
@@ -125,6 +138,13 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
             <Stat icon={<Minus className="w-4 h-4 text-muted-foreground" />} label={tr('Skipped')} value={skipped} />
             <Stat icon={<Clock className="w-4 h-4 text-accent" />} label={tr('Time')} value={formatTime(result.totalTimeTaken)} />
           </div>
+          {written.length > 0 && (
+            <button type="button" data-testid="written-total" onClick={() => setFilter('written')}
+              className="mt-2 w-full rounded-lg border border-border bg-card/70 p-2 text-left text-sm state">
+              <span className="block text-xs text-muted-foreground">{tr('Written answers ({n} of {total} marked)', { n: written.filter((q) => marks[q.id] != null).length, total: written.length })}</span>
+              <span className="font-semibold tabular-nums">{written.reduce((s, q) => s + (marks[q.id] ?? 0), 0)} / {written.reduce((s, q) => s + (q.marks ?? 1), 0)}</span>
+            </button>
+          )}
         </section>
 
         {topics.length > 1 && (
@@ -145,7 +165,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
             {onRetake && <Button size="sm" variant="ghost" onClick={onRetake}><RotateCcw className="w-4 h-4" /> {tr('Retake')}</Button>}
           </div>
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="tablist">
-            {([['all', 'All'], ['wrong', tr('Wrong ({wrong})', { wrong })], ['skipped', tr('Skipped ({skipped})', { skipped })], ['flagged', 'Flagged']] as [Filter, string][]).map(([f, label]) => (
+            {([['all', 'All'], ['wrong', tr('Wrong ({wrong})', { wrong })], ['skipped', tr('Skipped ({skipped})', { skipped })], ...(written.length ? [['written', tr('Written ({n})', { n: written.length })]] : []), ['flagged', 'Flagged']] as [Filter, string][]).map(([f, label]) => (
               <button key={f} role="tab" aria-selected={filter === f} type="button" onClick={() => setFilter(f)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs border ${filter === f ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card'}`}>{label}</button>
             ))}
@@ -174,7 +194,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
           )}
           {list.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">{tr('Nothing here.')}</p>}
           {list.map(({ q, i, a }) => {
-            const status = !attempted(a) ? 'skipped' : a!.isCorrect ? 'correct' : 'wrong';
+            const status = isWritten(q) ? 'written' : !attempted(a) ? 'skipped' : a!.isCorrect ? 'correct' : 'wrong';
             const isOpen = open === q.id;
             return (
               <article key={q.id} data-q={q.id} className="rounded-xl border border-border bg-card overflow-hidden">
@@ -223,6 +243,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                         </div>
                       );
                     })()}
+                    {isWritten(q) && <WrittenAnswer q={q} a={a} lang={lang} mark={marks[q.id]} onMark={(m) => setMark(q.id, m)} onQuota={onQuota} />}
                     {(q.type || 'MCQ') === 'NAT' && (
                       <p className="text-xs"><span className="text-muted-foreground">Answer:</span> {correctText(q)} · <span className="text-muted-foreground">yours:</span> {a?.enteredAnswer || '—'}</p>
                     )}
@@ -249,7 +270,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                           {explanation && (
                             <div className="rounded-lg bg-secondary/50 p-3" data-testid="explanation">
                               <p className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground mb-1">
-                                <span>{tr('Explanation')}</span>{marker('explanation')}
+                                <span>{isWritten(q) ? tr('Official answer, with marks for each step') : tr('Explanation')}</span>{marker('explanation')}
                               </p>
                               <EquationZone meta={eq(q, 'explanation')}><Latex>{explanation}</Latex></EquationZone>
                             </div>
@@ -269,7 +290,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                       </Button>
                     )}
                 {askOther && status !== 'correct' && <AskOtherAI q={q} a={a} lang={lang} />}
-                {!guest && <Button className="w-full h-11" variant={status === 'correct' ? 'secondary' : 'default'} onClick={() => { setCoachFor(null); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
+                {!guest && <Button className="w-full h-11" variant={status === 'correct' || status === 'written' ? 'secondary' : 'default'} onClick={() => { setCoachFor(null); setChatFor(q); setAsked((s) => new Set(s).add(q.id)); }}>
                       <MessageCircle className="w-4 h-4" /> {tr('Ask the AI tutor')}
                     </Button>}
                   </div>

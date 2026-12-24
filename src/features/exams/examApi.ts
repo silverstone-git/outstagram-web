@@ -90,6 +90,10 @@ export interface AIOptions {
   context: { passages: number; chars: number; history_turns: number };
   upgrade: { code: string; message: string } | null;
 }
+export interface AnswerCheck {
+  steps: { point: string; marks: number; got: number; why: string }[];
+  score: number; out_of: number; feedback: string; unreadable: string | null; quota?: Quota;
+}
 /** Per-request tutor choices (Pro/Contributor). */
 export interface ChatChoice { model?: string | null; effort?: Effort | null; byok?: ByokConfig | null }
 export interface StreamHandlers {
@@ -156,7 +160,7 @@ export const ExamAPI = {
   },
 
   async pyqPaper(paperId: string): Promise<ExamConfig> {
-    const r = await fetchWithHandling(`${API_BASE_URL}/pyq/papers/${encodeURIComponent(paperId)}`);
+    const r = await fetchWithHandling(`${API_BASE_URL}/pyq/papers/${encodeURIComponent(paperId)}?written=1`);
     const d = await handleResponse<{ paper: PyqPaper; config: ExamConfig }>(r);
     if (!d) throw new Error(tr('Paper not found'));
     return normalizeExamConfig(d.config);
@@ -431,6 +435,19 @@ export const ExamAPI = {
       throw new Error(typeof body?.detail === 'string' ? body.detail : body?.detail?.message ?? tr('The provider refused the key'));
     }
     return ((await r.json()) as { models: string[] }).models;
+  },
+
+  /** AI examiner: marks a written answer against the official marking scheme (Pro / Contributor). Nothing is stored. */
+  async checkAnswer(questionId: string, answer: string, images: string[], lang: string): Promise<AnswerCheck> {
+    const r = await fetchWithHandling(`${API_BASE_URL}/pyq/questions/${encodeURIComponent(questionId)}/check`, {
+      method: 'POST', headers: auth(), body: JSON.stringify({ answer, images, lang }) });
+    await limitCheck(r);
+    if (!r.ok) {
+      const d = (await r.json().catch(() => ({})))?.detail;
+      if (r.status === 429) throw new QuotaError(d?.quota ?? null, d?.message ?? tr('AI prompt limit reached'));
+      throw new Error(r.status < 500 && typeof d === 'string' ? d : tr('The examiner could not be reached. Try again.'));
+    }
+    return (await r.json()) as AnswerCheck;
   },
 
   async quota(): Promise<Quota | null> {

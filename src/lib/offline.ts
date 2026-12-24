@@ -8,7 +8,7 @@ import { fetchQuestionTexts } from './i18n';
 import { tr } from './tr';
 
 const SAVED = 'outstagram-saved-v1'; // the name offline/sw.js looks in
-const paperUrl = (id: string) => `${API_BASE_URL}/pyq/papers/${encodeURIComponent(id)}`;
+const paperUrl = (id: string) => `${API_BASE_URL}/pyq/papers/${encodeURIComponent(id)}?written=1`; // the address the site asks for (examApi.pyqPaper)
 
 export function startOffline(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -39,7 +39,7 @@ const picturesOf = (c: ExamConfig): string[] => [...new Set(questionsOf(c).flatM
 export async function savedPapers(): Promise<Set<string>> {
   if (!canSaveOffline() || !(await caches.has(SAVED))) return new Set();
   const start = `${API_BASE_URL}/pyq/papers/`;
-  return new Set((await (await caches.open(SAVED)).keys()).map((r) => r.url).filter((u) => u.startsWith(start)).map((u) => decodeURIComponent(u.slice(start.length))));
+  return new Set((await (await caches.open(SAVED)).keys()).map((r) => r.url).filter((u) => u.startsWith(start)).map((u) => decodeURIComponent(u.slice(start.length).split('?')[0])));
 }
 
 /** The paper, its pictures and its text in the reader's languages. The paper goes in last: listed = complete. */
