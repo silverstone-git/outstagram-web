@@ -5,8 +5,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 import { notesMe, routes, user } from './fixtures.mjs';
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'; // the fake API also answers sw.js
+const { chromium } = await import('playwright');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '../dist');
@@ -17,7 +18,9 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+let offline = false; // the 'offline' screens: the server and the fake API stop answering
 const server = http.createServer((req, res) => {
+  if (offline) { req.socket.destroy(); return; }
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (!p.startsWith(BASE)) { res.writeHead(404).end(); return; }
   let f = path.join(DIST, p.slice(BASE.length));
@@ -173,6 +176,28 @@ const screens = [
     await p.getByTestId('focus-chip').click(); await p.getByTestId('focus-start').click(); await p.getByTestId('focus-stop').click(); await p.waitForTimeout(300);
     await p.getByRole('button', { name: 'Learn' }).click(); await p.getByTestId('guest-results').scrollIntoViewIfNeeded();
     if (sent.length) throw new Error('sent something: ' + sent.join(', ')); }],
+  ['offline', false, async (p) => { // the site without internet: save a paper, cut the server and the API, open it
+    const sent = await asKid(p);
+    await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 });
+    await p.getByText('Past papers', { exact: true }).first().click();
+    await p.getByTestId('save-gate_2010').click(); await p.locator('[data-testid=save-gate_2010][data-saved=true]').waitFor();
+    await p.waitForTimeout(500);
+    offline = true; await p.context().setOffline(true); await p.reload();
+    await p.getByTestId('offline-note').waitFor(); await p.getByTestId('pyq-papers').waitFor();
+    await p.getByText('Saved. GATE').waitFor({ state: 'hidden' }); await p.screenshot({ path: path.join(OUT, 'offline-home.png') });
+    await p.getByText('GATE Physics 2024', { exact: true }).click(); await p.getByText('Open it once with internet').waitFor(); // never opened
+    await p.getByText('GATE Physics 2010', { exact: true }).click(); await p.getByText('Q1', { exact: false }).first().waitFor();
+    if (await p.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'error').length))) throw new Error('a font is missing offline');
+    if (sent.length) throw new Error('sent something: ' + sent.join(', ')); }],
+  ['offline-result', true, async (p) => { // a result finished without internet reaches the account later
+    await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 }); await startPractice(p);
+    await answerCurrent(p); offline = true; await p.context().setOffline(true);
+    await p.getByRole('button', { name: 'Finish', exact: true }).first().click(); await p.getByRole('button', { name: 'Submit', exact: true }).click();
+    await p.getByText('This result is kept in this browser').waitFor(); await p.screenshot({ path: path.join(OUT, 'offline-result-kept.png') });
+    const got = p.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/exam-attempts'));
+    offline = false; await p.context().setOffline(false); await got;
+    await p.getByText('Saved the results you got while offline.').waitFor();
+    if (await p.evaluate(() => localStorage.getItem('unsent_attempts'))) throw new Error('still waiting to be sent'); }],
   ['guest-revise', false, async (p) => { // flashcards, saved equations and streak live in this browser
     const sent = await asKid(p);
     await p.getByText('Study streak: 0').waitFor();
@@ -513,8 +538,10 @@ for (const [vpName, vp] of Object.entries(viewports)) {
   if (process.env.VP && !process.env.VP.split(',').includes(vpName)) continue; // VP=phone,small to run some sizes
   for (const [name, signedIn, steps] of screens) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // ONLY=a,b to debug some screens
-    const ctx = await browser.newContext({ ...vp, colorScheme: 'dark' });
+    const ctx = await browser.newContext({ ...vp, colorScheme: 'dark', serviceWorkers: name.startsWith('offline') ? 'allow' : 'block' });
+    offline = false;
     await ctx.route(`${API.origin}/**`, (route) => {
+      if (offline) return route.abort('internetdisconnected');
       const u = new URL(route.request().url());
       const key = u.pathname.replace(API.pathname.replace(/\/$/, ''), '') + u.search;
       const hit = routes.find(([m, re]) => m === route.request().method() && re.test(key));

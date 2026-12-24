@@ -116,6 +116,34 @@ const auth = () => OutstagramAPI.getAuthHeaders();
 
 export interface ServerPreset { preset_id: string; name: string; description?: string; group: string; duration_minutes?: number }
 
+const postAttempt = async (body: string) => handleResponse<AttemptSummary>(
+  await fetchWithHandling(`${API_BASE_URL}/exam-attempts`, { method: 'POST', headers: auth(), body }));
+
+// Results finished without internet wait in this browser, for the account that took the test, and are sent later.
+const UNSENT = 'unsent_attempts';
+type Unsent = { user: number; body: string };
+export class KeptForLater extends Error {}
+const me = (): number | null => { try { return JSON.parse(localStorage.getItem('outstagram_user') ?? 'null')?.user_id ?? null; } catch { return null; } };
+const unsent = (): Unsent[] => { try { return JSON.parse(localStorage.getItem(UNSENT) ?? '[]'); } catch { return []; } };
+const putUnsent = (l: Unsent[]) => { if (l.length) localStorage.setItem(UNSENT, JSON.stringify(l)); else localStorage.removeItem(UNSENT); };
+function keepUnsent(body: string): boolean {
+  const user = me();
+  if (user == null) return false;
+  try { putUnsent([...unsent(), { user, body }]); return true; } catch { return false; /* storage full */ }
+}
+let sending: Promise<number> | null = null;
+/** Send the waiting results of the signed-in account; how many arrived. The client_id inside makes a repeat harmless. */
+export function sendUnsent(): Promise<number> {
+  return (sending ??= (async () => {
+    let sent = 0;
+    for (const x of unsent().filter((u) => u.user === me())) {
+      try { await postAttempt(x.body); sent += 1; } catch { break; /* still no internet, or the server is busy: next time */ }
+      putUnsent(unsent().filter((u) => u.body !== x.body));
+    }
+    return sent;
+  })().finally(() => { sending = null; }));
+}
+
 export const ExamAPI = {
   async communityExams(page = 1): Promise<ServerExam[]> {
     const r = await fetchWithHandling(`${API_BASE_URL}/pariksha?page=${page}`);
@@ -159,14 +187,17 @@ export const ExamAPI = {
       result: { ...result, originalConfig: undefined }, // the config duplicates the questions
       client_id: crypto.randomUUID(),
     });
-    const post = async () => handleResponse<AttemptSummary>(
-      await fetchWithHandling(`${API_BASE_URL}/exam-attempts`, { method: 'POST', headers: auth(), body }));
     try {
-      return await post();
+      return await postAttempt(body);
     } catch (e) {
       if (!(e instanceof TypeError)) throw e; // only a network failure is worth one more try
       await new Promise((ok) => setTimeout(ok, 2000));
-      return post();
+      try {
+        return await postAttempt(body);
+      } catch (again) {
+        if (again instanceof TypeError && keepUnsent(body)) throw new KeptForLater();
+        throw again;
+      }
     }
   },
 

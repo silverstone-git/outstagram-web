@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, Crosshair, Clock, FileText, Headphones, History, Layers, Loader2, MessagesSquare, Sigma, Star, Users } from 'lucide-react';
+import { BookOpen, BookOpenCheck, CalendarCheck, ChevronRight, CircleCheck, Crosshair, Clock, Download, FileText, Headphones, History, Layers, Loader2, MessagesSquare, Sigma, Star, Users, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { SavedEquations, TutorHistory } from './TutorLibrary';
 import { StudyPlans } from './StudyPlans';
@@ -8,7 +8,8 @@ import { PRESETS, SUBJECTS } from './engine';
 import { ExamAPI, type ServerPreset, type AttemptSummary, type MisconceptionReport, type PyqPaper, type Quota, type ReviewStatus } from './examApi';
 import type { ServerExam } from './types';
 import { t_, tr, uiLang } from '../../lib/tr';
-import { usePrefs } from '../../lib/i18n';
+import { langFor, usePrefs } from '../../lib/i18n';
+import { canSaveOffline, removePaper, savedPapers, savePaper, useOnline } from '../../lib/offline';
 import { paperFitsTrack, subjectName, trackById, trackOfGroup, trackTitle, type ExamTrack } from './tracks';
 import { TrackPickerDialog } from '../../components/Onboarding';
 import { TutorAnswers } from './TutorAnswers';
@@ -52,9 +53,15 @@ export function ExamsHome({ busy, onStart, onOpenAttempt, section = 'practice', 
   const morePages = useMorePages();
   const track = trackById(usePrefs().exam_track);
   const [picking, setPicking] = useState(false);
+  const online = useOnline();
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-8 space-y-6">
+      {!online && (
+        <p role="status" data-testid="offline-note" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+          <WifiOff className="h-4 w-4 shrink-0 text-primary" />{tr('You\'re offline. Papers you saved and anything you opened here before still work.')}
+        </p>
+      )}
 
       {section === 'practice' && <>
       <button type="button" onClick={() => setPicking(true)} data-testid="track-chip"
@@ -299,6 +306,9 @@ function PastPapers({ busy, onStart, track, onPractice }: { busy: string | null;
   const [all, setPapers] = useState<PyqPaper[] | null>(null);
   const [exam, setExam] = useState<string>('');
   useEffect(() => { ExamAPI.pyqPapers().then(setPapers).catch(() => setPapers([])); }, []);
+  const [saved, setSaved] = useState<Set<string> | null>(null); // null: this browser can't save
+  const reloadSaved = () => { if (canSaveOffline()) savedPapers().then(setSaved).catch(() => {}); };
+  useEffect(reloadSaved, []);
   if (all === null) return <Skeleton />;
   const papers = all.filter((p) => paperFitsTrack(track, p.exam));
   if (papers.length === 0 && track.school) {
@@ -325,21 +335,45 @@ function PastPapers({ busy, onStart, track, onPractice }: { busy: string | null;
         {shown.map((p) => {
           const key = `pyq:${p.id}`;
           return (
-            <li key={p.id}>
+            <li key={p.id} className="flex items-center">
               <button type="button" disabled={!!busy} onClick={() => onStart({ kind: 'pyq', paperId: p.id }, key)}
-                className="w-full flex items-center gap-3 p-3 text-left disabled:opacity-60">
+                className="min-w-0 flex-1 flex items-center gap-3 p-3 text-left disabled:opacity-60">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">{p.title}</p>
                   <p className="text-xs text-muted-foreground">{tr('{p0} questions · {p1}h · {p2}', { p0: p.n_questions, p1: p.duration_minutes / 60, p2: tr(KEY_LABEL[p.key_source]) })}</p>
                 </div>
                 {busy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
               </button>
+              {saved && <SaveOffline paper={p} saved={saved.has(p.id)} onChange={reloadSaved} />}
             </li>
           );
         })}
       </ul>
       <p className="text-[11px] text-muted-foreground">Questions as set in the exam. Unofficial keys come from coaching compilations and may contain errors; official keys replace them as they are added.</p>
     </Section>
+  );
+}
+
+/** Keep a whole paper (with its pictures) in this browser, or let it go again. */
+function SaveOffline({ paper, saved, onChange }: { paper: PyqPaper; saved: boolean; onChange: () => void }) {
+  const prefs = usePrefs();
+  const [busy, setBusy] = useState(false);
+  const label = saved ? tr('Remove the offline copy of {p0}', { p0: paper.title }) : tr('Save {p0} for offline', { p0: paper.title });
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (saved) await removePaper(paper.id);
+      else { await savePaper(paper.id, langFor(prefs, 'exam'), langFor(prefs, 'explain')); toast.success(tr('Saved. {p0} now opens without internet.', { p0: paper.title })); }
+      onChange();
+    } catch {
+      toast.error(!navigator.onLine ? tr('You need internet to save a paper.') : tr('Could not save'));
+    } finally { setBusy(false); }
+  };
+  return (
+    <button type="button" onClick={toggle} disabled={busy} aria-label={label} title={label} data-testid={`save-${paper.id}`} data-saved={saved}
+      className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full state">
+      {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : saved ? <CircleCheck className="h-5 w-5 text-primary" /> : <Download className="h-5 w-5 text-muted-foreground" />}
+    </button>
   );
 }
 
