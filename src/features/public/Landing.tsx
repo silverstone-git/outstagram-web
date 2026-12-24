@@ -206,7 +206,7 @@ function Offline({ onUnder18 }: { onUnder18?: () => void }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm text-muted-foreground">{tr('Offline study is in the Android app.')}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{tr('The website opens past papers and notes you saved or opened before. The Android app also keeps podcasts and scheduled exams.')}</p>
         </div>
       </div>
     </section>

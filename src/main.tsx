@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { initUiLang, useUiLang } from './lib/tr'
+import { startOffline } from './lib/offline'
 
 // /admin/ is the outsie admin panel: its own lazily loaded bundle, gated server-side (OUTSIE_ADMIN_EMAILS).
 const AdminApp = lazy(() => import('./features/admin/AdminApp.tsx'))
@@ -30,3 +31,4 @@ const render = () => createRoot(document.getElementById('root')!).render(
 // the admin panel stays English; the site waits (briefly) for the saved language so it never flashes English
 if (rest === 'admin') render()
 else initUiLang().finally(render)
+if (rest !== 'admin') startOffline()

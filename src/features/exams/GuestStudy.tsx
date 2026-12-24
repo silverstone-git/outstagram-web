@@ -7,6 +7,7 @@ import { BrandLogo } from '../../components/Brand';
 import { TrackPickerDialog } from '../../components/Onboarding';
 import { UnderAgeNote } from '../../components/BirthDate';
 import { leaveStudyOnly } from '../../lib/age';
+import { loadError } from '../../lib/offline';
 import { usePrefs } from '../../lib/i18n';
 import { ThemeToggle } from '../../lib/theme';
 import { tr, uiLang } from '../../lib/tr';
@@ -49,7 +50,7 @@ export function GuestStudy() {
       else if (r.kind === 'server-preset') run(await ExamAPI.buildPreset(r.preset));
       else if (r.kind === 'pyq') run(await ExamAPI.pyqPaper(r.paperId));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Could not load the exam'));
+      toast.error(loadError(e, tr('Could not load the exam')));
     } finally {
       setBusy(null);
     }

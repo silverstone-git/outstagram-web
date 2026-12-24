@@ -15,10 +15,11 @@ import { StreakPage } from './StreakPage';
 import { FocusChip, FocusPage } from '../focus/FocusPage';
 import { MeAPI, type StreakStatus } from '../me/meApi';
 import { ExamResults } from './ExamResults';
-import { ExamAPI, type FavoriteEquation, type Quota } from './examApi';
+import { ExamAPI, KeptForLater, sendUnsent, type FavoriteEquation, type Quota } from './examApi';
 import { generatePracticeExam, generatePresetExam } from './engine';
 import type { ExamConfig, ExamResult } from './types';
 import { tr } from '../../lib/tr';
+import { loadError } from '../../lib/offline';
 
 type View =
   | { name: 'home' }
@@ -52,6 +53,13 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     window.addEventListener('planchange', load);
     return () => window.removeEventListener('planchange', load);
   }, []);
+  // Results finished without internet: sent when it is back
+  useEffect(() => {
+    const send = () => { sendUnsent().then((n) => { if (n) toast.success(tr('Saved the results you got while offline.')); }).catch(() => {}); };
+    send();
+    window.addEventListener('online', send);
+    return () => window.removeEventListener('online', send);
+  }, []);
   useEffect(() => { onImmersive(!PAGES.includes(view.name)); return () => onImmersive(false); }, [view.name, onImmersive]);
 
   const startPath = async (s: PathStart, key: string) => {
@@ -62,7 +70,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
       setView({ name: 'lesson', config, title: s.kind === 'lesson' ? s.title : tr('Checkpoint'), key: Date.now() });
       window.scrollTo({ top: 0 });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Could not load the lesson'));
+      toast.error(loadError(e, tr('Could not load the lesson')));
     } finally {
       setBusy(null);
     }
@@ -89,7 +97,7 @@ export function ExamsTab({ onImmersive, onShareResult }: {
             : await ExamAPI.communityExam(r.examId);
       run(config, r.kind === 'community' ? r.examId : null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : tr('Could not load the exam'));
+      toast.error(loadError(e, tr('Could not load the exam')));
     } finally {
       setBusy(null);
     }
@@ -102,8 +110,9 @@ export function ExamsTab({ onImmersive, onShareResult }: {
     try {
       const saved = await ExamAPI.saveAttempt(examId, result, maxScore);
       if (saved) setView((v) => (v.name === 'results' && v.result === result ? { ...v, attemptId: saved.attempt_id } : v));
-    } catch {
-      toast.error(tr('Couldn\'t save this attempt. Review works, but the AI tutor needs a saved attempt.'));
+    } catch (e) {
+      if (e instanceof KeptForLater) toast.info(tr('You\'re offline. This result is kept in this browser and saved to your account when you\'re back online.'));
+      else toast.error(tr('Couldn\'t save this attempt. Review works, but the AI tutor needs a saved attempt.'));
     }
   }, []);
 

@@ -14,6 +14,7 @@ Froutstagram is a single-page social media application designed for students to 
   delete a plan (plans are created in the app).
 - **Languages:** the site in 10 languages; explanations, hints and the tutor in Hinglish or your chosen language.
 - **Social:** feed, posts, comments, follows and profiles.
+- **Website without internet:** `offline/sw.js` (written to `dist/sw.js` by `vite.config.ts`) keeps the site itself and the content that was opened; the save button on a past paper (`src/lib/offline.ts`) keeps the whole paper with its pictures. A result finished offline waits in the browser (`sendUnsent` in `examApi.ts`) and is sent later. Only shared content is kept, never replies to signed-in requests.
 - **On the phone, also offline:** the Android app keeps subjects, past attempts, tutor chats, NCERT chapter notes and
   mistake flashcards on the phone, and uploads exams finished without internet later.
 
