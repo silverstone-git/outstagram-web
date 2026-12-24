@@ -80,6 +80,15 @@ const answerCurrent = async (page) => {
   else if (await page.getByRole('checkbox').count()) await page.getByRole('checkbox').nth(1).click();
   else await page.locator('input[inputmode=decimal]').fill('3');
 };
+const openWritten = async (p) => {
+  await p.context().route('**/me', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...notesMe, prefs: { ...notesMe.prefs, exam_track: 'cbse_board_exam_12' } }) }));
+  await p.reload({ waitUntil: 'networkidle' });
+  await nav('Exams')(p);
+  await p.getByRole('tab', { name: /Past papers/ }).click();
+  await p.getByRole('button', { name: /^CBSE Class 12 Physics 2025/ }).click();
+  await p.getByRole('radio').first().click(); await p.getByRole('button', { name: 'Next' }).click();
+  await p.getByTestId('written-input').waitFor();
+};
 const answerAndSubmit = async (page) => {
   await startPractice(page);
   await answerCurrent(page);
@@ -392,6 +401,21 @@ const screens = [
     await p.getByRole('tab', { name: /Past papers/ }).click();
     await p.getByRole('button', { name: /^GATE Physics 2010/ }).click();
     await p.getByText('Laplace transform', { exact: false }).first().waitFor();
+  }],
+  ['written-question', true, async (p) => { await openWritten(p); }],
+  ['written-review', true, async (p) => {
+    await openWritten(p);
+    await p.getByTestId('written-input').fill('E = I(R + r)\n0.5(9 + r) = 0.25(19 + r)\nr = 1 ohm');
+    await p.getByRole('button', { name: 'Finish', exact: true }).first().click();
+    await p.getByRole('button', { name: 'Submit', exact: true }).click();
+    await p.getByTestId('written-total').click();
+    // one right option question: full marks, and the written one is neither wrong nor skipped
+    if (!(await p.getByText('/ 1', { exact: true }).count()) || await p.getByText('Wrong (0)').count() !== 1 || await p.getByText('Skipped (0)').count() !== 1) throw new Error('a written answer changed the score');
+    await p.locator('article button[aria-expanded]').first().click();
+    await p.getByRole('button', { name: 'More' }).click(); await p.getByTestId('self-mark').getByText('0.5 / 2').waitFor();
+    await p.getByTestId('ai-check').click(); await p.getByTestId('ai-check-result').getByText('1.5 out of 2').waitFor();
+    await p.getByTestId('written-total').getByText('1.5 / 2').waitFor();
+    await p.getByTestId('explanation').waitFor();
   }],
   ['exam-chat', true, async (p) => {
     await answerAndSubmit(p);

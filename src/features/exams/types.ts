@@ -1,4 +1,4 @@
-export type QuestionType = "MCQ" | "MSQ" | "NAT";
+export type QuestionType = "MCQ" | "MSQ" | "NAT" | "SUBJECTIVE"; // SUBJECTIVE: a written answer, not machine-scored (CBSE papers)
 
 export interface Option {
   label: number;
@@ -19,7 +19,8 @@ export interface Question {
   answer_value?: string; // NAT exact
   topic: string;
   difficulty?: 'easy' | 'medium' | 'hard';
-  explanation: string;
+  explanation: string; // SUBJECTIVE: the official marking scheme
+  marks?: number; // SUBJECTIVE only: set by prepareQuestions from the section
   image_path?: string;
   figures?: { url: string; alt_text?: string; where?: string }[] | null; // past papers: stem/option images
   hints?: string[] | null;    // forge: graduated hints, mildest first
@@ -66,7 +67,7 @@ export interface UserAnswer {
   type: QuestionType;
   selectedOptionLabel?: number | null; // MCQ
   selectedOptionLabels?: number[]; // MSQ
-  enteredAnswer?: string; // NAT
+  enteredAnswer?: string; // NAT, SUBJECTIVE
   isCorrect: boolean;
   timeSpent: number; // in seconds
   isFlagged?: boolean; // New: Flag for review

@@ -55,7 +55,9 @@ const content = (e, r, key) => {
     if (res.ok) e.waitUntil(keep(CONTENT, key, res.clone(), 400));
     return res;
   };
-  const copy = async () => (await caches.match(key, { cacheName: SAVED })) || caches.match(key, { cacheName: CONTENT });
+  // papers saved before the site asked for written questions too are stored without the ?written=1
+  const copy = async () => (await caches.match(key, { cacheName: SAVED })) || (await caches.match(key, { cacheName: CONTENT }))
+    || caches.match(key.replace(/\?written=1$/, ''), { cacheName: SAVED });
   return newest(e, net(), copy, 8000);
 };
 

@@ -414,10 +414,25 @@ export const routes = [
     ],
   }],
   ['GET', /^\/pyq\/papers$/, [
+    { id: 'cbse_12_phy_2025', exam: 'CBSE_12', exam_name: 'CBSE Class 12', year: 2025, session: null, title: 'CBSE Class 12 Physics 2025', publisher: 'official', key_source: 'official', n_questions: 33, duration_minutes: 180 },
     { id: 'gate_2024', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2024, session: null, title: 'GATE Physics 2024', publisher: 'official', key_source: 'official', n_questions: 65, duration_minutes: 180 },
     { id: 'gate_2010', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2010, session: null, title: 'GATE Physics 2010', publisher: 'official', key_source: 'official', n_questions: 65, duration_minutes: 180 },
     { id: 'net_2025_03', exam: 'CSIR_NET_PS', exam_name: 'CSIR NET Physical Sciences', year: 2025, session: '03', title: 'CSIR NET Physical Sciences 2025 (Mar)', publisher: 'coaching', key_source: 'unofficial', n_questions: 75, duration_minutes: 180 },
   ]],
+  ['GET', /^\/pyq\/papers\/cbse_12[^/]*written=1$/, {
+    paper: { id: 'cbse_12_phy_2025', exam: 'CBSE_12', exam_name: 'CBSE Class 12', year: 2025, title: 'CBSE Class 12 Physics 2025', key_source: 'official' },
+    config: { name: 'CBSE Class 12 Physics 2025', settings: { timerHours: 3, timerMinutes: 0, shuffleQuestions: false, shuffleOptions: false }, sections: [
+      { id: 'c:0', name: 'Section A (+1)', marking: { positive: 1, negative: 0 }, questions: [
+        { id: 'c_q1', type: 'MCQ', topic: 'Electrostatics', question: 'The SI unit of electric flux is', explanation: '',
+          options: [{ label: 1, value: 'N m$^2$ C$^{-1}$' }, { label: 2, value: 'N C$^{-1}$' }], answer_label: 1 }] },
+      { id: 'c:1', name: 'Section B (+2)', marking: { positive: 2, negative: 0 }, questions: [
+        { id: 'c_q17', type: 'SUBJECTIVE', topic: 'Current Electricity', explanation_source: 'marking_scheme',
+          question: 'A cell of emf $E$ and internal resistance $r$ gives 0.5 A through 9 $\\Omega$ and 0.25 A through 19 $\\Omega$. Find $E$ and $r$.',
+          explanation: '$E = I(R + r)$ **[½]**\n\n$0.5(9 + r) = 0.25(19 + r)$ **[½]**\n\n$r = 1\\ \\Omega$ **[½]**\n\n$E = 5$ V **[½]**' }] }] } }],
+  ['POST', /^\/pyq\/questions\/[^/]+\/check$/, { score: 1.5, out_of: 2, unreadable: null, feedback: 'You set up both equations well. Next time, write the unit with the final answer.',
+    steps: [{ point: 'Formula $E = I(R + r)$', marks: 0.5, got: 0.5, why: 'Right formula.' }, { point: 'Two equations', marks: 0.5, got: 0.5, why: 'Both are correct.' },
+      { point: '$r = 1\\ \\Omega$', marks: 0.5, got: 0.5, why: 'Correct value.' }, { point: '$E = 5$ V', marks: 0.5, got: 0, why: 'You did not work out $E$.' }],
+    quota: { limit: 60, used: 1, remaining: 59, window_seconds: 3600, resets_at: null } }],
   ['GET', /^\/pyq\/papers\/[^/?]+/, () => ({
     paper: { id: 'gate_2010', exam: 'GATE_PH', exam_name: 'GATE Physics', year: 2010, title: 'GATE Physics 2010', key_source: 'official' },
     config: { name: 'GATE Physics 2010', settings: { timerHours: 3, timerMinutes: 0, shuffleQuestions: false, shuffleOptions: false },

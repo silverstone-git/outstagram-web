@@ -19,7 +19,8 @@ const LANG: Record<string, string> = {
 
 export function otherAIPrompt(q: ShuffledQuestion, a: UserAnswer | undefined, lang: string, maxExplanation = Infinity): string {
   const opts = q.shuffledOptions?.length ? q.shuffledOptions : q.options ?? [];
-  const nat = q.type === 'NAT';
+  const written = q.type === 'SUBJECTIVE'; // marked against the official answer instead of explained
+  const nat = q.type === 'NAT' || written;
   const text = (o: (typeof opts)[number]) => (o.figure_url && /^\s*(\(figure\))?\s*$/.test(o.value) ? '(a picture)' : o.value);
   const named = (labels: number[]) => opts.map((o, i) => (labels.includes(o.label) ? `(${String.fromCharCode(65 + i)}) ${text(o)}` : '')).filter(Boolean).join('; ');
   const picked = [...(a?.selectedOptionLabel != null ? [a.selectedOptionLabel] : []), ...(a?.selectedOptionLabels ?? [])];
@@ -32,7 +33,9 @@ export function otherAIPrompt(q: ShuffledQuestion, a: UserAnswer | undefined, la
   const expl = full.length <= maxExplanation ? full : maxExplanation === 0 ? '' : `${full.slice(0, maxExplanation)}...`;
   const image = q.image_path || q.figures?.some((f) => (f.where ?? 'stem') === 'stem');
   return [
-    mine
+    written && mine
+      ? "I'm a student. Mark my written answer to this exam question step by step against the official marking scheme below, then tell me the one thing that would win me the most marks."
+      : mine
       ? "I'm a student and I got this practice question wrong. Explain in simple steps why my answer is wrong and why the correct answer is right."
       : "I'm a student and I couldn't answer this practice question. Explain in simple steps how to solve it.",
     'Then give me one similar question to try, and wait for my answer.',
@@ -44,7 +47,7 @@ export function otherAIPrompt(q: ShuffledQuestion, a: UserAnswer | undefined, la
     `\nMy answer: ${mine || 'I skipped it'}`,
     ...(right ? [`Correct answer: ${right}`] : []),
     ...(why ? [`Common mistake behind my answer: ${why}`] : []),
-    ...(expl ? [`\nExplanation I was given: ${expl}`] : []),
+    ...(expl ? [`\n${written ? 'Official marking scheme (marks for each step in bold)' : 'Explanation I was given'}: ${expl}`] : []),
   ].join('\n');
 }
 
