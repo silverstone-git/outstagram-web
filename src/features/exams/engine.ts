@@ -85,7 +85,8 @@ export const isQuestionCorrect = (
       const n = parseFloat(answer.enteredAnswer);
       if (isNaN(n)) return false;
       if (question.answer_range) return n >= question.answer_range.min && n <= question.answer_range.max;
-      if (question.answer_value) return parseFloat(question.answer_value) === n;
+      // an official key can accept several numbers: "38 or -38"
+      if (question.answer_value) return question.answer_value.split(/\bor\b/i).some((v) => parseFloat(v) === n);
       return false;
     }
     default:
