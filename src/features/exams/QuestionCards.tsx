@@ -66,7 +66,7 @@ async function loadDeck(): Promise<{ due: Card[]; total: number; learnt: number 
 
 const answerText = (q: ShuffledQuestion): string => {
   if (q.type === 'NAT') return q.answer_value ?? (q.answer_range ? `${q.answer_range.min} – ${q.answer_range.max}` : '');
-  const labels = q.type === 'MSQ' ? q.answer_labels ?? [] : q.answer_label != null ? [q.answer_label] : [];
+  const labels = q.type === 'MSQ' || q.answer_labels?.length ? q.answer_labels ?? [] : q.answer_label != null ? [q.answer_label] : [];
   return (q.options ?? []).filter((o) => labels.includes(o.label)).map((o) => o.value).join('\n\n');
 };
 const pickedText = (q: ShuffledQuestion, a: UserAnswer): string => {

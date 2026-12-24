@@ -14,7 +14,7 @@ export interface Question {
   question: string;
   options?: Option[]; // Null for NAT
   answer_label?: number; // MCQ
-  answer_labels?: number[]; // MSQ
+  answer_labels?: number[]; // MSQ: all of them; MCQ: any one of them is accepted (the official key allows several)
   answer_range?: { min: number; max: number }; // NAT range
   answer_value?: string; // NAT exact
   topic: string;

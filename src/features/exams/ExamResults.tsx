@@ -7,7 +7,7 @@ import { Latex } from './Latex';
 import { OptionBody, StemFigures } from './figures';
 import { QuestionChat } from './QuestionChat';
 import type { ExamResult, ShuffledQuestion, UserAnswer } from './types';
-import { formatTime } from './engine';
+import { formatTime, isRightOption } from './engine';
 import type { FavoriteEquation, Quota } from './examApi';
 import { EquationZone, focusEquation, type EquationSource } from './EquationPicker';
 import { ResultCardDialog } from './ResultCard';
@@ -202,7 +202,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                   <div className="px-3 pb-3 space-y-3 text-sm">
                     <StemFigures q={q} className="max-h-56" />
                     {(q.shuffledOptions?.length ? q.shuffledOptions : q.options || []).map((o) => {
-                      const right = (q.type || 'MCQ') === 'MSQ' ? q.answer_labels?.includes(o.label) : q.answer_label === o.label;
+                      const right = isRightOption(q, o.label);
                       const mine = (q.type || 'MCQ') === 'MSQ' ? a?.selectedOptionLabels?.includes(o.label) : a?.selectedOptionLabel === o.label;
                       return (
                         <div key={o.label} className={`flex items-start gap-2 rounded-lg border p-2 ${right ? 'border-primary/60 bg-primary/10' : mine ? 'border-destructive/60 bg-destructive/10' : 'border-border'}`}>
@@ -215,7 +215,7 @@ export function ExamResults({ result, maxScore, attemptId, quota, onQuota, onBac
                     {(() => {
                       const opts = q.shuffledOptions?.length ? q.shuffledOptions : q.options || [];
                       const picked = opts.filter((o) => ((q.type || 'MCQ') === 'MSQ' ? a?.selectedOptionLabels?.includes(o.label) : a?.selectedOptionLabel === o.label)
-                        && !((q.type || 'MCQ') === 'MSQ' ? q.answer_labels?.includes(o.label) : q.answer_label === o.label) && o.feedback);
+                        && !isRightOption(q, o.label) && o.feedback);
                       return picked.length > 0 && (
                         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-1" data-testid="misconception-feedback">
                           <p className="text-xs font-semibold text-destructive">{tr('Why your answer is off')}</p>
