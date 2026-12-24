@@ -227,7 +227,7 @@ html {
 .md pre code { padding: 0; background: none; }
 .md blockquote { border-left: 3px solid var(--border); padding-left: 0.75em; color: var(--muted-foreground); }
 .md table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.9em; }
-.md th, .md td { border: 1px solid var(--border); padding: 0.3em 0.5em; }
+.md th, .md td { border: 1px solid var(--border); padding: 0.3em 0.5em; overflow-wrap: break-word; } /* not anywhere: "III." broke into letters */
 .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; margin: 0.5em 0; }
 /* Equations can be long-pressed (or right-clicked) to open the equation menu (EquationPicker.tsx). */
 .eq-zone .katex { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; border-radius: 0.3em; transition: background-color .2s, transform .2s; }
